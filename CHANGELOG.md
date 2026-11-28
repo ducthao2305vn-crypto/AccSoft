@@ -1,5 +1,8 @@
 # Lịch sử phiên bản
 
+## 5.12.7
+- Giao diện ứng dụng dùng phông Times New Roman (menu, nút, ô nhập, bảng, biểu đồ) – thống nhất với văn bản, Excel và email.
+
 ## 5.12.6
 - Email gửi đi (thông báo lỗi nhân viên, thông báo chi phí, đối chiếu 331 / 15611 / tạm ứng…) dùng phông Times New Roman: thay phông khai báo sẵn trong thư và bọc khung phông cho toàn bộ nội dung.
 

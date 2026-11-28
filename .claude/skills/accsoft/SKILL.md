@@ -695,3 +695,4 @@ await p.evaluate(()=>window.api.q('stats'));
 - Phông văn bản: Times New Roman – PDF qua BRAND.pdfHtml (CSS), Word qua BRAND.docxFont (hook fs.writeFileSync .docx + đính kèm email).
 - Excel: BRAND.xlsx = xlsxLogo + xlsxFont (Times New Roman, bỏ scheme theme) – áp cho mọi .xlsx ghi ra \/ đính kèm, trừ RAW.
 - Email: BRAND.mailFont(html) trong wrapper mailer.sendAll (main.js) – mọi thư Times New Roman.
+- Phông giao diện: biến CSS --font (index.html) = Times New Roman; biểu đồ lấy theo phông body.
