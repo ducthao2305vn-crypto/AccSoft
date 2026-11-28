@@ -1,5 +1,8 @@
 # Lịch sử phiên bản
 
+## 5.13.0
+- Hình minh hoạ đơn giản (SVG màu Telemor, có sẵn trong app) cho trạng thái trống: khung chào khi chưa nạp dữ liệu, bảng chưa có dòng nào, tìm / lọc không có kết quả, đã xử lý hết.
+
 ## 5.12.7
 - Giao diện ứng dụng dùng phông Times New Roman (menu, nút, ô nhập, bảng, biểu đồ) – thống nhất với văn bản, Excel và email.
 
