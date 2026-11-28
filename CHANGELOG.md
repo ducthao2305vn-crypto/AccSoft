@@ -1,5 +1,8 @@
 # Lịch sử phiên bản
 
+## 5.12.5
+- File Excel xuất ra (báo cáo, biểu mẫu, đối chiếu 331 / 15611, IFRS, đính kèm email…) dùng phông Times New Roman, đồng bộ với văn bản Word / PDF. File nạp lại vào app / ERP (mẫu số dư đầu kỳ, danh mục, gán mã tài sản, GL Journal .xls) giữ nguyên.
+
 ## 5.12.4
 - Thống nhất phông Times New Roman cho mọi văn bản: PDF (báo cáo rủi ro, biên bản đối chiếu 331 / 15611 / tạm ứng, thông báo chi phí…, kể cả chân trang) và Word (tờ trình, xác nhận số dư 331, báo cáo ĐTRNN – thay cả phông mặc định, phông giao diện và phông TCVN3 .VnTime còn sót trong mẫu); file đính kèm email cũng áp dụng. Phông ký hiệu (gạch đầu dòng, ô ☐) giữ nguyên.
 

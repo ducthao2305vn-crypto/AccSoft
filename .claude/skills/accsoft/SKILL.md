@@ -693,3 +693,4 @@ await p.evaluate(()=>window.api.q('stats'));
   KHÔNG ghi R.toBuffer(wb) thẳng ra file / đính kèm cho báo cáo – luôn dùng xlsxBuffer.
 - PDF: chân trang theo ngôn ngữ văn bản – hasVi(html) ở main.js. Ô vàng trong báo cáo Word ĐTRNN là chủ ý (đơn vị tự bổ sung).
 - Phông văn bản: Times New Roman – PDF qua BRAND.pdfHtml (CSS), Word qua BRAND.docxFont (hook fs.writeFileSync .docx + đính kèm email).
+- Excel: BRAND.xlsx = xlsxLogo + xlsxFont (Times New Roman, bỏ scheme theme) – áp cho mọi .xlsx ghi ra \/ đính kèm, trừ RAW.
