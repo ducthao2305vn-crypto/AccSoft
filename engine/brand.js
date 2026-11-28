@@ -48,11 +48,24 @@ function html(h) {
 function pdfHtml(h) {
   if (!h) return h;
   h = String(h).replace(/(<table[^>]*>)\s*(<tr[^>]*>(?:\s*<th\b[^>]*>[\s\S]*?<\/th>)+\s*<\/tr>)/gi, '$1<thead>$2</thead>');
-  const css = '<style>thead{display:table-header-group}tr,img{break-inside:avoid;page-break-inside:avoid}</style>';
+  // phông thống nhất cho mọi văn bản: Times New Roman
+  const css = '<style>thead{display:table-header-group}tr,img{break-inside:avoid;page-break-inside:avoid}html,body,body *{font-family:"Times New Roman",Times,serif!important}</style>';
   return /<\/head>/i.test(h) ? h.replace(/<\/head>/i, css + '</head>') : css + h;
 }
 // Tuỳ chọn printToPDF: số trang ở chân trang
 const pdfOpts = (en, o = {}) => ({ pageSize: 'A4', printBackground: true, generateTaggedPDF: false, generateDocumentOutline: false, displayHeaderFooter: true, headerTemplate: '<span></span>',
-  footerTemplate: `<div style="width:100%;font-size:8px;color:#666;text-align:center;font-family:Arial">${en ? 'Page' : 'Trang'} <span class="pageNumber"></span> / <span class="totalPages"></span></div>`,
+  footerTemplate: `<div style="width:100%;font-size:8px;color:#666;text-align:center;font-family:\'Times New Roman\',Times,serif">${en ? 'Page' : 'Trang'} <span class="pageNumber"></span> / <span class="totalPages"></span></div>`,
   margins: { marginType: 'custom', top: 0.4, bottom: 0.55, left: 0.4, right: 0.4 }, ...o });
-module.exports = { xlsx, html, pdfHtml, pdfOpts, RAW, png };
+// Word: mọi đoạn chữ dùng Times New Roman (giữ phông ký hiệu cho gạch đầu dòng / ô đánh dấu); thay cả phông mặc định, phông giao diện (theme) và phông TCVN3 cũ (.VnTime)
+const SYMF = /^(Wingdings.*|Symbol|Courier New|Segoe UI Symbol|Webdings|MS Gothic|Marlett)$/i, TNR = 'Times New Roman';
+function docxFont(buf) {
+  try { const XL = require('../vendor/xlsx.full.min.js'), z = XL.CFB.read(buf, { type: 'buffer' }); let ch = 0;
+    const fix = x => x.replace(/<w:rFonts\b[^>]*\/>/g, t => { const f = [...t.matchAll(/w:(ascii|hAnsi|cs|eastAsia)="([^"]+)"/g)].map(m => m[2]); if (f.some(v => SYMF.test(v))) return t; ch++;
+        return `<w:rFonts w:ascii="${TNR}" w:hAnsi="${TNR}" w:eastAsia="${TNR}" w:cs="${TNR}"/>`; });
+    for (const e of z.FileIndex) { const n = e.name; if (!e.content || !/\.xml$/i.test(n) || !/^(document|styles|header\d*|footer\d*|footnotes|endnotes|theme\d*)\.xml$/i.test(n)) continue;
+      let x = Buffer.from(e.content).toString('utf8'), y = x;
+      if (/^theme/i.test(n)) y = x.replace(/(<a:(?:major|minor)Font>\s*<a:latin typeface=")[^"]*"/g, `$1${TNR}"`);
+      else { y = fix(x); if (n === 'styles.xml' && /<w:rPrDefault>/.test(y) && !/<w:rPrDefault>[\s\S]*?<w:rFonts/.test(y)) y = y.replace(/<w:rPrDefault>\s*<w:rPr>/, `$&<w:rFonts w:ascii="${TNR}" w:hAnsi="${TNR}" w:eastAsia="${TNR}" w:cs="${TNR}"/>`); }
+      if (y !== x) { e.content = Buffer.from(y, 'utf8'); e.size = e.content.length; } }
+    return Buffer.from(XL.CFB.write(z, { type: 'buffer', fileType: 'zip', compression: true })); } catch (e) { return buf; } }
+module.exports = { xlsx, html, pdfHtml, pdfOpts, RAW, png, docxFont };

@@ -1,5 +1,8 @@
 # Lịch sử phiên bản
 
+## 5.12.4
+- Thống nhất phông Times New Roman cho mọi văn bản: PDF (báo cáo rủi ro, biên bản đối chiếu 331 / 15611 / tạm ứng, thông báo chi phí…, kể cả chân trang) và Word (tờ trình, xác nhận số dư 331, báo cáo ĐTRNN – thay cả phông mặc định, phông giao diện và phông TCVN3 .VnTime còn sót trong mẫu); file đính kèm email cũng áp dụng. Phông ký hiệu (gạch đầu dòng, ô ☐) giữ nguyên.
+
 ## 5.12.3
 - Rà soát file Word / PDF: biên bản đối chiếu tạm ứng ghi đúng tên công ty "VIETTEL TIMOR UNIPESSOAL, LDA (Telemor)" (trước bị cắt "UNI, LDA"); tờ trình Word: cột Ghi chú cùng phông Times New Roman với bảng; biên bản hàng hoá 15611 (tiếng Anh) chân trang "Page x / y" theo ngôn ngữ văn bản.
 
