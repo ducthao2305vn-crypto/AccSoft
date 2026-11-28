@@ -419,6 +419,13 @@ body.mini #navFind{display:none}
 .emptyrow{padding:22px 12px!important;text-align:center;color:var(--gray-500)}
 .emptyrow .ill-wrap{display:flex;flex-direction:column;align-items:center;gap:8px}
 .emptyrow .ill{width:120px;height:auto;opacity:.95}
+.hero h2,.hero p{position:relative;z-index:1}
+.hero-art{position:absolute;right:28px;top:50%;transform:translateY(-50%);width:230px;height:auto;pointer-events:none;z-index:0}
+@media(min-width:1180px){.hero{padding-right:280px}}
+@media(max-width:1179px){.hero-art{display:none}}
+.ovdone{display:flex;align-items:center;gap:18px;padding:14px 22px;border:1px solid #ABEFC6;background:#F6FEF9;border-radius:14px}
+.ovdone.hide{display:none}.ovdone>svg.ill{width:96px;max-width:96px;height:auto;flex:none;margin:0}.ovdone b{font-size:16px;color:#067647}
+[data-theme=dark] .ovdone{background:#0F2A1D;border-color:#1F5C3D}[data-theme=dark] .ovdone b{color:#75E0A7}
 </style>
 </head>
 <body>
@@ -509,8 +516,9 @@ body.mini #navFind{display:none}
     </div>
     <div id="ovBody" class="hide" style="display:flex;flex-direction:column;gap:20px">
       <div class="note hide pendNote"></div>
-      <div class="hero"><h2>Sổ hạch toán <span id="hYear"></span></h2><p id="hSub"></p>
+      <div class="hero"><svg class="hero-art" viewBox="0 0 240 140" aria-hidden="true" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round"><rect x="20" y="22" width="78" height="100" rx="8" stroke-width="2.5" opacity=".55"/><path d="M34 42h40M34 56h50M34 70h44M34 84h50M34 98h30" stroke-width="3" opacity=".45"/><rect x="112" y="40" width="108" height="78" rx="10" stroke-width="2.5" opacity=".6"/><path d="M130 104v-14M148 104v-24M166 104v-18M184 104v-34M202 104v-44" stroke-width="7" opacity=".5"/><path d="M128 76l22-14 18 8 34-26" stroke-width="3" opacity=".85"/><circle cx="202" cy="44" r="4" fill="#fff" stroke="none" opacity=".9"/><circle cx="96" cy="112" r="18" fill="#fff" fill-opacity=".18" stroke-width="2.5" opacity=".9"/><path d="M88 112l6 6 11-12" stroke-width="3.5"/><path d="M118 18l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#fff" stroke="none" opacity=".7"/></svg><h2>Sổ hạch toán <span id="hYear"></span></h2><p id="hSub"></p>
         <div class="stats"><div><b id="hRows"></b>dòng hạch toán</div><div><b id="hDocs"></b>chứng từ</div><div><b id="hErr"></b><span id="hErrL">cảnh báo</span></div><div><b id="hHigh"></b>lỗi mức cao</div></div></div>
+      <div id="ovDone" class="ovdone hide"></div>
       <div class="kpis" id="ovKpi"></div>
       <div class="grid g2">
         <div class="card"><div class="card-h"><h3>Lỗi chưa xử lý theo loại</h3><div class="sp"></div><button class="btn sm ghost" data-go="errors">Xem tất cả →</button></div><div class="cv" style="height:380px"><canvas id="chRule"></canvas></div></div>

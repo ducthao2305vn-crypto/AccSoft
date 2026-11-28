@@ -1,5 +1,10 @@
 # Lịch sử phiên bản
 
+## 5.13.1
+- Chúc mừng khi xử lý xong: trang Tổng quan hiện thẻ xanh "Đã xử lý hết lỗi của kỳ rà soát" khi kỳ có cảnh báo nhưng không còn lỗi chưa xử lý; trang Lỗi nhập liệu ở tab "Chưa xử lý" trống hiện hình hoàn thành 🎉.
+- Bảng lỗi trống (theo dòng / theo chứng từ) nay có hình minh hoạ: đã xong hoặc "Không có cảnh báo phù hợp bộ lọc".
+- Khung tiêu đề trang Tổng quan có hình trang trí nhẹ (sổ sách, biểu đồ tăng, dấu kiểm); tự ẩn khi cửa sổ hẹp.
+
 ## 5.13.0
 - Hình minh hoạ đơn giản (SVG màu Telemor, có sẵn trong app) cho trạng thái trống: khung chào khi chưa nạp dữ liệu, bảng chưa có dòng nào, tìm / lọc không có kết quả, đã xử lý hết.
 

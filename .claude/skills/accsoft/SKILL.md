@@ -697,3 +697,4 @@ await p.evaluate(()=>window.api.q('stats'));
 - Email: BRAND.mailFont(html) trong wrapper mailer.sendAll (main.js) – mọi thư Times New Roman.
 - Phông giao diện: biến CSS --font (index.html) = Times New Roman; biểu đồ lấy theo phông body.
 - Minh hoạ trạng thái trống: ILL {start, empty, search, done} + emptyRow() trong tbl0 (chọn hình theo câu thông báo qua illOf).
+- 5.13.1: #ovDone (vOverview: o.errs>0 && !o.open) dùng ILL.done; bảng #tErr trống → emptyRow(n, errEmptyTxt()) – 🎉 trong câu = hình 'done'. illOf thứ tự: 🎉 → done; phù hợp/lọc/không tìm thấy → search; regex xong → done. Hero có svg.hero-art (CSS ẩn < 1180px, .hero padding-right 280px).
