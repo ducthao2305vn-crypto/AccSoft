@@ -79,4 +79,12 @@ function docxFont(buf) {
       else { y = fix(x); if (n === 'styles.xml' && /<w:rPrDefault>/.test(y) && !/<w:rPrDefault>[\s\S]*?<w:rFonts/.test(y)) y = y.replace(/<w:rPrDefault>\s*<w:rPr>/, `$&<w:rFonts w:ascii="${TNR}" w:hAnsi="${TNR}" w:eastAsia="${TNR}" w:cs="${TNR}"/>`); }
       if (y !== x) { e.content = Buffer.from(y, 'utf8'); e.size = e.content.length; } }
     return Buffer.from(XL.CFB.write(z, { type: 'buffer', fileType: 'zip', compression: true })); } catch (e) { return buf; } }
-module.exports = { xlsx, html, pdfHtml, pdfOpts, RAW, png, docxFont };
+// Email: Times New Roman cho toàn bộ thư – thay phông khai báo sẵn trong style (Segoe UI, Arial…), bọc khung phông cho phần không khai báo (Outlook / Gmail đều nhận style nội dòng)
+const MAILF = 'Times New Roman,Times,serif'; // không cần dấu nháy – hợp lệ trong CSS, không vỡ thuộc tính style="…"
+function mailFont(h) {
+  if (!h) return h; let x = String(h).replace(/font-family\s*:\s*[^;"<>]*/gi, 'font-family:' + MAILF);
+  x = x.replace(/<font\b[^>]*\bface="[^"]*"/gi, m => m.replace(/face="[^"]*"/i, 'face="Times New Roman"'));
+  const wrap = `<div style="font-family:${MAILF};font-size:14px;color:#101828">`;
+  return /<body[^>]*>/i.test(x) ? x.replace(/(<body[^>]*>)/i, '$1' + wrap).replace(/<\/body>/i, '</div></body>') : wrap + x + '</div>';
+}
+module.exports = { xlsx, html, pdfHtml, pdfOpts, RAW, png, docxFont, mailFont };

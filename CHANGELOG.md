@@ -1,5 +1,8 @@
 # Lịch sử phiên bản
 
+## 5.12.6
+- Email gửi đi (thông báo lỗi nhân viên, thông báo chi phí, đối chiếu 331 / 15611 / tạm ứng…) dùng phông Times New Roman: thay phông khai báo sẵn trong thư và bọc khung phông cho toàn bộ nội dung.
+
 ## 5.12.5
 - File Excel xuất ra (báo cáo, biểu mẫu, đối chiếu 331 / 15611, IFRS, đính kèm email…) dùng phông Times New Roman, đồng bộ với văn bản Word / PDF. File nạp lại vào app / ERP (mẫu số dư đầu kỳ, danh mục, gán mã tài sản, GL Journal .xls) giữ nguyên.
 

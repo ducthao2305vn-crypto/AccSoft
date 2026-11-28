@@ -18,7 +18,7 @@ const BRAND = require('./engine/brand'); // logo Telemor trên file xuất
       if (/\.docx$/i.test(x.name)) { let b = Buffer.from(x.base64, 'base64'); if (en) b = I18.docx(b); return { ...x, base64: BRAND.docxFont(b).toString('base64') }; } return x; });
     const logo = BRAND.png(); if (logo.length) att.push({ name: 'telemor-logo.png', base64: logo.toString('base64'), cid: 'telemorlogo' }); // logo hiển thị trong thư (ảnh nhúng CID)
     const own = /cid:telemorlogo/.test(m.html || ''), body = (logo.length && !own ? '<div style="text-align:right;margin:0 0 8px"><img src="cid:telemorlogo" width="120" height="39" alt="Telemor" style="width:120px;height:39px"></div>' : '') + (en && !own ? I18.html(m.html) : m.html);
-    return { ...m, subject: en ? I18.tr(m.subject, 'text') : m.subject, html: body, attachment: undefined, attachments: att }; })); }
+    return { ...m, subject: en ? I18.tr(m.subject, 'text') : m.subject, html: BRAND.mailFont(body), attachment: undefined, attachments: att }; })); }
 const log = require('./engine/log');
 const { RULES_VERSION } = require('./engine/rules');
 const firstLine = m => String(m || '').split('\n')[0];
