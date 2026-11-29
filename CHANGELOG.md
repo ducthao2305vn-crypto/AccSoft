@@ -1,5 +1,13 @@
 # Lịch sử phiên bản
 
+## 5.14.0
+- Trang mới **Chỉ tiêu tài chính dự án** (nhóm Báo cáo – sau Theo dõi đầu tư): nạp file "Tổng hợp các chỉ tiêu tài chính" của đơn vị (sheet Kết quả kinh doanh và đầu tư, Nộp thuế, KQKD).
+  - Các năm trước (2013–2025) và cột kế hoạch: giữ nguyên số của file. Số liệu lưu trong DB của máy, không nằm trong mã nguồn.
+  - Năm hiện tại (cột có tiêu đề ngày, vd 30/09/2026): sheet KQKD lấy từ mẫu Báo cáo KQKD tính trên hạch toán; Nộp ngân sách = số thực nộp Nợ 333x / Có 11x theo tài khoản ghi ở từng dòng thuế; các chỉ tiêu ngoài sổ (cổ tức thu hồi, phí quản lý, đầu tư tăng thêm, thuê bao, vị trí…) nhập tay – có Lưu / Huỷ và xác nhận.
+  - Công thức Excel của file được tính lại cho mọi ô phụ thuộc (doanh thu, LNST, EBITDA, khấu hao, hoàn vốn lũy kế, tỷ lệ hoàn vốn, tổng cộng…); ô không đổi giữ đúng số của file. Ô năm hiện tại còn trống mà cột năm trước có công thức → tự kéo công thức sang (như Excel).
+  - Chọn "Hạch toán đến" tháng bất kỳ của năm (mặc định theo ngày trên tiêu đề file).
+  - Xuất Excel = chính file gốc đã cập nhật số: giữ nguyên định dạng, công thức, liên kết; Excel tự tính lại khi mở.
+
 ## 5.13.2
 - Giao diện dễ đọc hơn: phông giao diện đổi sang phông không chân (Segoe UI trên Windows) – Times New Roman có chân, nét mảnh, khó đọc trên màn hình ở cỡ nhỏ. Văn bản xuất ra (PDF, Word, Excel, email) vẫn giữ Times New Roman.
 - Nâng các cỡ chữ quá nhỏ (9–11px lên 10–12px), chữ trong bảng 13 → 13,5px.
