@@ -1,5 +1,11 @@
 # Lịch sử phiên bản
 
+## 5.13.2
+- Giao diện dễ đọc hơn: phông giao diện đổi sang phông không chân (Segoe UI trên Windows) – Times New Roman có chân, nét mảnh, khó đọc trên màn hình ở cỡ nhỏ. Văn bản xuất ra (PDF, Word, Excel, email) vẫn giữ Times New Roman.
+- Nâng các cỡ chữ quá nhỏ (9–11px lên 10–12px), chữ trong bảng 13 → 13,5px.
+- Thêm ô chọn cỡ chữ "Aa 100%" trên thanh trên cùng: 90% / 100% / 110% / 120% / 130% (phóng cả giao diện, ghi nhớ). Phím tắt Ctrl + / Ctrl − / Ctrl 0.
+- Thanh trên cùng tự ẩn chữ trên các nút phụ (giữ biểu tượng) khi cửa sổ hẹp hoặc cỡ chữ lớn, để tiêu đề trang không bị xuống dòng.
+
 ## 5.13.1
 - Chúc mừng khi xử lý xong: trang Tổng quan hiện thẻ xanh "Đã xử lý hết lỗi của kỳ rà soát" khi kỳ có cảnh báo nhưng không còn lỗi chưa xử lý; trang Lỗi nhập liệu ở tab "Chưa xử lý" trống hiện hình hoàn thành 🎉.
 - Bảng lỗi trống (theo dòng / theo chứng từ) nay có hình minh hoạ: đã xong hoặc "Không có cảnh báo phù hợp bộ lọc".

@@ -698,3 +698,4 @@ await p.evaluate(()=>window.api.q('stats'));
 - Phông giao diện: biến CSS --font (index.html) = Times New Roman; biểu đồ lấy theo phông body.
 - Minh hoạ trạng thái trống: ILL {start, empty, search, done} + emptyRow() trong tbl0 (chọn hình theo câu thông báo qua illOf).
 - 5.13.1: #ovDone (vOverview: o.errs>0 && !o.open) dùng ILL.done; bảng #tErr trống → emptyRow(n, errEmptyTxt()) – 🎉 trong câu = hình 'done'. illOf thứ tự: 🎉 → done; phù hợp/lọc/không tìm thấy → search; regex xong → done. Hero có svg.hero-art (CSS ẩn < 1180px, .hero padding-right 280px).
+- 5.13.2: Phông GIAO DIỆN = --font Segoe UI… (sans-serif); Times New Roman CHỈ cho văn bản xuất (BRAND.*) – không đổi lại giao diện sang serif. Cỡ chữ: api.zoom (preload webFrame.setZoomFactor), ZOOMS / zoomGet / zoomSet (ls ui_zoom), select #uiZoom trong .uitools. Nhãn nút topbar bọc <span class="tl"> – container query trên .topbar ẩn khi hẹp. Không dùng font-size < 10px.

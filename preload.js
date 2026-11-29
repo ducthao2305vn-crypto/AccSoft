@@ -1,6 +1,7 @@
-const { contextBridge, ipcRenderer, webUtils } = require('electron');
+const { contextBridge, ipcRenderer, webUtils, webFrame } = require('electron');
 contextBridge.exposeInMainWorld('api', {
   q: (name, ...args) => ipcRenderer.invoke('q', name, ...args),
+  zoom: f => { try { webFrame.setZoomFactor(+f || 1); } catch { } }, /* cỡ chữ giao diện: phóng cả trang như zoom trình duyệt */
   refocus: () => ipcRenderer.invoke('win:refocus'),
   logError: (msg, stack) => ipcRenderer.invoke('log:renderer', msg, stack),
   openLogs: () => ipcRenderer.invoke('log:open'),
