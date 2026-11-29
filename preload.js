@@ -62,6 +62,7 @@ contextBridge.exposeInMainWorld('api', {
   fkImport: () => ipcRenderer.invoke('fk:import'),
   fsImport: () => ipcRenderer.invoke('fs:import'),
   fsExport: name => ipcRenderer.invoke('fs:export', name),
+  fsPdf: (html, name) => ipcRenderer.invoke('fs:pdf', html, name),
   fkExport: (name, o) => ipcRenderer.invoke('fk:export', name, o),
   bsImport: () => ipcRenderer.invoke('bs:import'),
   bsXlsxEn: (f, t, b) => ipcRenderer.invoke('bs:xlsxEn', f, t, b),

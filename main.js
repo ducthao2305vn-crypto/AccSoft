@@ -730,6 +730,10 @@ ${R.map((x, i) => `<tr><td style="${TD}">${i + 1}</td><td style="${TD}"><b>${esc
   // BCTC IFRS qua các năm: nạp file theo dõi (.xlsb / .xlsx) / xuất bảng tổng hợp
   handle('fs:import', async () => { const { canceled, filePaths } = await dialog.showOpenDialog(win, { title: 'Chọn file theo dõi BCTC các năm (.xlsb / .xlsx)', filters: [{ name: 'Excel', extensions: ['xlsb', 'xlsx', 'xlsm'] }], properties: ['openFile'] }); if (canceled || !filePaths[0]) return null;
     return await qa('fsImport', fs.readFileSync(filePaths[0]).toString('base64'), path.basename(filePaths[0])); });
+  handle('fs:pdf', async (_e, html, name) => { const { canceled, filePath } = await dialog.showSaveDialog(win, { defaultPath: name || 'SoSanhChiTieu.pdf', filters: [{ name: 'PDF', extensions: ['pdf'] }] }); if (canceled || !filePath) return null;
+    const w = new BrowserWindow({ show: false, width: 1400, height: 1000, webPreferences: { sandbox: true } });
+    try { await w.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(BRAND.pdfHtml(BRAND.html(String(html || ''))))); fs.writeFileSync(filePath, await w.webContents.printToPDF(BRAND.pdfOpts(false, { landscape: true }))); } finally { w.destroy(); }
+    shell.openPath(filePath); return filePath; });
   handle('fs:export', async (_e, name) => saveXlsx(name || 'AccSoft_BCTC_IFRS.xlsx', aoaBook(await qa('fsAoa'))));
   // Chỉ tiêu tài chính dự án: nạp file mẫu của đơn vị / xuất lại chính file đó (ghi thẳng, không qua chuẩn hoá Excel của app để giữ nguyên định dạng)
   handle('fk:import', async () => { const { canceled, filePaths } = await dialog.showOpenDialog(win, { title: 'Chọn file Tổng hợp các chỉ tiêu tài chính (.xlsx)', filters: [{ name: 'Excel', extensions: ['xlsx'] }], properties: ['openFile'] }); if (canceled || !filePaths[0]) return null;

@@ -1,5 +1,8 @@
 # Lịch sử phiên bản
 
+## 5.15.2
+- Biểu đồ so sánh chỉ tiêu (BCTC IFRS qua các năm): nút **Xuất PDF** – A4 ngang, logo, tiêu đề + khoảng năm, biểu đồ vẽ lại nền trắng độ phân giải cao (đúng kiểu đường / cột, 2 trục, quy về 100 đang chọn), bảng số liệu kèm CAGR, ghi chú nguồn số liệu và thời điểm lập; tối đa 4 chỉ tiêu vừa 1 trang.
+
 ## 5.15.1
 - BCTC IFRS qua các năm – **biểu đồ so sánh nhiều chỉ tiêu**: đánh dấu ô đầu dòng (chọn được ở nhiều bảng, tối đa 8) → nút "📈 So sánh"; hoặc thêm từ ngăn chi tiết 1 chỉ tiêu.
   - Chỉ tiêu tiền (USD) trục trái, chỉ số (%, lần, vòng, ngày) trục phải; kiểu đường / cột; chọn khoảng năm.
