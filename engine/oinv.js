@@ -73,7 +73,7 @@ function make(db, all, get, run, FIN) {
     }
     return m;
   }
-  const DUAL = ['138812', '13111', '33111', '33121'];
+  const DUAL = ['1311', '3311', '138812']; /* chỉ các TK này theo đối tượng (dư Nợ / dư Có); TK khác số dư ròng theo TK chi tiết */
   function acctBal(pre, d0, d1) { const m = new Map();
     for (const [side, sg] of [['debit', 1], ['credit', -1]]) for (const r of all(`SELECT e.acc_${side} a, sum(CASE WHEN e.account_date<? THEN e.amount ELSE 0 END) ob, sum(CASE WHEN e.account_date>=? THEN e.amount ELSE 0 END) mv FROM entries e WHERE e.account_date<=? AND ${rng('e.acc_' + side, pre)} GROUP BY 1`, d0, d0, d1)) {
       if (DUAL.some(d => String(r.a).startsWith(d))) continue; const o = m.get(r.a) || m.set(r.a, { acc: r.a, ob: 0, dr: 0, cr: 0 }).get(r.a); o.ob += sg * r.ob; if (sg > 0) o.dr += r.mv; else o.cr += r.mv; }
@@ -96,12 +96,12 @@ function make(db, all, get, run, FIN) {
   //   TK công nợ khác ('acctp') → xếp chiều theo số dư ròng của TK chi tiết tại từng thời điểm; khi TK đúng chiều thì liệt kê các đối tượng của TK đó (số có dấu, cộng lại = số dư TK).
   // Nhờ vậy tổng mẫu 03 = các mã nợ phải trả, tổng mẫu 05 = các mã phải thu trên B01, cả đầu kỳ và cuối kỳ.
   const OTH = ['136', '336', '138', '141', '244', '338', '344'];
-  const AP_SEC = [['I', 'Phải trả người bán (C33111, C33121 theo đối tượng; TK 331 khác số dư ròng)', [['33111', -1, 'side'], ['33121', -1, 'side'], [['331'], -1, 'acctp']]],
-    ['II', 'Người mua trả tiền trước (C13111 theo đối tượng; TK 131 khác số dư ròng)', [['13111', -1, 'side'], [['131'], -1, 'acctp']]],
+  const AP_SEC = [['I', 'Phải trả người bán (C3311 theo đối tượng; TK 331 khác số dư ròng)', [['3311', -1, 'side'], [['331'], -1, 'acctp']]],
+    ['II', 'Người mua trả tiền trước (C1311 theo đối tượng; TK 131 khác số dư ròng)', [['1311', -1, 'side'], [['131'], -1, 'acctp']]],
     ['III', 'Phải trả khác (C138812 theo đối tượng; 136, 336, 138, 141, 244, 338, 344 – TK dư Có ròng)', [['138812', -1, 'side'], [OTH, -1, 'acctp']]],
     ['IV', 'Quỹ khen thưởng, phúc lợi (353)', [[['353'], -1, 'acctp']]]];
-  const AR_SEC = [['I', 'Phải thu khách hàng (N13111 theo đối tượng; TK 131 khác số dư ròng)', [['13111', 1, 'side'], [['131'], 1, 'acctp']]],
-    ['II', 'Trả trước cho người bán (N33111, N33121 theo đối tượng; TK 331 khác số dư ròng)', [['33111', 1, 'side'], ['33121', 1, 'side'], [['331'], 1, 'acctp']]],
+  const AR_SEC = [['I', 'Phải thu khách hàng (N1311 theo đối tượng; TK 131 khác số dư ròng)', [['1311', 1, 'side'], [['131'], 1, 'acctp']]],
+    ['II', 'Trả trước cho người bán (N3311 theo đối tượng; TK 331 khác số dư ròng)', [['3311', 1, 'side'], [['331'], 1, 'acctp']]],
     ['III', 'Phải thu khác (N138812 theo đối tượng; 136, 336, 138, 141, 244, 338 – TK dư Nợ ròng; 1412 ở Mẫu 04)', [['138812', 1, 'side'], [OTH.filter(x => x !== '344'), 1, 'acctp']]]];
   const INV_ADV = ['1412'], skipAcc = a => DUAL.some(d => String(a).startsWith(d)) || INV_ADV.some(d => String(a).startsWith(d));
   // Số dư theo TK chi tiết × đối tượng (bỏ TK lưỡng tính, 1412; bỏ bút toán cùng TK cùng đối tượng)

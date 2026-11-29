@@ -1,5 +1,10 @@
 # Lịch sử phiên bản
 
+## 5.16.3
+- Áp dụng đúng nguyên tắc công nợ của đơn vị ở B01, báo cáo Đầu tư ra nước ngoài (Mẫu 02, 03, 05), Giám sát tài chính và BCTC IFRS: **chỉ TK 1311, 3311, 138812** tách dư Nợ / dư Có theo đối tượng; mọi TK khác lấy **số dư ròng theo TK chi tiết**, không theo đối tượng.
+  - Trước: B01 / Mẫu 03 / 05 tách theo đối tượng cả 33121 (thuộc 3312) và chỉ nhận 13111 / 33111 (thiếu các TK khác trong nhóm 1311 / 3311); BCTC IFRS tách theo đối tượng toàn bộ nhóm 131, 331, 138 và 338 → phồng phải thu / phải trả hai bên.
+  - BCTC IFRS: TK có phần dài hạn (33888 nợ thuê…) vẫn liệt kê theo đối tượng để tách dài hạn nhưng xếp chiều theo số dư ròng của TK. Cấu hình cũ đã lưu "131, 331, 138" tự chuyển sang nguyên tắc mới.
+
 ## 5.16.2
 - Rà soát báo cáo Đầu tư ra nước ngoài so với BCTC đơn vị (B01 quý 3/2026) – sửa cách dựng B01 (dùng chung cho trang BCTC và Mẫu 02):
   - **1412 tạm ứng vật tư** (toàn bộ nhóm, không chỉ 14121) là hàng tồn kho ở B01, B03, thuyết minh, Mẫu 05 – thống nhất với Mẫu 04 (trước: Mẫu 04 tính 1412 là tồn kho, B01 / Mẫu 05 lại tính là phải thu khác → lệch HTK / phải thu đầu năm).

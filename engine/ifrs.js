@@ -1,7 +1,7 @@
 'use strict';
 // Báo cáo tài chính theo IFRS (mô hình theo file "Viettel Timor Financial Statement"): bảng cân đối thử (TB) → phân tài khoản vào chỉ tiêu IFRS
 // (bảng quy tắc sửa được, mặc định theo sheet TB) → bút toán điều chỉnh IFRS theo năm (như sheet "JE") → SOFP, SOPL, SOCF (gián tiếp), SOCE, Notes.
-// Số dư cuối năm đọc từ fin_close; TK công nợ lưỡng tính tách dư Nợ / dư Có theo từng đối tượng (fin_pmv); phát sinh năm bỏ bút toán kết chuyển 911.
+// Số dư cuối năm đọc từ fin_close; TK công nợ lưỡng tính (1311, 3311, 138812) tách dư Nợ / dư Có theo từng đối tượng, TK khác số dư ròng; phát sinh năm bỏ bút toán kết chuyển 911.
 const LINES = [ // k, tên, nhóm, dấu (+1 tài sản = dư Nợ; −1 nợ phải trả / vốn = dư Có)
   ['cash', 'Cash', 'AC', 1], ['tdep', 'Term Deposit', 'AC', 1], ['recv', 'Trade and other receivables', 'AC', 1], ['inv', 'Inventories', 'AC', 1], ['oca', 'Other assets', 'AC', 1],
   ['ppe', 'Property, plant and equipment', 'AN', 1], ['intg', 'Intangible assets', 'AN', 1], ['rou', 'Right of use assets', 'AN', 1], ['invsub', 'Investment in subsidiary', 'AN', 1], ['loansub', 'Loan to Subsidiary', 'AN', 1], ['onca', 'Other assets', 'AN', 1],
@@ -26,7 +26,7 @@ const PL = [ // chỉ tiêu SOPL: [k, tên, TK, dấu (+1 = thu nhập: Có − 
   ['sell', 'Selling and distribution expenses', ['641'], -1], ['adm', 'Administrative expenses', ['642'], -1], ['finc', 'Finance costs', ['635'], -1], ['othe', 'Other expenses', ['811'], -1],
   ['ctax', 'Current income tax', ['8211'], -1], ['dtax', 'Deferred income tax', ['8212'], -1],
 ];
-const CFG = { l16Rou: ['2138'], l16Rent: ['627'], l16Dep: ['627'], l16Int: ['635'], l16Prep: ['24211'], l16Re: ['4211'], leaseAccs: ['33888'], leaseAuto: true, ltAccs: ['3311', '33888'], split: ['131', '331', '138'], cash: ['111', '112', '113'], dep: ['2141', '2142'], amort: ['2143'], invProv: ['2294'], ecl: ['2293'], cit: ['3334'], welf: ['353'], divPay: ['3388', '421'],
+const CFG = { l16Rou: ['2138'], l16Rent: ['627'], l16Dep: ['627'], l16Int: ['635'], l16Prep: ['24211'], l16Re: ['4211'], leaseAccs: ['33888'], leaseAuto: true, ltAccs: ['3311', '33888'], split: ['1311', '3311', '138812'], cash: ['111', '112', '113'], dep: ['2141', '2142'], amort: ['2143'], invProv: ['2294'], ecl: ['2293'], cit: ['3334'], welf: ['353'], divPay: ['3388', '421'],
   capex: ['211', '241'], capexI: ['213'], lease: [], loan: ['341'], tdep: ['128'] };
 const isP = (a, L) => (L || []).some(p => String(a || '').startsWith(p));
 
@@ -36,7 +36,8 @@ function make(db, all, FIN, DTX, getSL) {
   const rules = () => get('ifrs_rules') || RULES.map(r => ({ line: r[0], pre: r[1], side: r[2] || '' }));
   const setRules = L => { put('ifrs_rules', (L || []).filter(r => r && r.line && r.pre).map(r => ({ line: r.line, pre: String(r.pre).trim(), side: r.side || '' }))); return rules(); };
   const resetRules = () => { db.prepare(`DELETE FROM settings WHERE k='ifrs_rules'`).run(); return rules(); };
-  const cfg = () => ({ ...CFG, ...(get('ifrs_cfg') || {}) });
+  // nguyên tắc đơn vị: chỉ 1311, 3311, 138812 tách dư Nợ / dư Có theo đối tượng (cấu hình cũ lưu '131, 331, 138' → theo nguyên tắc mới)
+  const cfg = () => { const c = { ...CFG, ...(get('ifrs_cfg') || {}) }; if (Array.isArray(c.split) && c.split.slice().sort().join() === '131,138,331') c.split = CFG.split; return c; };
   const setCfg = o => { const c = { ...cfg() }; for (const k of Object.keys(CFG)) if (o && o[k] != null) c[k] = typeof CFG[k] === 'boolean' ? !!o[k] : Array.isArray(o[k]) ? o[k] : String(o[k]).split(/[,; ]+/).filter(Boolean); put('ifrs_cfg', c); return c; };
   // bút toán điều chỉnh IFRS theo năm: [{dr, cr, a, n}] – cộng vào số dư cuối năm và phát sinh năm (không sửa dữ liệu gốc)
   const jeOf = y => get('ifrs_je_' + y) || [];
@@ -160,7 +161,9 @@ function make(db, all, FIN, DTX, getSL) {
   }
   // Bảng cân đối thử chi tiết (như sheet TB của file mẫu): TK chi tiết (+ từng đối tượng với TK tách dư Nợ/Có), đầu kỳ, phát sinh, cuối kỳ,
   // bút toán điều chỉnh IFRS, cuối kỳ sau điều chỉnh, chỉ tiêu IFRS được phân vào. Tổng các dòng theo chỉ tiêu = số trên SOFP.
-  function tb(y) { y = +y; const C = cfg(), cl = classify(rules()), f = `${y}-01`, t = `${y}-12`, T = FIN.trial(f, t, 0), split = new Set([...C.split, ...(C.ltAccs || []).map(a => a.slice(0, 3))]), out = [], LT = ltOf(y);
+  function tb(y) { y = +y; const C = cfg(), cl = classify(rules()), f = `${y}-01`, t = `${y}-12`, T = FIN.trial(f, t, 0), split = new Set([...C.split, ...(C.ltAccs || [])].map(a => String(a).slice(0, 3))), out = [], LT = ltOf(y);
+    /* TK cần chi tiết đối tượng: TK lưỡng tính (C.split – xếp dư Nợ / dư Có theo từng đối tượng) và TK có phần dài hạn (C.ltAccs – liệt kê đối tượng để tách dài hạn, nhưng xếp chiều theo số dư ròng của TK) */
+    const isDual = acc => isP(acc, C.split), needP = acc => isDual(acc) || isP(acc, C.ltAccs);
     const nm = new Map(all(`SELECT acc, max(name) n FROM fin_mv GROUP BY acc`).map(r => [r.acc, r.n]));
     const je = new Map(); for (const j of jeOf(y)) { if (j.dr) { const o = je.get(j.dr) || je.set(j.dr, { dr: 0, cr: 0 }).get(j.dr); o.dr += +j.a; } if (j.cr) { const o = je.get(j.cr) || je.set(j.cr, { dr: 0, cr: 0 }).get(j.cr); o.cr += +j.a; } }
     const row = (lv, acc, par, name, ob, dr, cr, jd, jc) => { const cb = ob + dr - cr, adj = cb + jd - jc; return { lv, acc, par, n: name, ob, dr, cr, cb, jd, jc, adj, line: lv ? cl(par || acc, adj) : null }; };
@@ -173,12 +176,13 @@ function make(db, all, FIN, DTX, getSL) {
       for (const r of all(`SELECT acc_credit a, coalesce(partner_credit,'(không đối tượng)') p, sum(amount) v FROM entries WHERE ym>=? AND ym<=? AND substr(acc_credit,1,3) IN (${q}) GROUP BY 1,2`, f, t, ...L)) { const k = r.a + '|' + r.p, o = pMv.get(k) || pMv.set(k, { dr: 0, cr: 0 }).get(k); o.cr += r.v; } }
     for (const a of T.rows) { const ob = (a.obDr || 0) - (a.obCr || 0), j = je.get(a.a) || { dr: 0, cr: 0 }; je.delete(a.a);
       const head = row(0, a.a, '', nm.get(a.a) || a.n || '', ob, a.dr, a.cr, j.dr, j.cr);
-      if (!split.has(a.a.slice(0, 3))) { head.lv = 1; head.line = cl(a.a, head.adj); out.push(head); continue; }
+      if (!needP(a.a)) { head.lv = 1; head.line = cl(a.a, head.adj); out.push(head); continue; }
+      const dual = isDual(a.a), net = r => { if (!dual) r.line = cl(a.a, head.adj); return r; }; /* TK không lưỡng tính: mọi đối tượng theo chiều số dư ròng của TK */
       out.push(head); // TK tách: dòng tổng TK + từng đối tượng (đầu kỳ đối tượng phân theo TK chi tiết theo phát sinh – fin_pmv chỉ có 3 số)
       const keys = new Set([...pMv.keys(), ...pOpen.keys()].filter(k => k.split('|')[0] === a.a)), parts = [];
       for (const k of keys) { const v = pMv.get(k) || { dr: 0, cr: 0 }; parts.push({ p: k.slice(k.indexOf('|') + 1), po: pOpen.get(k) || 0, dr: v.dr, cr: v.cr }); }
-      let sumOb = 0; for (const x of parts) { sumOb += x.po; const r = row(2, x.p, a.a, x.p, x.po, x.dr, x.cr, 0, 0); if (Math.abs(r.ob) + Math.abs(r.dr) + Math.abs(r.cr) > 0.004) out.push(r); }
-      const rest = row(2, '(chênh lệch đầu kỳ / chưa tách đối tượng)', a.a, 'Số dư không gắn đối tượng', ob - sumOb, a.dr - parts.reduce((s, x) => s + x.dr, 0), a.cr - parts.reduce((s, x) => s + x.cr, 0), j.dr, j.cr);
+      let sumOb = 0; for (const x of parts) { sumOb += x.po; const r = net(row(2, x.p, a.a, x.p, x.po, x.dr, x.cr, 0, 0)); if (Math.abs(r.ob) + Math.abs(r.dr) + Math.abs(r.cr) > 0.004) out.push(r); }
+      const rest = net(row(2, '(chênh lệch đầu kỳ / chưa tách đối tượng)', a.a, 'Số dư không gắn đối tượng', ob - sumOb, a.dr - parts.reduce((s, x) => s + x.dr, 0), a.cr - parts.reduce((s, x) => s + x.cr, 0), j.dr, j.cr));
       if (Math.abs(rest.ob) + Math.abs(rest.dr) + Math.abs(rest.cr) + Math.abs(rest.jd) + Math.abs(rest.jc) > 0.004) out.push(rest); }
     for (const [a, j] of je) out.push(row(1, a, '', 'Bút toán điều chỉnh IFRS (TK không có số dư)', 0, 0, 0, j.dr, j.cr));
     const ST = { lease: 'leaseS', bor: 'borS' }, LTL = { pay: 'payL', lease: 'leaseL', bor: 'borL' }, SCH = C.leaseAuto !== false && (C.leaseAccs || []).length ? leaseSched(y) : new Map();
