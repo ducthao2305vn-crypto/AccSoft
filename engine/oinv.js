@@ -41,7 +41,7 @@ function make(db, all, get, run, FIN) {
 
   /* ---------- Mẫu 02: một số chỉ tiêu tài chính (cuối kỳ và đầu năm, Tr USD) ---------- */
   function m02(from, to, overdue) {
-    const bs = FIN.balanceSheet(to.slice(0, 4) + '-01', to), L = new Map(bs.lines.map(l => [l.code, l]));
+    const bs = FIN.balanceSheet(to.slice(0, 4) + '-01', to, { trace: true }), L = new Map(bs.lines.map(l => [l.code, l]));
     const v = (c, w) => (L.get(c)?.[w] || 0), S = (cs, w) => cs.reduce((s, c) => s + v(c, w), 0);
     const R = [ // [chỉ tiêu, hàm(w), cấp, ghi chú] – mỗi dòng = đúng mã trên B01 (tổng các dòng con = dòng cha)
       ['1. Tổng tài sản', w => v('270', w), 0], ['- Tài sản ngắn hạn', w => v('A', w), 1], ['+ Tiền', w => v('110', w), 2, 'B01 mã 110 – gồm tương đương tiền'], ['+ Đầu tư tài chính ngắn hạn', w => v('120', w), 2],
@@ -54,7 +54,11 @@ function make(db, all, get, run, FIN) {
       ['3. Tổng nợ', w => v('C', w), 0], ['- Nợ ngắn hạn', w => v('310', w), 1], ['+ Nợ phải trả', w => v('310', w) - v('320', w), 2],
       ['Trong đó: Nợ quá hạn', w => w === 'cb' ? overdue?.cb ?? null : overdue?.ob ?? null, 2, 'theo mẫu 03 mục I–III (quá hạn ≥ 6 tháng; đầu năm tính tại 31/12 năm trước)'], ['+ Vay ngân hàng', w => v('320', w), 2],
       ['- Nợ dài hạn', w => v('330', w), 1, 'B01 mã 330 – phần dài hạn theo trang BCTC IFRS; thuế TNDN hoãn lại phải trả (347)'], ['+ Nợ phải trả', w => v('330', w) - v('338b', w), 2], ['+ Vay ngân hàng', w => v('338b', w), 2]];
-    return { rows: R.map(([n, fn, lvl, note]) => { const B = fn('cb'), C = fn('ob'); return { n, lvl, note: note || '', B: B == null ? null : B / 1e6, C: C == null ? null : C / 1e6 }; }), diff: bs.diff, unmapped: bs.unmapped };
+    const CODES = [['A','B'], ['A'], ['110'], ['120'], ['140'], ['131'], ['132'], ['133b','136'], ['138'], ['150'], ['B'], ['220'], ['240'], ['250'], ['260'], ['D'], ['411'], ['416','418','421','421b','OB'], ['C'], ['310'], ['311','312','313','314','315','316','319','322'], [], ['320'], ['330'], ['331b','337b','341b'], ['338b']];
+    // phần chi tiết: mỗi dòng B01 lá → các TK cấu thành (đầu năm, cuối kỳ, tăng / giảm, phát sinh Nợ / Có trong kỳ) – USD
+    const par = new Map(); { const stack = []; for (const l of bs.lines) { stack[l.lvl] = l.code; stack.length = l.lvl + 1; par.set(l.code, stack.slice(0, l.lvl)); } }
+    const detail = bs.lines.filter(l => bs.trace && bs.trace[l.code] && bs.trace[l.code].length).map(l => ({ code: l.code, name: l.name.trim(), lvl: l.lvl, path: par.get(l.code) || [], ob: l.ob, cb: l.cb, rows: bs.trace[l.code] }));
+    return { rows: R.map(([n, fn, lvl, note], i) => { const B = fn('cb'), C = fn('ob'); return { n, lvl, note: note || '', B: B == null ? null : B / 1e6, C: C == null ? null : C / 1e6, codes: CODES[i] || [] }; }), diff: bs.diff, unmapped: bs.unmapped, detail };
   }
 
   /* ---------- Số dư công nợ theo đối tượng + tuổi nợ FIFO ---------- */

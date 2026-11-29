@@ -1,5 +1,12 @@
 # Lịch sử phiên bản
 
+## 5.17.0
+- Báo cáo Đầu tư ra nước ngoài – Mẫu 02: thêm **Chi tiết theo tài khoản**: mỗi chỉ tiêu B01 → các TK chi tiết cấu thành với số đầu năm, số tại thời điểm báo cáo, tăng / (giảm), %, tỷ trọng đóng góp vào biến động của chỉ tiêu, phát sinh Nợ / Có trong kỳ (USD). Tổng các TK = đúng số trên dòng B01 (đầu năm và cuối kỳ).
+  - Bấm một dòng Mẫu 02 (vd "+ Phải thu khác", "+ Nợ phải trả") → lọc đúng các chỉ tiêu B01 / TK tạo nên dòng đó; mặc định chỉ hiện TK có thay đổi, sắp xếp biến động lớn trước (TK đóng góp nhiều nhất được tô nền).
+  - TK lưỡng tính (1311, 3311, 138812): một dòng tổng các đối tượng dư Nợ / dư Có (chi tiết đối tượng ở Mẫu 03 / 05); TK khác: số dư ròng từng TK chi tiết, có nhãn dư Nợ / dư Có; phần dài hạn chuyển từ trang BCTC IFRS hiện thành dòng riêng.
+  - Excel: sheet mới **02-CT** ngay sau Mẫu 02 (công thức tăng / giảm, %, đóng góp).
+- B01 (trang BCTC): hàm dựng có chế độ truy nguồn (`balanceSheet(from, to, { trace: true })`) – dùng chung cho các báo cáo cần đối chiếu nguồn số.
+
 ## 5.16.3
 - Áp dụng đúng nguyên tắc công nợ của đơn vị ở B01, báo cáo Đầu tư ra nước ngoài (Mẫu 02, 03, 05), Giám sát tài chính và BCTC IFRS: **chỉ TK 1311, 3311, 138812** tách dư Nợ / dư Có theo đối tượng; mọi TK khác lấy **số dư ròng theo TK chi tiết**, không theo đối tượng.
   - Trước: B01 / Mẫu 03 / 05 tách theo đối tượng cả 33121 (thuộc 3312) và chỉ nhận 13111 / 33111 (thiếu các TK khác trong nhóm 1311 / 3311); BCTC IFRS tách theo đối tượng toàn bộ nhóm 131, 331, 138 và 338 → phồng phải thu / phải trả hai bên.

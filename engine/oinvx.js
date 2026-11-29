@@ -59,6 +59,18 @@ async function build(R, o = {}) {
     for (const x of R.m02.rows) { put(ws, r, [x.n, x.B, x.C, { formula: `IFERROR(B${r}/C${r},"")` }, x.note], { fmt: [null, MIO, MIO, PCT], bold: x.lvl === 0 }); if (x.lvl) ws.getCell(r, 1).alignment = { indent: x.lvl }; r++; }
     sign(ws, r + 1, [[1, 'Người lập biểu'], [2, 'Phụ trách phòng'], [3, 'Tổng Giám đốc']]); }
 
+  /* 02-CT – chi tiết Mẫu 02 theo tài khoản: mỗi chỉ tiêu B01 → các TK cấu thành, đầu năm → cuối kỳ (USD) */
+  if (R.m02.detail && R.m02.detail.length) { const ws = sheet(wb, '02-CT', [9, 13, 54, 17, 17, 17, 9, 10, 17, 17]);
+    title(ws, 3, 'CHI TIẾT CÁC CHỈ TIÊU TÀI CHÍNH THEO TÀI KHOẢN', `(Đầu năm ${Y} → ${L} ${Y} · tổng các tài khoản của mỗi chỉ tiêu = số trên B01)`, 10); ws.getCell('J5').value = 'ĐVT: USD';
+    heads(ws, [[6, 1, 6, 1, 'Mã B01'], [6, 2, 6, 2, 'Tài khoản'], [6, 3, 6, 3, 'Chỉ tiêu / tên tài khoản'], [6, 4, 6, 4, `Đầu năm ${Y}`], [6, 5, 6, 5, `${L} ${Y}`], [6, 6, 6, 6, 'Tăng / (giảm)'], [6, 7, 6, 7, '%'], [6, 8, 6, 8, 'Đóng góp vào biến động'], [6, 9, 6, 9, 'Phát sinh Nợ trong kỳ'], [6, 10, 6, 10, 'Phát sinh Có trong kỳ']]);
+    let r = 7;
+    for (const d of R.m02.detail) { const h = r;
+      put(ws, r, [d.code, '', d.name, d.ob, d.cb, { formula: `E${r}-D${r}` }, { formula: `IFERROR(F${r}/ABS(D${r}),"")` }, '', '', ''], { fmt: [null, null, null, NUM, NUM, NUM, PCT], bold: true, fill: SEC }); r++;
+      const rows = [...d.rows].sort((a, b) => Math.abs(b.cb - b.ob) - Math.abs(a.cb - a.ob));
+      for (const x of rows) { put(ws, r, ['', x.acc, (x.name || '') + (x.tag ? ` (${x.tag})` : ''), x.ob, x.cb, { formula: `E${r}-D${r}` }, { formula: `IFERROR(F${r}/ABS(D${r}),"")` }, { formula: `IFERROR(F${r}/F${h},"")` }, x.dr == null ? '' : x.dr, x.cr == null ? '' : x.cr], { fmt: [null, null, null, NUM, NUM, NUM, PCT, PCT, NUM, NUM] }); ws.getCell(r, 3).alignment = { indent: 1 }; r++; } }
+    ws.views = [{ state: 'frozen', ySplit: 6, showGridLines: false }];
+    const n = ws.getCell(r + 1, 1); n.value = 'Ghi chú: TK lưỡng tính (1311, 3311, 138812) – một dòng tổng các đối tượng dư Nợ / dư Có (chi tiết đối tượng ở mẫu 03 / 05); TK khác – số dư ròng từng TK chi tiết. Phát sinh tính từ đầu năm đến cuối kỳ báo cáo.'; n.font = { italic: true, size: 10 }; }
+
   /* 03 – nợ phải trả */
   { const ws = sheet(wb, '03', [6, 46, 12, 18, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16]);
     title(ws, 4, `BÁO CÁO PHÂN TÍCH NỢ PHẢI TRẢ ${L.toUpperCase()} NĂM ${Y}`, `Từ ${dmy(R.m03.d0)} đến ${dmy(R.m03.d1)} · hạn thanh toán mặc định ${R.term} ngày (dùng ngày đến hạn nếu có)`, 16); ws.getCell('P6').value = 'Đơn vị tính: USD';
