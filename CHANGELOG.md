@@ -1,5 +1,13 @@
 # Lịch sử phiên bản
 
+## 5.16.0
+- Trang mới **KQKD quản trị theo đơn vị** (nhóm Báo cáo): nạp file theo dõi KQKD theo năm (sheet DLG_CT: khối VTL | TFU | Cộng ngang × 2013 → 2030, dòng đúng mẫu Báo cáo KQKD).
+  - Các năm đã có: giữ số của file. VTL năm hiện tại: từ Báo cáo KQKD tính trên hạch toán (cùng ánh xạ khoản mục, chọn "Hạch toán đến" tháng).
+  - Đơn vị khác (TFU): **Mẫu nhập** (Excel có sẵn số hiện tại, cột Dòng / Loại Nhập – Tự tính) → **Nhập số**: năm có cột trong file thay toàn bộ năm đó; dòng tổng tự tính theo mẫu.
+  - Cộng ngang các năm có số mới = tổng dòng lá các đơn vị, tính lại đủ dòng theo mẫu (tham số thuế suất… theo VTL).
+  - Xem: từng đơn vị / Cộng ngang theo năm; **So sánh theo năm** (VTL | TFU | Cộng ngang | tỷ trọng); Tóm tắt 84 dòng / Đầy đủ 522 dòng; bấm dòng → biểu đồ cột chồng các đơn vị + đường Cộng ngang, bảng tỷ trọng. Xuất Excel mỗi khối 1 sheet.
+- Đọc file .xlsb có tên vùng (defined name) dùng hằng mảng lạ: bỏ qua tên vùng lỗi thay vì báo lỗi cả file (vá vendor/xlsx.full.min.js).
+
 ## 5.15.2
 - Biểu đồ so sánh chỉ tiêu (BCTC IFRS qua các năm): nút **Xuất PDF** – A4 ngang, logo, tiêu đề + khoảng năm, biểu đồ vẽ lại nền trắng độ phân giải cao (đúng kiểu đường / cột, 2 trục, quy về 100 đang chọn), bảng số liệu kèm CAGR, ghi chú nguồn số liệu và thời điểm lập; tối đa 4 chỉ tiêu vừa 1 trang.
 
