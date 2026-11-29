@@ -88,7 +88,7 @@ function compile(f) {
     const t = peek(); if (!t) throw UNSUP;
     if (t.t === 'num') { p++; return () => t.v; }
     if (t.t === 'str') { p++; return () => t.v; }
-    if (t.t === 'ref') { p++; if (t.ext) return () => { throw EXT; }; if (t.b) return E => E.range(t.sh, t.a, t.b); return E => E.ref(t.sh, t.a); }
+    if (t.t === 'ref') { p++; if (t.ext) return () => { throw EXT; }; if (t.b) return E => E.range(t.sh, t.a, t.b, E.sub); return E => (E.sub && E.isSub(t.sh, t.a) ? null : E.ref(t.sh, t.a)); }
     if (t.t === 'op' && t.v === '(') { p++; const a = cmp(); eat(')'); return a; }
     if (t.t === 'fn') { p++; const args = []; if (!isOp(')')) { args.push(cmp()); while (isOp(',')) { p++; args.push(cmp()); } } eat(')');
       const flat = (E, vals) => vals.flat(Infinity).filter(isNum);
@@ -97,6 +97,7 @@ function compile(f) {
         case 'AVERAGE': return E => { const v = flat(E, args.map(a => a(E))); if (!v.length) throw { div0: 1 }; return v.reduce((s, x) => s + x, 0) / v.length; };
         case 'MIN': return E => Math.min(...flat(E, args.map(a => a(E))));
         case 'MAX': return E => Math.max(...flat(E, args.map(a => a(E))));
+        case 'SUBTOTAL': return E => { const k = E.n(args[0](E)) % 100; const sv = E.sub; E.sub = true; let v; try { v = flat(E, args.slice(1).map(a => a(E))); } finally { E.sub = sv; } /* như Excel: bỏ qua ô SUBTOTAL lồng bên trong */ if (k === 1) { if (!v.length) throw { div0: 1 }; return v.reduce((s, x) => s + x, 0) / v.length; } if (k === 4) return Math.max(...v); if (k === 5) return Math.min(...v); if (k === 2 || k === 3) return v.length; return v.reduce((s, x) => s + x, 0); };
         case 'ABS': return E => Math.abs(E.n(args[0](E)));
         case 'ROUND': return E => { const k = Math.pow(10, E.n(args[1] ? args[1](E) : 0)); return Math.round(E.n(args[0](E)) * k) / k; };
         case 'IF': return E => (args[0](E) ? (args[1] ? args[1](E) : true) : (args[2] ? args[2](E) : false));
@@ -128,7 +129,8 @@ function evaluate(B, ov, force) {
       else { stack.add(k); let fn = fcache.get(c.f); if (fn === undefined) { try { fn = compile(c.f); } catch { fn = null; } fcache.set(c.f, fn); }
         let d = false; const E = { n: x => (isNum(x) ? x : typeof x === 'boolean' ? +x : 0),
           ref: (s, b) => { const r = val(s || sh, b); if (r.d) d = true; return r.v; },
-          range: (s, x, y) => { const P = split(x), Q = split(y), out = []; for (let r = Math.min(P.r, Q.r); r <= Math.max(P.r, Q.r); r++) for (let cc = Math.min(P.c, Q.c); cc <= Math.max(P.c, Q.c); cc++) { const q = val(s || sh, colS(cc) + r); if (q.d) d = true; out.push(q.v); } return out; } };
+          isSub: (s, b) => { const q = cellOf(s || sh, b); return !!(q && q.f && /SUBTOTAL\s*\(/i.test(q.f)); },
+          range: (s, x, y, sub) => { const P = split(x), Q = split(y), out = []; for (let r = Math.min(P.r, Q.r); r <= Math.max(P.r, Q.r); r++) for (let cc = Math.min(P.c, Q.c); cc <= Math.max(P.c, Q.c); cc++) { if (sub) { const q0 = cellOf(s || sh, colS(cc) + r); if (q0 && q0.f && /SUBTOTAL\s*\(/i.test(q0.f)) continue; } const q = val(s || sh, colS(cc) + r); if (q.d) d = true; out.push(q.v); } return out; } };
         let v = c.v ?? null, ok = true;
         if (fn) { try { v = fn(E); if (Array.isArray(v)) v = v[0] ?? null; } catch (e) { ok = false; if (e && e.div0) { v = null; ok = 'div0'; } } } else ok = false;
         stack.delete(k); if (c.dv) d = true; /* ô công thức suy ra (kéo từ cột trước) luôn tính */
@@ -310,4 +312,4 @@ function insertCell(x, a, cx) {
   return x.replace('</sheetData>', rx + '</sheetData>');
 }
 
-module.exports = { make, parseBook, detect, evaluate, compile, patchXlsx };
+module.exports = { make, parseBook, detect, evaluate, compile, patchXlsx, shiftFormula, colS, colN, split };

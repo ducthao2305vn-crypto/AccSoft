@@ -1,5 +1,12 @@
 # Lịch sử phiên bản
 
+## 5.15.0
+- Trang mới **BCTC IFRS qua các năm** (nhóm Báo cáo – sau BCTC IFRS): nạp file theo dõi "Financial statement" của đơn vị (.xlsb / .xlsx) – các sheet đang hiện: SOPL, SOFP, SOCF, Ratio, Aset (sheet ẩn là sheet tính toán, bỏ qua).
+  - Các năm đã có (2013–2025): giữ nguyên số của file; lưu trong DB của máy.
+  - Năm hiện tại (2026): dòng chi tiết lấy từ trang BCTC IFRS tính trên hạch toán (cùng quy tắc phân TK, bút toán điều chỉnh IFRS); dòng cộng, tổng tài sản, lưu chuyển tiền thuần, toàn bộ chỉ số tài chính và bảng TSCĐ tính bằng công thức của chính file (kéo công thức cột 2025 sang); sửa / nhập tay từng ô có Lưu – xác nhận.
+  - Tra cứu: ô tìm chỉ tiêu trên mọi bảng; bấm 1 dòng → biểu đồ qua các năm + bảng thay đổi, % thay đổi; đổi thứ tự năm mới → cũ / cũ → mới; xuất Excel toàn bộ các bảng.
+- Bộ tính công thức Excel: thêm SUBTOTAL (bỏ qua SUBTOTAL lồng như Excel); đọc đúng tham chiếu tương đối của file .xlsb.
+
 ## 5.14.0
 - Trang mới **Chỉ tiêu tài chính dự án** (nhóm Báo cáo – sau Theo dõi đầu tư): nạp file "Tổng hợp các chỉ tiêu tài chính" của đơn vị (sheet Kết quả kinh doanh và đầu tư, Nộp thuế, KQKD).
   - Các năm trước (2013–2025) và cột kế hoạch: giữ nguyên số của file. Số liệu lưu trong DB của máy, không nằm trong mã nguồn.

@@ -60,6 +60,8 @@ contextBridge.exposeInMainWorld('api', {
   bpNoticeSend: (y, f, t, d, o) => ipcRenderer.invoke('bp:noticeSend', y, f, t, d, o),
   orImportCat: () => ipcRenderer.invoke('or:importCat'),
   fkImport: () => ipcRenderer.invoke('fk:import'),
+  fsImport: () => ipcRenderer.invoke('fs:import'),
+  fsExport: name => ipcRenderer.invoke('fs:export', name),
   fkExport: (name, o) => ipcRenderer.invoke('fk:export', name, o),
   bsImport: () => ipcRenderer.invoke('bs:import'),
   bsXlsxEn: (f, t, b) => ipcRenderer.invoke('bs:xlsxEn', f, t, b),
