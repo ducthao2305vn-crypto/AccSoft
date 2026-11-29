@@ -43,16 +43,17 @@ function make(db, all, get, run, FIN) {
   function m02(from, to, overdue) {
     const bs = FIN.balanceSheet(to.slice(0, 4) + '-01', to), L = new Map(bs.lines.map(l => [l.code, l]));
     const v = (c, w) => (L.get(c)?.[w] || 0), S = (cs, w) => cs.reduce((s, c) => s + v(c, w), 0);
-    const R = [ // [chỉ tiêu, hàm(w), cấp, ghi chú]
-      ['1. Tổng tài sản', w => v('270', w), 0], ['- Tài sản ngắn hạn', w => v('A', w), 1], ['+ Tiền', w => v('110', w), 2], ['+ Đầu tư tài chính ngắn hạn', w => v('120', w), 2],
-      ['+ Hàng tồn kho', w => v('140', w), 2], ['+ Phải thu khách hàng', w => v('131', w), 2], ['+ Trả trước cho người bán', w => v('132', w), 2, 'bổ sung'],
-      ['+ Phải thu khác (nội bộ, 138, 141, 244)', w => S(['133b', '136'], w), 2, 'bổ sung'], ['+ Tài sản ngắn hạn khác', w => v('A', w) - S(['110', '120', '140', '131', '132', '133b', '136'], w), 2],
+    const R = [ // [chỉ tiêu, hàm(w), cấp, ghi chú] – mỗi dòng = đúng mã trên B01 (tổng các dòng con = dòng cha)
+      ['1. Tổng tài sản', w => v('270', w), 0], ['- Tài sản ngắn hạn', w => v('A', w), 1], ['+ Tiền', w => v('110', w), 2, 'B01 mã 110 – gồm tương đương tiền'], ['+ Đầu tư tài chính ngắn hạn', w => v('120', w), 2],
+      ['+ Hàng tồn kho', w => v('140', w), 2, 'B01 mã 140 – thuần, sau dự phòng giảm giá (2294); gồm 1412 tạm ứng vật tư'], ['+ Phải thu khách hàng', w => v('131', w), 2], ['+ Trả trước cho người bán', w => v('132', w), 2, 'bổ sung'],
+      ['+ Phải thu khác (nội bộ, 138, 141, 244)', w => S(['133b', '136'], w), 2, 'bổ sung'], ['+ Dự phòng phải thu khó đòi (*)', w => v('138', w), 2, 'bổ sung – 2293'],
+      ['+ Tài sản ngắn hạn khác', w => v('150', w), 2, 'B01 mã 150 – chi phí trả trước ngắn hạn, thuế phải thu Nhà nước'],
       ['- Tài sản dài hạn', w => v('B', w), 1], ['+ Tài sản cố định', w => v('220', w), 2], ['+ Xây dựng cơ bản dở dang', w => v('240', w), 2, 'bổ sung'],
-      ['+ Đầu tư công ty con, liên kết', w => v('250', w), 2], ['+ Tài sản dài hạn khác', w => v('B', w) - S(['220', '240', '250'], w), 2],
+      ['+ Đầu tư công ty con, liên kết', w => v('250', w), 2], ['+ Tài sản dài hạn khác', w => v('260', w), 2, 'B01 mã 260 – chi phí trả trước dài hạn, thuế hoãn lại'],
       ['2. Vốn chủ sở hữu', w => v('D', w), 0], ['- Vốn góp chủ sở hữu', w => v('411', w), 1], ['- Lợi nhuận để lại và các quỹ', w => v('D', w) - v('411', w), 1],
       ['3. Tổng nợ', w => v('C', w), 0], ['- Nợ ngắn hạn', w => v('310', w), 1], ['+ Nợ phải trả', w => v('310', w) - v('320', w), 2],
       ['Trong đó: Nợ quá hạn', w => w === 'cb' ? overdue?.cb ?? null : overdue?.ob ?? null, 2, 'theo mẫu 03 mục I–III (quá hạn ≥ 6 tháng; đầu năm tính tại 31/12 năm trước)'], ['+ Vay ngân hàng', w => v('320', w), 2],
-      ['- Nợ dài hạn', () => 0, 1], ['+ Nợ phải trả', () => 0, 2], ['+ Vay ngân hàng', () => 0, 2]];
+      ['- Nợ dài hạn', w => v('330', w), 1, 'B01 mã 330 – phần dài hạn theo trang BCTC IFRS; thuế TNDN hoãn lại phải trả (347)'], ['+ Nợ phải trả', w => v('330', w) - v('338b', w), 2], ['+ Vay ngân hàng', w => v('338b', w), 2]];
     return { rows: R.map(([n, fn, lvl, note]) => { const B = fn('cb'), C = fn('ob'); return { n, lvl, note: note || '', B: B == null ? null : B / 1e6, C: C == null ? null : C / 1e6 }; }), diff: bs.diff, unmapped: bs.unmapped };
   }
 
@@ -96,14 +97,14 @@ function make(db, all, get, run, FIN) {
   // Nhờ vậy tổng mẫu 03 = các mã nợ phải trả, tổng mẫu 05 = các mã phải thu trên B01, cả đầu kỳ và cuối kỳ.
   const OTH = ['136', '336', '138', '141', '244', '338', '344'];
   const AP_SEC = [['I', 'Phải trả người bán (C33111, C33121 theo đối tượng; TK 331 khác số dư ròng)', [['33111', -1, 'side'], ['33121', -1, 'side'], [['331'], -1, 'acctp']]],
-    ['II', 'Người mua trả tiền trước (C13111, C138812 theo đối tượng; TK 131 khác số dư ròng)', [['13111', -1, 'side'], [['131'], -1, 'acctp'], ['138812', -1, 'side']]],
-    ['III', 'Phải trả khác (136, 336, 138, 141, 244, 338, 344 – TK dư Có ròng)', [[OTH, -1, 'acctp']]],
+    ['II', 'Người mua trả tiền trước (C13111 theo đối tượng; TK 131 khác số dư ròng)', [['13111', -1, 'side'], [['131'], -1, 'acctp']]],
+    ['III', 'Phải trả khác (C138812 theo đối tượng; 136, 336, 138, 141, 244, 338, 344 – TK dư Có ròng)', [['138812', -1, 'side'], [OTH, -1, 'acctp']]],
     ['IV', 'Quỹ khen thưởng, phúc lợi (353)', [[['353'], -1, 'acctp']]]];
   const AR_SEC = [['I', 'Phải thu khách hàng (N13111 theo đối tượng; TK 131 khác số dư ròng)', [['13111', 1, 'side'], [['131'], 1, 'acctp']]],
     ['II', 'Trả trước cho người bán (N33111, N33121 theo đối tượng; TK 331 khác số dư ròng)', [['33111', 1, 'side'], ['33121', 1, 'side'], [['331'], 1, 'acctp']]],
-    ['III', 'Phải thu khác (N138812 theo đối tượng; 136, 336, 138, 141, 244, 338 – TK dư Nợ ròng; 14121 ở Mẫu 04)', [['138812', 1, 'side'], [OTH.filter(x => x !== '344'), 1, 'acctp']]]];
-  const INV_ADV = ['14121'], skipAcc = a => DUAL.some(d => String(a).startsWith(d)) || INV_ADV.some(d => String(a).startsWith(d));
-  // Số dư theo TK chi tiết × đối tượng (bỏ TK lưỡng tính, 14121; bỏ bút toán cùng TK cùng đối tượng)
+    ['III', 'Phải thu khác (N138812 theo đối tượng; 136, 336, 138, 141, 244, 338 – TK dư Nợ ròng; 1412 ở Mẫu 04)', [['138812', 1, 'side'], [OTH.filter(x => x !== '344'), 1, 'acctp']]]];
+  const INV_ADV = ['1412'], skipAcc = a => DUAL.some(d => String(a).startsWith(d)) || INV_ADV.some(d => String(a).startsWith(d));
+  // Số dư theo TK chi tiết × đối tượng (bỏ TK lưỡng tính, 1412; bỏ bút toán cùng TK cùng đối tượng)
   function accPartnerBal(pres, d0, d1) {
     const m = new Map();
     for (const pre of pres) for (const [side, bp, sg] of [['debit', 'partner_debit', 1], ['credit', 'partner_credit', -1]]) {
@@ -153,7 +154,7 @@ function make(db, all, get, run, FIN) {
       rows.sort((a, b) => b.cb - a.cb || a.bp.localeCompare(b.bp));
       out.push({ no, title, rows, tb });
     }
-    // TK công nợ còn số dư nhưng không thuộc mẫu nào (hiện chỉ còn 14121 – hàng tồn kho)
+    // TK công nợ còn số dư nhưng không thuộc mẫu nào (hiện chỉ còn 1412 – hàng tồn kho)
     const GRP = ['131', '136', '138', '141', '244', '331', '336', '338', '344', '353'];
     const rest = all(`SELECT acc, max(name) name, sum(dr) - sum(cr) v FROM fin_mv WHERE ym<=? AND substr(acc,1,3) IN (${GRP.map(() => '?').join(',')}) GROUP BY acc`, to, ...GRP)
       .filter(r => Math.abs(r.v) > 0.005 && INV_ADV.some(c => String(r.acc).startsWith(c)))
@@ -171,9 +172,9 @@ function make(db, all, get, run, FIN) {
   const apAge = (p, p0, pY = []) => { const b = bk(p, [180, 365, 730, 1095]), b0 = bk(p0, [180, 365, 730, 1095]), bY = bk(pY, [180, 365, 730, 1095]); return { odY: bY[2] + bY[3] + bY[4] + bY[5], odOb: b0[2] + b0[3] + b0[4] + b0[5], od: [b[2], b[3], b[4], b[5]], odCb: b[2] + b[3] + b[4] + b[5], odLt6: b[1] }; };
   function m03(from, to, term = 30) {
     const r = debts(AP_SEC, from, to, term, apAge), S = r.secs;
-    r.check = checkB01(r, from, to, [['Phải trả người bán – B01 mã 311', S[0].rows, ['311']], ['Người mua trả tiền trước (TK 131) – B01 mã 312', S[1].rows.filter(x => x.acc.startsWith('131')), ['312']],
-      ['138812 dư Có + phải trả khác – B01 mã 316 + 319', S[1].rows.filter(x => x.acc.startsWith('138812')).concat(S[2].rows), ['316', '319']],
-      ['Tổng nợ phải trả công nợ (I–III) – B01 mã 311 + 312 + 316 + 319', S[0].rows.concat(S[1].rows, S[2].rows), ['311', '312', '316', '319']]]);
+    r.check = checkB01(r, from, to, [['Phải trả người bán – B01 mã 311 + 331 (dài hạn)', S[0].rows, ['311', '331b']], ['Người mua trả tiền trước (TK 131) – B01 mã 312', S[1].rows, ['312']],
+      ['138812 dư Có + phải trả khác – B01 mã 316 + 319 + 337 (dài hạn)', S[2].rows, ['316', '319', '337b']],
+      ['Tổng nợ phải trả công nợ (I–III) – B01 mã 311 + 312 + 316 + 319 + 331 + 337 (dài hạn)', S[0].rows.concat(S[1].rows, S[2].rows), ['311', '312', '316', '319', '331b', '337b']]]);
     return r;
   }
   // Mẫu 05 – phải thu khách hàng: trong hạn · < 3 tháng · 3–6 · 6–9 · 9–12 tháng · 1–2 · 2–3 · ≥ 3 năm; phải thu khác: trong hạn · < 6 tháng · 6 tháng–1 năm · 1–2 · 2–3 · ≥ 3 năm

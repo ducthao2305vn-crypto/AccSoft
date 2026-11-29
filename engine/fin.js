@@ -53,7 +53,8 @@ function make(all, okYm, INC, plRange, run) {
     return out;
   }
 
-  const DUAL = ['138812', '13111', '33111', '33121'], INV_ADV = ['14121'];
+  const DUAL = ['138812', '13111', '33111', '33121'], INV_ADV = ['1412']; /* toàn bộ 1412 (tạm ứng vật tư, gồm 14121) là hàng tồn kho – thống nhất với Mẫu 04 / đối chiếu vật tư */
+  let LTF = null; const setLt = fn => { LTF = fn; }; /* nguồn phần dài hạn công nợ (trang BCTC IFRS: phải trả người bán, nợ thuê, vay dài hạn) */
   // Số dư từng đối tượng của TK lưỡng tính đến cuối tháng `at` → {tk: {dr: tổng dư Nợ, cr: tổng dư Có}}
   const dsCache = new Map();
   function dualSplit(at) {
@@ -76,7 +77,9 @@ function make(all, okYm, INC, plRange, run) {
     // Nguyên tắc trình bày công nợ:
     //  - TK theo dõi lưỡng tính (DUAL: 138812, 13111, 33111, 33121) → tách dư Nợ / dư Có theo từng đối tượng của chính TK đó;
     //  - các TK công nợ khác → số dư ròng từng TK chi tiết (dư Nợ → tài sản, dư Có → nợ phải trả), không tách theo đối tượng;
-    //  - 14121 (tạm ứng vật tư) là hàng tồn kho, không phải phải thu.
+    //  - 1412 (tạm ứng vật tư) là hàng tồn kho, không phải phải thu;
+    //  - 229 tách theo TK chi tiết: 2293 dự phòng phải thu, 2294 dự phòng giảm giá HTK, 2291 / 2292 đầu tư; 133 / 333 dư Nợ – dư Có theo từng TK chi tiết;
+    //  - 242 tách ngắn hạn / dài hạn theo tên TK (Short-term / ngắn hạn → mã 150); 347 và phần dài hạn công nợ → nợ dài hạn.
     const tb0 = trial(from, to, 0), det = tb0.rows.filter(r => r.a !== 'OB');
     const isX = a => DUAL.some(d => a.startsWith(d)) || INV_ADV.some(d => a.startsWith(d));
     const dbal = (r, w) => w === 'ob' ? r.obDr - r.obCr : r.bal;
@@ -84,34 +87,45 @@ function make(all, okYm, INC, plRange, run) {
     const ds = { cb: dualSplit(t), ob: prevYm ? dualSplit(prevYm) : null };
     const D = (pres, side) => w => { const o = ds[w === 'ob' ? 'ob' : 'cb']; return o ? pres.reduce((s, p) => s + o[p][side], 0) : 0; };
     const invAdv = w => det.filter(r => INV_ADV.some(d => r.a.startsWith(d))).reduce((s, r) => s + dbal(r, w), 0);
+    const P4 = (pres, w) => det.filter(r => pres.some(p => r.a.startsWith(p))).reduce((s, r) => s + dbal(r, w), 0); // cộng TK chi tiết theo tiền tố
+    const has229 = det.some(r => /^229[1-4]/.test(r.a)), prov = (k, w) => has229 ? P4(['229' + k], w) : (k === '3' ? sum(['229'], w) : 0);
+    const isST = r => /short[\s-]*term|ngắn hạn/i.test(r.n || ''), prep = (st, w) => det.filter(r => r.a.startsWith('242') && isST(r) === st).reduce((s, r) => s + dbal(r, w), 0);
+    const ltPart = w => { if (!LTF) return { pay: 0, lease: 0, bor: 0 }; const ym = w === 'ob' ? prevYm : t; if (!ym) return { pay: 0, lease: 0, bor: 0 }; try { return LTF(ym) || { pay: 0, lease: 0, bor: 0 }; } catch { return { pay: 0, lease: 0, bor: 0 }; } };
+    const LTc = { cb: null, ob: null }, lt = (k, w) => { const key = w === 'ob' ? 'ob' : 'cb'; if (!LTc[key]) LTc[key] = ltPart(w); return +LTc[key][k] || 0; };
     // P&L chưa kết chuyển (TK loại 5–9 còn số dư) → LNST chưa phân phối
     const pl = w => -['5', '6', '7', '8', '9'].reduce((s, c) => s + tb.rows.filter(r => r.a[0] === c).reduce((x, r) => x + (w === 'ob' ? r.obDr - r.obCr : r.bal), 0), 0);
     const L = [ // [mã số, chỉ tiêu, hàm(w) → số, cấp]
       ['A', 'A. TÀI SẢN NGẮN HẠN', null, 0, ['110', '120', '130', '140', '150']],
       ['110', 'I. Tiền và các khoản tương đương tiền', w => sum(['111', '112', '113'], w), 1],
-      ['120', 'II. Đầu tư tài chính ngắn hạn', w => sum(['121', '128'], w), 1],
+      ['120', 'II. Đầu tư tài chính ngắn hạn', w => sum(['121', '128'], w) + prov('1', w), 1],
       ['130', 'III. Các khoản phải thu ngắn hạn', null, 1, ['131', '132', '133b', '136', '138']],
       ['131', '1. Phải thu ngắn hạn của khách hàng', w => D(['13111'], 'dr')(w) + G(['131'], 'dr')(w), 2], ['132', '2. Trả trước cho người bán ngắn hạn', w => D(['33111', '33121'], 'dr')(w) + G(['331'], 'dr')(w), 2],
       ['133b', '3. Phải thu nội bộ ngắn hạn', G(['136', '336'], 'dr'), 2], ['136', '6. Phải thu ngắn hạn khác (138, 141, 244, 338 dư Nợ; 138812 dư Nợ theo đối tượng)', w => D(['138812'], 'dr')(w) + G(['138', '141', '338', '244'], 'dr')(w), 2],
-      ['138', '7. Dự phòng phải thu ngắn hạn khó đòi (*)', w => -neg(['229'], w), 2],
-      ['140', 'IV. Hàng tồn kho (gồm 14121 tạm ứng vật tư)', w => sum(['151', '152', '153', '154', '155', '156', '157', '158'], w) + invAdv(w), 1],
-      ['150', 'V. Tài sản ngắn hạn khác', null, 1, ['152b', '153b']],
-      ['152b', '2. Thuế GTGT được khấu trừ', w => pos(['133'], w), 2], ['153b', '3. Thuế và các khoản phải thu Nhà nước', w => pos(['333'], w), 2],
+      ['138', '7. Dự phòng phải thu ngắn hạn khó đòi (*) – 2293', w => prov('3', w), 2],
+      ['140', 'IV. Hàng tồn kho', null, 1, ['141b', '149']],
+      ['141b', '1. Hàng tồn kho (gồm 1412 tạm ứng vật tư)', w => sum(['151', '152', '153', '154', '155', '156', '157', '158'], w) + invAdv(w), 2],
+      ['149', '2. Dự phòng giảm giá hàng tồn kho (*) – 2294', w => prov('4', w), 2],
+      ['150', 'V. Tài sản ngắn hạn khác', null, 1, ['151b', '152b', '153b']],
+      ['151b', '1. Chi phí trả trước ngắn hạn (242 – TK Short-term / ngắn hạn)', w => prep(true, w), 2],
+      ['152b', '2. Thuế GTGT được khấu trừ', w => pos(['133'], w), 2], ['153b', '3. Thuế và các khoản phải thu Nhà nước (333 dư Nợ theo TK chi tiết)', G(['333'], 'dr'), 2],
       ['B', 'B. TÀI SẢN DÀI HẠN', null, 0, ['220', '240', '250', '260']],
       ['220', 'II. Tài sản cố định', null, 1, ['221', '227', '229b']],
       ['221', '1. TSCĐ hữu hình – nguyên giá', w => sum(['211', '212'], w), 2], ['227', '3. TSCĐ vô hình – nguyên giá', w => sum(['213'], w), 2],
       ['229b', '   Giá trị hao mòn luỹ kế (*)', w => sum(['214'], w), 2],
       ['240', 'IV. Tài sản dở dang dài hạn (XDCB dở dang)', w => sum(['241'], w), 1],
-      ['250', 'V. Đầu tư tài chính dài hạn', w => sum(['221', '222', '228'], w), 1],
-      ['260', 'VI. Tài sản dài hạn khác (chi phí trả trước, thuế hoãn lại)', w => sum(['242', '243'], w), 1],
+      ['250', 'V. Đầu tư tài chính dài hạn', w => sum(['221', '222', '228'], w) + prov('2', w), 1],
+      ['260', 'VI. Tài sản dài hạn khác (chi phí trả trước dài hạn, thuế hoãn lại)', w => prep(false, w) + sum(['243'], w), 1],
       ['270', 'TỔNG CỘNG TÀI SẢN (270 = 100 + 200)', null, 0, ['A', 'B']],
-      ['C', 'C. NỢ PHẢI TRẢ', null, 0, ['310']],
+      ['C', 'C. NỢ PHẢI TRẢ', null, 0, ['310', '330']],
       ['310', 'I. Nợ ngắn hạn', null, 1, ['311', '312', '313', '314', '315', '316', '319', '320', '322']],
-      ['311', '1. Phải trả người bán ngắn hạn', w => D(['33111', '33121'], 'cr')(w) + G(['331'], 'cr')(w), 2], ['312', '2. Người mua trả tiền trước ngắn hạn', w => D(['13111'], 'cr')(w) + G(['131'], 'cr')(w), 2],
-      ['313', '3. Thuế và các khoản phải nộp Nhà nước', w => neg(['333'], w), 2], ['314', '4. Phải trả người lao động', w => -sum(['334'], w), 2],
+      ['311', '1. Phải trả người bán ngắn hạn', w => D(['33111', '33121'], 'cr')(w) + G(['331'], 'cr')(w) - lt('pay', w), 2], ['312', '2. Người mua trả tiền trước ngắn hạn', w => D(['13111'], 'cr')(w) + G(['131'], 'cr')(w), 2],
+      ['313', '3. Thuế và các khoản phải nộp Nhà nước (333 dư Có theo TK chi tiết)', G(['333'], 'cr'), 2], ['314', '4. Phải trả người lao động', w => -sum(['334'], w), 2],
       ['315', '5. Chi phí phải trả ngắn hạn', w => -sum(['335'], w), 2], ['316', '6. Phải trả nội bộ ngắn hạn', G(['136', '336'], 'cr'), 2],
-      ['319', '9. Phải trả ngắn hạn khác (338, 344, 138/141 dư Có; 138812 dư Có theo đối tượng)', w => D(['138812'], 'cr')(w) + G(['338', '138', '141', '244'], 'cr')(w) - sum(['344'], w), 2],
-      ['320', '10. Vay và nợ thuê tài chính', w => -sum(['341', '343'], w), 2], ['322', '12. Quỹ khen thưởng, phúc lợi, dự phòng phải trả', w => -sum(['352', '353', '356', '347'], w), 2],
+      ['319', '9. Phải trả ngắn hạn khác (338, 344, 138/141 dư Có; 138812 dư Có theo đối tượng)', w => D(['138812'], 'cr')(w) + G(['338', '138', '141', '244'], 'cr')(w) - sum(['344'], w) - lt('lease', w), 2],
+      ['320', '10. Vay và nợ thuê tài chính ngắn hạn', w => -sum(['341', '343'], w) - lt('bor', w), 2], ['322', '12. Quỹ khen thưởng, phúc lợi, dự phòng phải trả', w => -sum(['352', '353', '356'], w), 2],
+      ['330', 'II. Nợ dài hạn', null, 1, ['331b', '337b', '338b', '341b']],
+      ['331b', '1. Phải trả người bán dài hạn (theo phân loại dài hạn ở trang BCTC IFRS)', w => lt('pay', w), 2], ['337b', '7. Phải trả dài hạn khác (nợ thuê dài hạn)', w => lt('lease', w), 2],
+      ['338b', '8. Vay và nợ thuê tài chính dài hạn', w => lt('bor', w), 2], ['341b', '11. Thuế thu nhập hoãn lại phải trả (347)', w => -sum(['347'], w), 2],
       ['D', 'D. VỐN CHỦ SỞ HỮU', null, 0, ['410']],
       ['410', 'I. Vốn chủ sở hữu', null, 1, ['411', '416', '418', '421', '421b', 'OB']],
       ['411', '1. Vốn góp của chủ sở hữu', w => -sum(['411', '419'], w), 2], ['416', '7. Chênh lệch tỷ giá, đánh giá lại tài sản', w => -sum(['412', '413'], w), 2],
@@ -224,7 +238,7 @@ function make(all, okYm, INC, plRange, run) {
     const op_ = k => -((full[k] || 0) - (nop[k] || 0)), used = new Set();
     const T = (...ks) => { let v = 0; for (const k of Object.keys(full)) if (!used.has(k) && ks.some(p => k === p || (p.length < k.length && k.startsWith(p)))) { v += op_(k); used.add(k); } return v; };
     const pbt = -(full.PL || 0), l05 = nop.PL || 0; used.add('PL');
-    const A02 = ['214'], A03 = ['229', '352'], A04 = ['413'], A15 = ['821', '3334'], A09 = ['131', '133', '136', '138', '141', '244'], A10 = ['151', '152', '153', '154', '155', '156', '157', '158', '14121'], A12 = ['242'], A13 = ['121'],
+    const A02 = ['214'], A03 = ['229', '352'], A04 = ['413'], A15 = ['821', '3334'], A09 = ['131', '133', '136', '138', '141', '244'], A10 = ['151', '152', '153', '154', '155', '156', '157', '158', '1412'], A12 = ['242'], A13 = ['121'],
       A11 = ['331', '333', '334', '335', '336', '337', '338', '344', '347', '353', '356'];
     const l02 = T(...A02), l03 = T(...A03), l04 = T(...A04), l15 = T(...A15), l10 = T(...A10), l09 = T(...A09), l12 = T(...A12), l13 = T(...A13), l11 = T(...A11);
     const other = Object.keys(full).filter(k => !used.has(k)).map(k => ({ a: k, n: L1[k] || k, v: op_(k) })).filter(x => Math.abs(x.v) > 0.004).sort((a, b) => Math.abs(b.v) - Math.abs(a.v));
@@ -235,7 +249,7 @@ function make(all, okYm, INC, plRange, run) {
       sec('05', '- Lãi, lỗ từ hoạt động đầu tư (thu lãi, cổ tức, thanh lý TSCĐ đã xếp vào mục II)', l05, 0, ['515', '711', '811']), sec('06', '- Chi phí lãi vay', 0),
       sec('07', '- Các khoản điều chỉnh khác (biến động phi tiền tệ TK khác – xem bảng đối chiếu)', l07, 0, other.map(o => o.a)),
       sec('08', '3. Lợi nhuận từ HĐKD trước thay đổi vốn lưu động', l08, 1),
-      sec('09', '- Tăng, giảm các khoản phải thu (131, 133, 136, 138, 141, 244)', l09, 0, A09), sec('10', '- Tăng, giảm hàng tồn kho (151–158, 14121)', l10, 0, A10),
+      sec('09', '- Tăng, giảm các khoản phải thu (131, 133, 136, 138, 141, 244)', l09, 0, A09), sec('10', '- Tăng, giảm hàng tồn kho (151–158, 1412)', l10, 0, A10),
       sec('11', '- Tăng, giảm các khoản phải trả (331, 333, 334, 335, 336, 338… không kể thuế TNDN)', l11, 0, A11), sec('12', '- Tăng, giảm chi phí trả trước (242)', l12, 0, A12),
       sec('13', '- Tăng, giảm chứng khoán kinh doanh (121)', l13, 0, A13), sec('14', '- Tiền lãi vay đã trả', 0), sec('15', '- Thuế thu nhập doanh nghiệp đã nộp (821, 3334)', l15, 0, A15),
       sec('16', '- Tiền thu khác từ hoạt động kinh doanh', 0), sec('17', '- Tiền chi khác cho hoạt động kinh doanh', 0),
@@ -286,7 +300,7 @@ function make(all, okYm, INC, plRange, run) {
     const PT = (pres, at, credit) => partnerTop(pres, at, 10, credit, raw);
     const prev = f ? (m => { const y = +m.slice(0, 4), mo = +m.slice(5) - 1; return mo ? `${y}-${String(mo).padStart(2, '0')}` : `${y - 1}-12`; })(f) : null;
     // Bảng biến động theo TK chi tiết: nat = 1 (dư Nợ: tăng = PS Nợ), −1 (dư Có: tăng = PS Có)
-    const mov = (pres, nat = 1) => { const rows = tb.rows.filter(r => pres.some(p => r.a.startsWith(p)) && !(pres.includes('141') && r.a.startsWith('14121'))).map(r => ({ a: r.a, n: r.n, ob: nat * (r.obDr - r.obCr), inc: nat > 0 ? r.dr : r.cr, dec: nat > 0 ? r.cr : r.dr, cb: nat * r.bal }));
+    const mov = (pres, nat = 1) => { const rows = tb.rows.filter(r => pres.some(p => r.a.startsWith(p)) && !(pres.includes('141') && r.a.startsWith('1412'))).map(r => ({ a: r.a, n: r.n, ob: nat * (r.obDr - r.obCr), inc: nat > 0 ? r.dr : r.cr, dec: nat > 0 ? r.cr : r.dr, cb: nat * r.bal }));
       const tot = rows.reduce((s, r) => ({ ob: s.ob + r.ob, inc: s.inc + r.inc, dec: s.dec + r.dec, cb: s.cb + r.cb }), { ob: 0, inc: 0, dec: 0, cb: 0 }); return { rows, tot }; };
     // Theo B01: TK công nợ không lưỡng tính trình bày theo số dư ròng từng TK → dư Nợ ở V.5, dư Có ở V.17 (theo số dư cuối kỳ)
     // Đầu kỳ và cuối kỳ xếp chiều độc lập (như B01): mỗi số chỉ tính khi đúng chiều mục; TK đổi chiều trong kỳ được ghi chú
@@ -306,8 +320,8 @@ function make(all, okYm, INC, plRange, run) {
         N('V.2', 'Các khoản đầu tư tài chính', { type: 'mov', ...mov(['121', '128', '221', '222', '228']) }),
         N('V.3', 'Phải thu của khách hàng (10 khoản lớn nhất: dư Nợ 13111 theo đối tượng, TK 131 khác số dư ròng)', { type: 'top', ...topB01('131', t, false), ob: prev ? topB01('131', prev, false).total : 0 }),
         N('V.4', 'Trả trước cho người bán (dư Nợ 33111, 33121 theo đối tượng; TK 331 khác số dư ròng)', { type: 'top', ...topB01('331', t, false), ob: prev ? topB01('331', prev, false).total : 0 }),
-        N('V.5', 'Phải thu khác, tạm ứng, ký quỹ (138812: dư Nợ theo đối tượng; 14121 ở mục hàng tồn kho)', { type: 'mov', ...dualMov(sideOnly(mov(['136', '336', '138', '141', '244', '338'])), 'dr') }),
-        N('V.7', 'Hàng tồn kho', { type: 'mov', ...mov(['151', '152', '153', '154', '155', '156', '157', '158', '14121']) }),
+        N('V.5', 'Phải thu khác, tạm ứng, ký quỹ (138812: dư Nợ theo đối tượng; 1412 ở mục hàng tồn kho)', { type: 'mov', ...dualMov(sideOnly(mov(['136', '336', '138', '141', '244', '338'])), 'dr') }),
+        N('V.7', 'Hàng tồn kho', { type: 'mov', ...mov(['151', '152', '153', '154', '155', '156', '157', '158', '1412']) }),
         N('V.8', 'Chi phí trả trước', { type: 'mov', ...mov(['242']) }),
         N('V.9', 'Tài sản cố định hữu hình, vô hình – nguyên giá', { type: 'mov', ...mov(['211', '212', '213']) }),
         N('V.10', 'Giá trị hao mòn luỹ kế', { type: 'mov', ...mov(['214'], -1) }),
@@ -331,6 +345,6 @@ function make(all, okYm, INC, plRange, run) {
   }
   // Mã dòng tiền B03 hiệu lực (sau điều chỉnh) cho danh sách bút toán {doc,d,dr,cr,a,aa,bp,bpCr,cf}
   function cfAfter(rows, from, to) { const adj = new Map(adjRows(from, to).map(a => [a.sig, a.code])); return rows.map(r => adj.get(sigOf(r)) || baseCode(r.dr, r.cr, r.cf)); }
-  return { trial, balanceSheet, income, cashFlow, notes, status, cfRows, cfAdjSet, cfAdjRemove, cfAdjList, drill, cfAfter, CFN, closeAt };
+  return { setLt, trial, balanceSheet, income, cashFlow, notes, status, cfRows, cfAdjSet, cfAdjRemove, cfAdjList, drill, cfAfter, CFN, closeAt };
 }
 module.exports = { make, L1 };

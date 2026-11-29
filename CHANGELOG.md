@@ -1,5 +1,16 @@
 # Lịch sử phiên bản
 
+## 5.16.2
+- Rà soát báo cáo Đầu tư ra nước ngoài so với BCTC đơn vị (B01 quý 3/2026) – sửa cách dựng B01 (dùng chung cho trang BCTC và Mẫu 02):
+  - **1412 tạm ứng vật tư** (toàn bộ nhóm, không chỉ 14121) là hàng tồn kho ở B01, B03, thuyết minh, Mẫu 05 – thống nhất với Mẫu 04 (trước: Mẫu 04 tính 1412 là tồn kho, B01 / Mẫu 05 lại tính là phải thu khác → lệch HTK / phải thu đầu năm).
+  - **Dự phòng 229 tách theo TK chi tiết**: 2293 → dự phòng phải thu (mã 138), 2294 → dự phòng giảm giá HTK (mã 149, HTK trình bày thuần), 2291 / 2292 → đầu tư (trước: toàn bộ 229 là dự phòng phải thu; Mẫu 02 dồn vào "TS ngắn hạn khác" thành số âm).
+  - **Thuế 333 dư Nợ / dư Có theo TK chi tiết** (trước: lấy số dư ròng cả nhóm → mất thuế phải thu Nhà nước ở tài sản và nợ phải trả).
+  - **Chi phí trả trước 242 tách ngắn hạn / dài hạn** theo tên TK chi tiết (Short-term / ngắn hạn → TS ngắn hạn khác mã 150; còn lại → TS dài hạn khác).
+  - **Nợ dài hạn** (mã 330): thuế TNDN hoãn lại phải trả 347; phần dài hạn của phải trả người bán / nợ thuê / vay lấy theo phân loại dài hạn ở trang BCTC IFRS (trước: Mẫu 02 nợ dài hạn luôn = 0, 347 nằm ở nợ ngắn hạn).
+- Mẫu 02: mỗi dòng = đúng mã B01 (Tiền 110, HTK thuần 140, TS ngắn hạn khác 150, TS dài hạn khác 260, nợ dài hạn 330) + dòng bổ sung "Dự phòng phải thu khó đòi"; ghi chú nguồn ở cột Ghi chú.
+- Mẫu 03: 138812 dư Có chuyển từ "Người mua trả tiền trước" sang "Phải trả khác" (mã 312 chỉ gồm TK 131).
+- Mẫu 05: so sánh nợ khó đòi với dự phòng phải thu (2293) – không lẫn dự phòng giảm giá HTK.
+
 ## 5.16.1
 - KQKD quản trị theo đơn vị: chế độ xem theo cấu trúc file – **Tổng hợp** (dòng 6–89), **Chi tiết** (dòng 96–533), **Cả hai phần** (có dòng tiêu đề phân phần). Phần tổng hợp tính từ phần chi tiết theo công thức mẫu.
 - Bấm 1 dòng → thêm bảng **Cấu thành**: các dòng tạo nên dòng đó theo công thức mẫu (dấu +/−, thuộc phần tổng hợp / chi tiết, số VTL | TFU | Cộng ngang theo năm chọn, dòng kiểm tra "= tổng"); bấm dòng cấu thành để đi tiếp xuống chi tiết. Dòng gốc chi tiết hiện "được dùng trong" các dòng tổng hợp nào.

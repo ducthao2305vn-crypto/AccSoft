@@ -538,6 +538,15 @@ function make(db) {
   const TXA = require('./taxacc').make(db, all);
   const DTX = require('./dtax').make(db, all, FIN);
   const IFR = require('./ifrs').make(db, all, FIN, DTX, () => SL);
+  // B01 (VAS): phần dài hạn của phải trả người bán / nợ thuê / vay lấy theo phân loại dài hạn ở trang BCTC IFRS (cùng năm của thời điểm lập).
+  // Tính nặng (dựng TB + lịch nợ thuê) → bộ nhớ đệm bền: đổi khi dữ liệu hạch toán, số dài hạn nhập tay, cấu hình IFRS hoặc hợp đồng thuê thay đổi.
+  { const ltC = new Map(); let ltP = null;
+    const ltCalc = y => { const o = { pay: 0, lease: 0, bor: 0 }; try { for (const r of IFR.ltList(+y).rows) if (r.lt > 0.004) o[r.kind in o ? r.kind : 'pay'] += r.lt; } catch { } return o; };
+    FIN.setLt(ym => { const y = +String(ym).slice(0, 4), sv = k => (get(`SELECT v FROM settings WHERE k=?`, k) || {}).v || '';
+      let sc = ''; try { sc = (get(`SELECT count(*) || ':' || ifnull(max(rowid),0) n FROM site_contract`) || {}).n || ''; } catch { }
+      const fp = [sv('ifrs_lt_' + y), sv('ifrs_cfg'), sc].join('#'), k = y + '|' + fp + '|' + ((get(`SELECT group_concat(k || '=' || v) n FROM data_ver`) || {}).n || '');
+      if (ltC.has(k)) return ltC.get(k); ltP = ltP || persist('finLt', (yy, _fp) => ltCalc(yy), true); const o = ltP(y, fp);
+      if (ltC.size > 20) ltC.clear(); ltC.set(k, o); return o; }); }
   const ST = require('./staff').make(db, all, get, (q, ...a) => db.prepare(q).run(...a));
   const LLD = require('./landlord').make(db, all, get, (q, ...a) => db.prepare(q).run(...a));
   const R88 = require('./recv1388').make(db, all, get, (q, ...a) => db.prepare(q).run(...a));
