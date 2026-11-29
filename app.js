@@ -2580,7 +2580,7 @@ function fkDraft(){const T=document.querySelector('#fkBody .fkt');if(!T)return;d
 const colLet=n=>{let s='';while(n>0){const m=(n-1)%26;s=String.fromCharCode(65+m)+s;n=(n-m-1)/26}return s};
 
 // ===== BCTC IFRS qua các năm (file theo dõi của đơn vị 2013 → nay; năm hiện tại từ BCTC IFRS tính trên hạch toán) =====
-const FSF=Object.assign({tab:'',order:'desc',q:''},ls.get('fsPick',{}));const FSD=new Map();let FSR=null;
+const FSF=Object.assign({tab:'',order:'desc',q:'',cmp:[],cv:{type:'line',idx:false,from:0,to:0}},ls.get('fsPick',{}));if(!Array.isArray(FSF.cmp))FSF.cmp=[];const FSD=new Map();let FSR=null;
 const FSN={pl:'Kết quả kinh doanh (SOPL)',fp:'Tình hình tài chính (SOFP)',cf:'Lưu chuyển tiền tệ (SOCF)',ratio:'Chỉ số tài chính',asset:'Tài sản cố định'};
 const fsUnit=(S,x)=>S.kind==='ratio'?String(x.meta[0]||'').trim():'USD';
 const fsFmt=(v,u)=>{if(v==null||v==='')return '';if(typeof v!=='number')return esc(String(v));if(u==='%')return (v*100).toLocaleString('en-US',{minimumFractionDigits:1,maximumFractionDigits:1})+'%';
@@ -2600,20 +2600,22 @@ async function vFS(){const H=$('#fsBody');if(!H.children.length)H.innerHTML='<di
       const val=d!==undefined?d:c.v,show=val==null?'':u==='%'&&typeof val==='number'?(val*100).toFixed(2)+'%':String(typeof val==='number'?Math.round(val*100)/100:val);
       return `<td class="n fkcur"><div class="fkin"><input data-fs="${esc(c.k)}" value="${esc(show)}" class="${d!==undefined?'chg':''}" title="Nhập số năm ${r.Y}${u==='%'?' (vd 12%)':''}">${chip(c)}${c.s==='manual'?`<button class="fkrs" data-fsrs="${esc(c.k)}" title="Bỏ số nhập tay">↺</button>`:''}</div></td>`}
     return `<td class="n ${cur?'fkcur':''} ${typeof c.v==='number'&&c.v<0?'neg':''}">${x.head?'':fsFmt(c.v,u)}${cur&&!x.head?chip(c):''}</td>`};
-  const rowHtml=(S,x,showSheet)=>`<tr class="${x.head?'fksec':''} ${x.sum?'fksum':''}" ${x.head?'':`data-fsrow="${esc(S.name)}|${x.r}"`} style="${x.head?'':'cursor:pointer'}">${showSheet?`<td class="mut" style="font-size:12px;white-space:nowrap">${esc(FSN[S.kind]||S.name)}</td>`:''}<td class="fkl" title="Dòng ${x.r} – bấm để xem biểu đồ qua các năm">${x.idx?`<span class="mut" style="display:inline-block;min-width:30px">${esc(x.idx)}</span>`:''}${esc(x.lab)}</td>${S.meta.map((m,i)=>`<td class="mut" style="font-size:12px;white-space:nowrap">${esc(x.meta[i]||'')}</td>`).join('')}${yrs.map(y=>cell(S,x,y)).join('')}</tr>`;
+  const rowHtml=(S,x,showSheet)=>`<tr class="${x.head?'fksec':''} ${x.sum?'fksum':''}" ${x.head?'':`data-fsrow="${esc(S.name)}|${x.r}"`} style="${x.head?'':'cursor:pointer'}">${showSheet?`<td class="mut" style="font-size:12px;white-space:nowrap">${esc(FSN[S.kind]||S.name)}</td>`:''}<td class="fkl" title="Dòng ${x.r} – bấm để xem biểu đồ qua các năm">${x.head?'':`<input type="checkbox" class="fsck" data-fsck="${esc(S.name)}|${x.r}" ${FSF.cmp.includes(S.name+'|'+x.r)?'checked':''} title="Chọn để so sánh trên cùng biểu đồ (tối đa 8)">`}${x.idx?`<span class="mut" style="display:inline-block;min-width:30px">${esc(x.idx)}</span>`:''}${esc(x.lab)}</td>${S.meta.map((m,i)=>`<td class="mut" style="font-size:12px;white-space:nowrap">${esc(x.meta[i]||'')}</td>`).join('')}${yrs.map(y=>cell(S,x,y)).join('')}</tr>`;
   const head=(S,showSheet)=>`<tr>${showSheet?'<th>Bảng</th>':''}<th class="fkl">Chỉ tiêu</th>${S.meta.map(m=>`<th>${esc(m)}</th>`).join('')}${yrs.map(y=>`<th class="n ${y===r.Y?'fkcur':''}">${y}${y===r.Y?`<div style="font-weight:400;font-size:11px">${r.asOf?'đến '+r.asOf.slice(5)+'/'+y:'chưa có hạch toán'}</div>`:''}</th>`).join('')}</tr>`;
   const q=FSF.q.trim().toLowerCase();let table;
   if(q){const hits=r.sheets.flatMap(S2=>S2.rows.filter(x=>!x.head&&(x.lab.toLowerCase().includes(q)||x.meta.join(' ').toLowerCase().includes(q))).map(x=>[S2,x]));
     table=hits.length?`<table data-nosort><thead>${head(S,true).replace(S.meta.map(m=>`<th>${esc(m)}</th>`).join(''),'')}</thead><tbody>${hits.map(([S2,x])=>rowHtml({...S2,meta:[]},{...x,meta:[]},true)).join('')}</tbody></table>`:`<div style="padding:24px">${emptyRow?`<table><tbody>${emptyRow(1,'Không tìm thấy chỉ tiêu phù hợp')}</tbody></table>`:'Không tìm thấy'}</div>`}
   else table=`<table data-nosort><thead>${head(S,false)}</thead><tbody>${S.rows.map(x=>rowHtml(S,x,false)).join('')}</tbody></table>`;
   H.innerHTML=`<div class="card" style="padding:14px 18px"><div class="row" style="gap:10px;flex-wrap:wrap;align-items:center">
-      <div style="flex:1;min-width:260px"><b>${esc(r.file)}</b><div class="mut" style="font-size:12.5px">Nạp ${vn(r.at.slice(0,10))} · ${Math.min(...S.years)} → ${r.Y} · năm ${r.Y}: ${r.asOf?`BCTC IFRS từ hạch toán đến <b>${r.asOf.slice(5)}/${r.asOf.slice(0,4)}</b>`:'chưa có dữ liệu hạch toán'}${r.err?` <span class="neg">(${esc(r.err)})</span>`:''} · ${num(r.nManual)} ô nhập tay</div></div>
-      <input id="fsQ" placeholder="🔍 Tìm chỉ tiêu trên mọi bảng (vd: cash, doanh thu, ROE)…" value="${esc(FSF.q)}" style="width:300px">
+      <div style="flex:1;min-width:220px"><b>${esc(r.file)}</b><div class="mut" style="font-size:12.5px">Nạp ${vn(r.at.slice(0,10))} · ${Math.min(...S.years)} → ${r.Y} · năm ${r.Y}: ${r.asOf?`BCTC IFRS từ hạch toán đến <b>${r.asOf.slice(5)}/${r.asOf.slice(0,4)}</b>`:'chưa có dữ liệu hạch toán'}${r.err?` <span class="neg">(${esc(r.err)})</span>`:''} · ${num(r.nManual)} ô nhập tay</div></div>
+      <input id="fsQ" placeholder="🔍 Tìm chỉ tiêu trên mọi bảng (cash, ROE…)" value="${esc(FSF.q)}" style="width:230px">
       <select id="fsOrd"><option value="desc" ${FSF.order==='desc'?'selected':''}>Năm mới → cũ</option><option value="asc" ${FSF.order==='asc'?'selected':''}>Năm cũ → mới</option></select>
-      <button class="btn sm" id="fsRe">${ic('upload')} Nạp lại file</button><button class="btn sm primary" id="fsX">${ic('download')} Xuất Excel</button></div>
+      <button class="btn sm" id="fsCmp" title="Biểu đồ so sánh các chỉ tiêu đã chọn (ô đánh dấu đầu dòng) hoặc nhóm gợi ý">📈 So sánh${FSF.cmp.length?` (${FSF.cmp.length})`:''}</button><button class="btn sm" id="fsRe">${ic('upload')} Nạp lại file</button><button class="btn sm primary" id="fsX">${ic('download')} Xuất Excel</button></div>
     <div class="row" style="gap:6px;margin-top:12px;flex-wrap:wrap">${r.sheets.map(x=>`<button class="ptab ${x.name===S.name&&!q?'on':''}" data-fst="${esc(x.name)}">${esc(FSN[x.kind]||x.name)}</button>`).join('')}</div>
     <div class="mut" style="font-size:12.5px;margin-top:10px">Đơn vị: USD (chỉ số theo cột Đ.vị) · Cột <span class="fkcurL">${r.Y}</span>: <span class="fkc fkh">HT</span> lấy từ trang BCTC IFRS (cùng quy tắc phân TK, bút toán điều chỉnh), dòng cộng / tỷ số tính bằng công thức của file; bấm số để sửa, <span class="fkc fkm">tay</span> = số nhập tay. Bấm một dòng để xem biểu đồ và biến động qua các năm.</div></div>
    <div class="card" style="padding:0"><div class="tbl fkt" style="max-height:calc(100vh - 300px)">${table}</div></div>`;
+  $('#fsCmp').onclick=()=>fsCompare();
+  H.querySelectorAll('.fsck').forEach(c=>{c.onclick=e=>e.stopPropagation();c.onchange=()=>{const k=c.dataset.fsck;if(c.checked){if(FSF.cmp.length>=8){c.checked=false;alert('Tối đa 8 chỉ tiêu trên một biểu đồ');return}if(!FSF.cmp.includes(k))FSF.cmp.push(k)}else FSF.cmp=FSF.cmp.filter(x=>x!==k);ls.set('fsPick',FSF);$('#fsCmp').textContent='📈 So sánh'+(FSF.cmp.length?` (${FSF.cmp.length})`:'')}});
   $('#fsRe').onclick=()=>fsImportUi(true);
   $('#fsX').onclick=async()=>{if(FSD.size&&!await ask(`Còn ${FSD.size} ô chưa lưu – file xuất ra chỉ có số đã lưu. Vẫn xuất?`))return;try{await api.fsExport(`AccSoft_BCTC_IFRS_${Math.min(...S.years)}_${r.Y}.xlsx`)}catch(e){alert(e.message)}};
   $('#fsOrd').onchange=e=>{FSF.order=e.target.value;ls.set('fsPick',FSF);vFS()};
@@ -2625,16 +2627,59 @@ async function vFS(){const H=$('#fsBody');if(!H.children.length)H.innerHTML='<di
     inp.onchange=()=>{const v=fkNum(inp.value);if(Number.isNaN(v)){alert('Nhập số');return}FSD.set(k,v);inp.classList.add('chg');fsDraft()}});
   H.querySelectorAll('[data-fsrow]').forEach(tr=>tr.onclick=e=>{if(e.target.closest('input,button,.fke'))return;const [sn,rr]=tr.dataset.fsrow.split('|');fsDetail(sn,+rr)});
   fsDraft()}
+
+// So sánh nhiều chỉ tiêu trên 1 biểu đồ: trục trái = tiền (USD), trục phải = chỉ số (%, lần, vòng, ngày); tuỳ chọn quy về 100 theo năm đầu
+const FSPAL=['#FA4700','#155EEF','#12B76A','#7839EE','#F79009','#0BA5EC','#E31B54','#344054'];
+const FSPRE=[['Doanh thu & lợi nhuận',[['pl',/^revenue/i],['pl',/^gross profit/i],['pl',/^profit before tax/i],['pl',/^profit after tax/i]]],
+  ['Tài sản & nguồn vốn',[['fp',/^total assets/i],['fp',/^cộng – current liabilities/i],['fp',/^cộng – non-current liabilities/i],['fp',/^cộng – equity/i]]],
+  ['Dòng tiền',[['cf',/^net cash from operating/i],['cf',/^net cash used in investing/i],['cf',/^net cash used in financing/i],['cf',/end of period/i]]],
+  ['Khả năng sinh lời',[['ratio',/\(ROA\)/],['ratio',/\(ROE\)/],['ratio',/\(ROS\)/],['ratio',/\(GOS\)/]]],
+  ['Thanh khoản & đòn bẩy',[['ratio',/current ratio/i],['ratio',/quick ratio/i],['ratio',/\(DAR\)/],['ratio',/\(DER\)/]]]];
+function fsCompare(){const r=FSR;if(!r)return;const all=r.sheets.flatMap(S=>S.rows.filter(x=>!x.head).map(x=>({S,x,k:S.name+'|'+x.r})));
+  const sel=FSF.cmp.map(k=>all.find(o=>o.k===k)).filter(Boolean),V=FSF.cv,ys=[...new Set(r.sheets.flatMap(S=>S.years))].sort((a,b)=>a-b);
+  const from=ys.includes(+V.from)?+V.from:ys[0],to=ys.includes(+V.to)?+V.to:ys[ys.length-1],yr=ys.filter(y=>y>=from&&y<=to);
+  const isRatioU=u=>u&&u!=='USD',val=(o,y)=>{const v=(o.x.cells[y]||{}).v;return typeof v==='number'?v:null};
+  const ser=sel.map((o,i)=>{const u=fsUnit(o.S,o.x);let d=yr.map(y=>val(o,y));
+    if(V.idx){const b=d.find(v=>v!=null&&v!==0);d=d.map(v=>v==null||b==null?null:v/Math.abs(b)*100)}else if(u==='%')d=d.map(v=>v==null?null:v*100);
+    return {o,u,d,c:FSPAL[i%FSPAL.length]}});
+  const hasR=!V.idx&&ser.some(z=>isRatioU(z.u)),hasM=!V.idx&&ser.some(z=>!isRatioU(z.u));
+  const yo=y=>y.slice?y:String(y);CUR=-1;$('#drawer').classList.add('full');
+  const fmtA=(v,u)=>V.idx?v.toLocaleString('en-US',{maximumFractionDigits:1}):u==='%'?v.toFixed(1)+'%':isRatioU(u)?v.toLocaleString('en-US',{maximumFractionDigits:2}):fsFmt(v,u);
+  $('#dPane').innerHTML=`<div class="ph"><div><div class="mut" style="font-size:12px">BCTC IFRS qua các năm${r.asOf?` · ${r.Y}: đến ${r.asOf.slice(5)}/${r.Y}`:''}</div><h2 style="font-size:20px">So sánh chỉ tiêu</h2></div><div style="flex:1"></div><button class="btn sm ghost" id="dClose">✕</button></div>
+   <div class="pb"><div class="card"><div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><span class="mut" style="font-size:13px">Gợi ý nhanh:</span>${FSPRE.map((p,i)=>`<button class="ptab" data-fspre="${i}">${esc(p[0])}</button>`).join('')}</div>
+     <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center;margin-top:10px">${sel.length?ser.map(z=>`<span class="fschip" style="border-color:${z.c}"><i style="background:${z.c}"></i>${esc(z.o.x.lab)} <span class="mut">· ${esc((FSN[z.o.S.kind]||z.o.S.name).replace(/ \(.*\)$/,''))}${isRatioU(z.u)?' · '+esc(z.u):''}</span><button data-fsrm="${esc(z.o.k)}" title="Bỏ khỏi so sánh">×</button></span>`).join(''):'<span class="mut">Chưa chọn chỉ tiêu – đánh dấu ô đầu dòng trong bảng hoặc bấm một nhóm gợi ý.</span>'}${sel.length?'<button class="btn sm ghost" id="fsClr">Bỏ chọn tất cả</button>':''}</div>
+     <div class="row" style="gap:12px;flex-wrap:wrap;align-items:center;margin-top:10px;font-size:13px">
+       <label>Kiểu <select id="fsTy"><option value="line" ${V.type==='line'?'selected':''}>Đường</option><option value="bar" ${V.type==='bar'?'selected':''}>Cột</option></select></label>
+       <label>Từ <select id="fsFr">${ys.map(y=>`<option ${y===from?'selected':''}>${y}</option>`).join('')}</select></label><label>đến <select id="fsTo">${ys.map(y=>`<option ${y===to?'selected':''}>${y}</option>`).join('')}</select></label>
+       <label title="Mỗi chỉ tiêu chia cho giá trị năm đầu của khoảng (năm đầu = 100) – so sánh tốc độ tăng trưởng của các chỉ tiêu khác quy mô / đơn vị"><input type="checkbox" id="fsIdx" ${V.idx?'checked':''}> Quy về 100 (năm đầu = 100)</label>
+       ${hasR&&hasM?'<span class="mut">Trục trái: USD · trục phải: chỉ số</span>':''}</div></div>
+   ${sel.length?`<div class="card"><div style="height:380px"><canvas id="fsCmpCh"></canvas></div></div>
+   <div class="card" style="padding:0"><div class="tbl fkt"><table data-nosort><thead><tr><th class="fkl">Chỉ tiêu</th>${yr.map(y=>`<th class="n ${y===r.Y?'fkcur':''}">${y}</th>`).join('')}<th class="n" title="Tăng trưởng bình quân năm (CAGR) giữa năm đầu và năm cuối có số dương">CAGR</th></tr></thead><tbody>
+     ${ser.map(z=>{const raw=yr.map(y=>val(z.o,y)),pts=raw.map((v,i)=>[yr[i],v]).filter(p=>p[1]!=null&&p[1]>0&&p[0]!==r.Y),cagr=pts.length>=2&&!isRatioU(z.u)?Math.pow(pts[pts.length-1][1]/pts[0][1],1/(pts[pts.length-1][0]-pts[0][0]))-1:null;
+       return `<tr><td class="fkl"><i class="fsdot" style="background:${z.c}"></i>${esc(z.o.x.lab)}</td>${z.d.map((v,i)=>`<td class="n ${yr[i]===r.Y?'fkcur':''} ${v<0?'neg':''}">${v==null?'':fmtA(v,z.u)}</td>`).join('')}<td class="n ${cagr<0?'neg':''}">${cagr==null?'':(cagr*100).toFixed(1)+'%'}</td></tr>`}).join('')}</tbody></table></div></div>`:''}</div>`;
+  $('#drawer').classList.remove('hide');$('#dClose').onclick=closeDetail;
+  const save=()=>{ls.set('fsPick',FSF);fsCompare();const b=$('#fsCmp');if(b)b.textContent='📈 So sánh'+(FSF.cmp.length?` (${FSF.cmp.length})`:'');document.querySelectorAll('.fsck').forEach(c=>c.checked=FSF.cmp.includes(c.dataset.fsck))};
+  $('#dPane').querySelectorAll('[data-fspre]').forEach(b=>b.onclick=()=>{const P=FSPRE[+b.dataset.fspre][1],ks=[];for(const [kind,re] of P){const o=all.find(z=>z.S.kind===kind&&re.test(z.x.lab));if(o)ks.push(o.k)}if(!ks.length)return alert('Không tìm thấy các chỉ tiêu của nhóm này trong file');FSF.cmp=ks;save()});
+  $('#dPane').querySelectorAll('[data-fsrm]').forEach(b=>b.onclick=()=>{FSF.cmp=FSF.cmp.filter(k=>k!==b.dataset.fsrm);save()});
+  if($('#fsClr'))$('#fsClr').onclick=()=>{FSF.cmp=[];save()};
+  $('#fsTy').onchange=e=>{V.type=e.target.value;save()};$('#fsIdx').onchange=e=>{V.idx=e.target.checked;save()};
+  $('#fsFr').onchange=e=>{V.from=+e.target.value;if(V.to&&V.from>V.to)V.to=V.from;save()};$('#fsTo').onchange=e=>{V.to=+e.target.value;if(V.from>V.to)V.from=V.to;save()};
+  if(!sel.length)return;
+  const two=hasR&&hasM,tk=v=>Math.abs(v)>=1e6?(v/1e6).toLocaleString('en-US',{maximumFractionDigits:1})+'M':Math.abs(v)>=1e3?(v/1e3).toLocaleString('en-US',{maximumFractionDigits:0})+'K':v.toLocaleString('en-US',{maximumFractionDigits:2});
+  chart('fsCmpCh',{type:V.type,data:{labels:yr.map(String),datasets:ser.map(z=>({label:z.o.x.lab,data:z.d,borderColor:z.c,backgroundColor:V.type==='bar'?z.c:z.c+'22',pointBackgroundColor:yr.map(y=>y===r.Y?'#fff':z.c),pointBorderColor:z.c,pointRadius:3,borderWidth:2,tension:.25,spanGaps:true,yAxisID:two&&isRatioU(z.u)?'y1':'y',borderRadius:V.type==='bar'?3:0}))},
+    options:{interaction:{mode:'index',intersect:false},plugins:{legend:{position:'bottom',labels:{boxWidth:12}},tooltip:{callbacks:{label:c=>{const z=ser[c.datasetIndex];return ' '+z.o.x.lab+': '+(c.parsed.y==null?'–':fmtA(c.parsed.y,z.u))}}}},
+      scales:{y:{position:'left',ticks:{callback:v=>V.idx?v:(hasM?tk(v):(ser[0].u==='%'?v+'%':v))},title:{display:two||V.idx,text:V.idx?'Năm đầu = 100':'USD'}},...(two?{y1:{position:'right',grid:{drawOnChartArea:false},ticks:{callback:v=>ser.some(z=>z.u==='%')?v+'%':v},title:{display:true,text:'Chỉ số'}}}:{})}}})}
 function fsDraft(){const T=document.querySelector('#fsBody .fkt');if(!T)return;draftBar(T,FSD.size,'ô BCTC',async()=>{if(!await ask(`Lưu ${FSD.size} ô nhập tay của năm ${FSR?FSR.Y:''}?`))return;try{await aq('fsSetManual',Object.fromEntries(FSD));FSD.clear();vFS()}catch(e){alert(e.message)}},async()=>{if(!await ask(`Huỷ ${FSD.size} ô đã sửa?`))return;FSD.clear();vFS()})}
 // Chi tiết 1 chỉ tiêu: biểu đồ + bảng biến động qua các năm
 function fsDetail(sn,rr){const r=FSR;if(!r)return;const S=r.sheets.find(x=>x.name===sn),x=S&&S.rows.find(z=>z.r===rr);if(!x)return;const u=fsUnit(S,x);
   const ys=[...S.years].sort((a,b)=>a-b),val=y=>{const v=(x.cells[y]||{}).v;return typeof v==='number'?v:null};CUR=-1;$('#drawer').classList.remove('full');
   const rows=ys.map((y,i)=>{const v=val(y),p=i?val(ys[i-1]):null,d=v!=null&&p!=null?v-p:null,pc=d!=null&&p?d/Math.abs(p):null;
     return `<tr><td>${y}${y===r.Y&&r.asOf?` <span class="mut" style="font-size:11px">(đến ${r.asOf.slice(5)}/${y})</span>`:''}</td><td class="n">${fsFmt(v,u)}</td><td class="n ${d<0?'neg':''}">${d==null?'':u==='%'?((d*100).toFixed(1)+' đ%'):fsFmt(d,u)}</td><td class="n ${pc<0?'neg':''}">${pc==null||u==='%'?'':(pc*100).toFixed(1)+'%'}</td></tr>`}).reverse().join('');
-  $('#dPane').innerHTML=`<div class="ph"><div><div class="mut" style="font-size:12px">${esc(FSN[S.kind]||S.name)}${u&&u!=='USD'?' · '+esc(u):' · USD'}</div><h2 style="font-size:20px">${esc(x.lab)}</h2></div><div style="flex:1"></div><button class="btn sm ghost" id="dClose">✕</button></div>
+  $('#dPane').innerHTML=`<div class="ph"><div><div class="mut" style="font-size:12px">${esc(FSN[S.kind]||S.name)}${u&&u!=='USD'?' · '+esc(u):' · USD'}</div><h2 style="font-size:20px">${esc(x.lab)}</h2></div><div style="flex:1"></div><button class="btn sm" id="fsAddCmp">${FSF.cmp.includes(sn+'|'+rr)?'✓ Đang trong so sánh – mở':'＋ Thêm vào so sánh'}</button><button class="btn sm ghost" id="dClose">✕</button></div>
    <div class="pb"><div class="card"><div style="height:260px"><canvas id="fsCh"></canvas></div></div>
    <div class="card" style="padding:0"><div class="tbl"><table data-nosort><thead><tr><th>Năm</th><th class="n">Giá trị</th><th class="n">Thay đổi</th><th class="n">% thay đổi</th></tr></thead><tbody>${rows}</tbody></table></div></div></div>`;
   $('#drawer').classList.remove('hide');$('#dClose').onclick=closeDetail;
+  $('#fsAddCmp').onclick=()=>{const k=sn+'|'+rr;if(!FSF.cmp.includes(k)){if(FSF.cmp.length>=8)return alert('Tối đa 8 chỉ tiêu trên một biểu đồ');FSF.cmp.push(k);ls.set('fsPick',FSF);const c=document.querySelector(`.fsck[data-fsck="${CSS.escape(k)}"]`);if(c)c.checked=true;const b=$('#fsCmp');if(b)b.textContent=`📈 So sánh (${FSF.cmp.length})`}fsCompare()};
   chart('fsCh',{type:'bar',data:{labels:ys.map(String),datasets:[{label:x.lab,data:ys.map(y=>u==='%'&&val(y)!=null?val(y)*100:val(y)),backgroundColor:ys.map(y=>y===r.Y?C.brand:(val(y)!=null&&val(y)<0?C.err:C.navy)),borderRadius:4}]},
     options:{plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>u==='%'?c.parsed.y.toFixed(1)+'%':fsFmt(c.parsed.y,u)}}},scales:{y:{ticks:{callback:v=>u==='%'?v+'%':Math.abs(v)>=1e6?(v/1e6).toLocaleString('en-US',{maximumFractionDigits:1})+'M':v.toLocaleString('en-US')}}}}})}
 async function vFQ(){const H=$('#fqBody');H.innerHTML='<div class="card"><span class="spin"></span> Đang tổng hợp TK 353…</div>';

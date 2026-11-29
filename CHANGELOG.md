@@ -1,5 +1,12 @@
 # Lịch sử phiên bản
 
+## 5.15.1
+- BCTC IFRS qua các năm – **biểu đồ so sánh nhiều chỉ tiêu**: đánh dấu ô đầu dòng (chọn được ở nhiều bảng, tối đa 8) → nút "📈 So sánh"; hoặc thêm từ ngăn chi tiết 1 chỉ tiêu.
+  - Chỉ tiêu tiền (USD) trục trái, chỉ số (%, lần, vòng, ngày) trục phải; kiểu đường / cột; chọn khoảng năm.
+  - "Quy về 100": mỗi chỉ tiêu chia cho năm đầu khoảng → so tốc độ tăng trưởng của các chỉ tiêu khác quy mô.
+  - Nhóm gợi ý nhanh: Doanh thu & lợi nhuận, Tài sản & nguồn vốn, Dòng tiền, Khả năng sinh lời, Thanh khoản & đòn bẩy.
+  - Bảng số kèm theo có CAGR (tăng trưởng bình quân năm, không tính năm hiện tại chưa đủ năm). Lựa chọn được ghi nhớ.
+
 ## 5.15.0
 - Trang mới **BCTC IFRS qua các năm** (nhóm Báo cáo – sau BCTC IFRS): nạp file theo dõi "Financial statement" của đơn vị (.xlsb / .xlsx) – các sheet đang hiện: SOPL, SOFP, SOCF, Ratio, Aset (sheet ẩn là sheet tính toán, bỏ qua).
   - Các năm đã có (2013–2025): giữ nguyên số của file; lưu trong DB của máy.
