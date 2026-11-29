@@ -91,7 +91,7 @@ function make(db, all, get, KQ) {
     const ents = L.blocks.map(blk => ({ name: blk.name, sum: blk.sum, own: blk.name === own,
       v: Object.fromEntries(T.map(l => [l.row, years.map(y => { const o = blk.cols.find(z => z.y === y); return o ? val(o.c, l.row) : null; })])),
       s: Object.fromEntries(blk.cols.map(o => [o.y, blk.name === own && o.y === Y && to ? 'ledger' : I[blk.name] && I[blk.name][o.y] ? 'import' : blk.sum && (o.y === Y && to || Object.values(I).some(z => z[o.y])) ? 'calc' : null]).filter(x => x[1]))}));
-    const lines = T.map(l => ({ row: l.row, stt: l.stt, vn: l.vn, en: norm((C[colS(L.en || 2) + l.row] || {}).v) || l.en, kind: l.kind, sec: l.sec }));
+    const lines = T.map(l => ({ row: l.row, stt: l.stt, vn: l.vn, en: norm((C[colS(L.en || 2) + l.row] || {}).v) || l.en, kind: l.kind, sec: l.sec, expr: l.expr || null }));
     return { file: b.name, at: b.at, sheet: sh, Y, to, months: msY, own, years, ents, lines, imp: Object.fromEntries(Object.entries(I).map(([k, v]) => [k, Object.keys(v).map(Number).sort()])), kqInfo };
   }
 

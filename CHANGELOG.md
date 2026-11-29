@@ -1,5 +1,9 @@
 # Lịch sử phiên bản
 
+## 5.16.1
+- KQKD quản trị theo đơn vị: chế độ xem theo cấu trúc file – **Tổng hợp** (dòng 6–89), **Chi tiết** (dòng 96–533), **Cả hai phần** (có dòng tiêu đề phân phần). Phần tổng hợp tính từ phần chi tiết theo công thức mẫu.
+- Bấm 1 dòng → thêm bảng **Cấu thành**: các dòng tạo nên dòng đó theo công thức mẫu (dấu +/−, thuộc phần tổng hợp / chi tiết, số VTL | TFU | Cộng ngang theo năm chọn, dòng kiểm tra "= tổng"); bấm dòng cấu thành để đi tiếp xuống chi tiết. Dòng gốc chi tiết hiện "được dùng trong" các dòng tổng hợp nào.
+
 ## 5.16.0
 - Trang mới **KQKD quản trị theo đơn vị** (nhóm Báo cáo): nạp file theo dõi KQKD theo năm (sheet DLG_CT: khối VTL | TFU | Cộng ngang × 2013 → 2030, dòng đúng mẫu Báo cáo KQKD).
   - Các năm đã có: giữ số của file. VTL năm hiện tại: từ Báo cáo KQKD tính trên hạch toán (cùng ánh xạ khoản mục, chọn "Hạch toán đến" tháng).
