@@ -33,7 +33,7 @@ function make(db, all, FIN) {
     const from = day(o.from) || '0000-00-00', to = day(o.to) || '9999-12-31';
     return all(`SELECT id, account_date d, document_no doc, acc_debit dr, acc_credit cr, partner_debit bp, partner_credit bpCr, coalesce(amount_acc, amount) aa, cashflow cf, amount a, description ds, contract, created_by u FROM entries
       WHERE (acc_credit LIKE '111%' OR acc_credit LIKE '112%' OR acc_credit LIKE '113%') AND NOT (acc_debit LIKE '111%' OR acc_debit LIKE '112%' OR acc_debit LIKE '113%')
-      AND account_date>=? AND account_date<=?`, from, to);
+      AND account_date>=? AND account_date<=?${o.noDep ? ` AND NOT (acc_debit LIKE '128%')` : ''}`, from, to); /* noDep: bỏ chi gửi tiền có kỳ hạn (Nợ 128) */
   }
   function classifier() {
     // khớp danh mục như Danh mục đối tượng: đúng mã_tên, hoặc theo mã (phần trước dấu _ cuối dần)

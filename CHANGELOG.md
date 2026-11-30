@@ -1,5 +1,8 @@
 # Lịch sử phiên bản
 
+## 5.17.2
+- Dòng tiền thanh toán: ô tích **"Gồm gửi tiền có kỳ hạn (Nợ 128)"** (mặc định có tích, ghi nhớ lựa chọn). Bỏ tích → loại các khoản chi gửi tiền có kỳ hạn khỏi bảng, số giao dịch, thẻ số liệu, ngăn chứng từ và file Excel (tên file thêm "_khongGomTGCKH"); tiêu đề ghi rõ "không gồm gửi tiền có kỳ hạn".
+
 ## 5.17.1
 - Dòng tiền thanh toán: thêm **số giao dịch** theo từng tháng / quý / năm cho mọi cấp (tổng, nhóm, nhóm con, đối tượng). Số giao dịch = số chứng từ chi tiền khác nhau (một phiếu chi nhiều dòng = 1 giao dịch).
   - Ô "Hiển thị": Số tiền + số giao dịch (mặc định, số GD in nhỏ dưới số tiền) · Chỉ số tiền · Chỉ số giao dịch.
