@@ -1,5 +1,12 @@
 # Lịch sử phiên bản
 
+## 5.18.0
+- Dòng tiền thanh toán chia **3 thẻ**:
+  - **Dòng tiền thu**: mọi bút toán Nợ tiền 111 / 112 / 113, Có TK khác (bỏ chuyển tiền giữa quỹ, ngân hàng). Nhóm: thu từ đối tác quốc tế · nội bộ · khách hàng / đối tác nội địa · hoàn tạm ứng · thu khác; theo đối tượng Có trong Danh mục đối tượng, khoản không theo đối tượng xếp theo TK Có (131 / 511 thu khách hàng, 515 lãi tiền gửi, 141 hoàn ứng, 128 rút tiền gửi). Đủ chức năng như thẻ chi: theo nhóm / mã lưu chuyển tiền, số giao dịch, chứng từ, phân loại đối tượng, Excel.
+  - **Dòng tiền chi**: như trước.
+  - **Tổng hợp thu – chi**: theo tháng / quý / năm – tiền đầu kỳ, (+) tổng thu theo nhóm, (−) tổng chi theo nhóm, dòng tiền thuần, tiền cuối kỳ (= đầu kỳ + thu − chi, khớp số dư tiền trên sổ); thẻ số liệu, biểu đồ thu / chi / tiền cuối kỳ, số giao dịch; bấm một nhóm để mở thẻ thu / chi. Excel 2 sheet (số tiền, số giao dịch).
+- Ô "Gồm gửi / rút tiền có kỳ hạn (128)" áp dụng cho cả thu (Có 128) và chi (Nợ 128); ở thẻ tổng hợp phần 128 bị loại hiện thành dòng riêng để tiền cuối kỳ vẫn khớp sổ.
+
 ## 5.17.2
 - Dòng tiền thanh toán: ô tích **"Gồm gửi tiền có kỳ hạn (Nợ 128)"** (mặc định có tích, ghi nhớ lựa chọn). Bỏ tích → loại các khoản chi gửi tiền có kỳ hạn khỏi bảng, số giao dịch, thẻ số liệu, ngăn chứng từ và file Excel (tên file thêm "_khongGomTGCKH"); tiêu đề ghi rõ "không gồm gửi tiền có kỳ hạn".
 
