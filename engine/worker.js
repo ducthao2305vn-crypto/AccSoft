@@ -154,7 +154,7 @@ function setRules(scope = {}) {
   // Điều kiện kỳ đưa thẳng vào truy vấn: chỉ lấy ứng viên trong kỳ, phép so sánh vẫn dựa trên toàn bộ dữ liệu
   const S = t => (scope.from ? ` AND ${t}ym>='${scope.from}'` : '') + (scope.to ? ` AND ${t}ym<='${scope.to}'` : '');
   const inYm = y => (!scope.from || y >= scope.from) && (!scope.to || y <= scope.to);
-  if (!scope.from && !scope.to) db.exec(`DELETE FROM errors WHERE rule IN ('DUPLICATE','OUTLIER','DOC_MULTI_MONTH','SPLIT_PAYMENT','RARE_PAIR','INV_NEGATIVE','ACCRUAL_NOT_REVERSED')`);
+  if (!scope.from && !scope.to) db.exec(`DELETE FROM errors WHERE rule IN ('DUPLICATE','OUTLIER','DOC_MULTI_MONTH','SPLIT_PAYMENT','RARE_PAIR','INV_NEGATIVE','ACCRUAL_NOT_REVERSED','TCOST_ACC_ODD','TREV_ACC_ODD','CASH_NEGATIVE','CASH_NO_BANK')`);
   const keyOf = (k, r) => errKey(k, { doc: r.doc, line: r.line, dr: r.dr, cr: r.cr, amt: r.amt });
   const F = (t = '') => `${t}amount<>0 AND ifnull(${t}source_table,'') NOT LIKE '%Depreciation%' AND ifnull(${t}source_table,'') NOT LIKE '%Distribution%' AND ifnull(${t}source_table,'') NOT LIKE '%CIP%'`;
   // Phân tích theo kỳ: chỉ so các dòng cùng TK Nợ / TK Có / số tiền với dòng trong kỳ (chỉ mục ix_e_dup) thay vì gom cả CSDL
@@ -213,6 +213,37 @@ function setRules(scope = {}) {
     const g = x.g, sh = s => String(s || '').split('_').slice(0, 2).join('_');
     insErr.run(x.id, 'ACCRUAL_NOT_REVERSED', g.sev, `Kỳ ${g.per}: đã trích ${fmt2(g.accrued)} (${g.accDocs.slice(0, 2).map(sh).join(', ')}), mới huỷ ${fmt2(g.released)}, còn treo ${fmt2(g.remain)}; chi phí thực tế ${fmt2(g.actual)}${g.invs.length ? ' HĐ ' + g.invs.slice(0, 2).join(', ') : ''}`,
       errKey('ACCRUAL_NOT_REVERSED', { doc: x.doc, line: x.line, dr: x.dr, cr: x.cr, amt: x.a }));
+  }
+  // Khoản mục làm gốc: khoản mục (Type of cost) / loại doanh thu (Type of revenue) có TK chủ đạo ≥ 80% → dòng ghi vào TK ít dùng (≤ 5%) bị đánh dấu
+  post({ type: 'progress', label: 'Quy tắc toàn cục: khoản mục ↔ tài khoản…' });
+  const NOAUTO = `ifnull(source_table,'') NOT LIKE '%Depreciation%' AND ifnull(source_table,'') NOT LIKE '%Distribution%' AND ifnull(source_table,'') NOT LIKE '%CIP%' AND ifnull(source_table,'')<>'OPENING_BALANCE'`;
+  for (const [rk, item, acc, cond] of [['TCOST_ACC_ODD', 'type_of_cost', 'acc_debit', `(substr(acc_debit,1,1) IN ('6','8') AND acc_debit NOT LIKE '911%')`],
+    ['TREV_ACC_ODD', 'type_of_revenue', 'acc_credit', `(acc_credit LIKE '511%' OR acc_credit LIKE '512%' OR acc_credit LIKE '515%' OR acc_credit LIKE '711%')`]]) {
+    const st = new Map(); // item → {n, top, topN, accs: Map}
+    for (const r of db.prepare(`SELECT ${item} t, ${acc} a, count(*) n FROM entries WHERE ${cond} AND ifnull(${item},'')<>'' AND ${NOAUTO} GROUP BY 1,2`).iterate()) {
+      const g = st.get(r.t) || st.set(r.t, { n: 0, accs: new Map() }).get(r.t); g.n += r.n; g.accs.set(r.a, r.n); }
+    const odd = new Map(); // item|acc → thông điệp
+    for (const [it, g] of st) { if (g.n < 10) continue; const [ta, tn] = [...g.accs].sort((x, y) => y[1] - x[1])[0]; if (tn / g.n < 0.8) continue;
+      for (const [a, n] of g.accs) if (a !== ta && n / g.n <= 0.05) odd.set(it + '\u0001' + a, `${String(it).slice(0, 50)}: thường ghi ${ta} (${tn}/${g.n} dòng, ${(tn / g.n * 100).toFixed(0)}%) – dòng này ghi ${a} (${n} dòng)`); }
+    if (odd.size) { const q = db.prepare(`SELECT ${SELR} FROM entries e WHERE e.${item}=? AND e.${acc}=? AND ${cond.replace(/acc_(debit|credit)/g, 'e.acc_$1')}${S('e.')}`);
+      for (const [k, msg] of odd) { const [it, a] = k.split('\u0001'); for (const r of q.all(it, a)) insErr.run(r.id, rk, 'M', msg, keyOf(rk, r)); } }
+  }
+  // Tồn quỹ tiền mặt âm: luỹ kế theo TK 111 chi tiết từ số dư đầu kỳ, theo ngày – chỉ khi dữ liệu có số dư đầu kỳ
+  post({ type: 'progress', label: 'Quy tắc toàn cục: tồn quỹ tiền mặt…' });
+  if (db.prepare(`SELECT 1 x FROM entries WHERE source_table='OPENING_BALANCE' LIMIT 1`).get()) {
+    let cur = null, bal = 0; const neg = []; // [acc, date, bal]
+    for (const r of db.prepare(`SELECT acc, d, sum(v) v FROM (SELECT acc_debit acc, account_date d, amount v FROM entries WHERE acc_debit LIKE '111%' AND NOT acc_credit LIKE '111%'
+        UNION ALL SELECT acc_credit, account_date, -amount FROM entries WHERE acc_credit LIKE '111%' AND NOT acc_debit LIKE '111%') GROUP BY 1,2 ORDER BY 1,2`).iterate()) {
+      if (r.acc !== cur) { cur = r.acc; bal = 0; } bal += r.v; if (bal < -0.01) neg.push([r.acc, r.d, bal]); }
+    const q = db.prepare(`SELECT ${SELR}, e.ym FROM entries e WHERE e.acc_credit=? AND e.account_date=? AND e.acc_debit NOT LIKE '111%'`);
+    for (const [a, d, b] of neg) for (const r of q.all(a, d)) if (inYm(r.ym)) insErr.run(r.id, 'CASH_NEGATIVE', 'H', `${a} cuối ngày ${String(d).split('-').reverse().join('/')} âm ${fmt2(b)}`, keyOf('CASH_NEGATIVE', r));
+  }
+  // Bút toán 112 thiếu số TK ngân hàng – chỉ khi trường đang được dùng (≥ 50% dòng 112 có ghi)
+  for (const [side, col] of [['debit', 'bank_account'], ['credit', 'bank_account_cr']]) {
+    const u = db.prepare(`SELECT count(*) n, sum(ifnull(${col},'')<>'') k FROM entries WHERE acc_${side} LIKE '112%' AND ${NOAUTO}`).get();
+    if (!u.n || u.k / u.n < 0.5) continue;
+    for (const r of db.prepare(`SELECT ${SELR} FROM entries e WHERE e.acc_${side} LIKE '112%' AND ifnull(e.${col},'')='' AND ifnull(e.source_table,'')<>'OPENING_BALANCE'${S('e.')}`).iterate())
+      insErr.run(r.id, 'CASH_NO_BANK', 'L', `${side === 'debit' ? 'Nợ' : 'Có'} ${side === 'debit' ? r.dr : r.cr} không ghi ${side === 'debit' ? 'Bank Account' : 'Bank Account Credit'}`, keyOf('CASH_NO_BANK', r));
   }
   post({ type: 'progress', label: 'Quy tắc toàn cục: cặp tài khoản đối ứng hiếm…' });
   // Cặp tài khoản đối ứng hiếm

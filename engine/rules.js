@@ -118,10 +118,23 @@ const RULES=[
   f:r=>/GL_Journal|Journal/i.test(r.table||'')&&Math.abs(r.amt)>=CFG.manualJe&&(isRev(r.dr)||isRev(r.cr)||isExp(r.dr)||isExp(r.cr)||isCash(r.dr)||isCash(r.cr))&&`${fmt2(r.amt)} · Nợ ${r.dr} / Có ${r.cr}`},
  {k:'MANUAL_CASH',s:'H',n:'Bút toán tay (VTLMN) có phát sinh tiền',d:'Chứng từ VTLMN là bút toán tay; thu/chi tiền phải đi qua phân hệ thu chi (phiếu thu, phiếu chi, ngân hàng). Bút toán tay ghi Nợ/Có TK tiền 111, 112, 113 thường là nhân viên điều chỉnh sai.',
   f:r=>/^VTLMN/i.test(r.doc||'')&&(/^11[123]/.test(r.dr||'')||/^11[123]/.test(r.cr||''))&&`${r.doc} · Nợ ${r.drName||r.dr} / Có ${r.crName||r.cr} · ${fmt2(r.amt)}`},
+ {k:'INV_ODD_PAIR',s:'M',n:'Hàng hoá – vật tư đối ứng bất thường',d:'Nhập kho (Nợ 151–158, trừ 154) đối ứng TK doanh thu / chi phí, hoặc xuất kho (Có 151–158) đối ứng thẳng tiền / phải thu / doanh thu – thường do chọn nhầm TK hoặc ghi nhận mua bán không qua công nợ, giá vốn.',
+  f:r=>{if(isAuto(r)||isOB(r))return false;if(isInv(r.dr)&&!isInv(r.cr)&&/^(5|6|7|8)/.test(r.cr||'')&&!/^(632|621|622|627)/.test(r.cr))return `Nhập kho Nợ ${r.dr} / Có ${r.crName||r.cr}`;
+   if(isInv(r.cr)&&!isInv(r.dr)&&/^(11[123]|131|5|7)/.test(r.dr||''))return `Xuất kho Có ${r.cr} / Nợ ${r.drName||r.dr}`;return false}},
+ {k:'INV_NO_QTY',s:'L',n:'Nhập / xuất kho thiếu số lượng',d:'Dòng nhập kho mua ngoài (Nợ 151–158 / Có 331, 111, 112) hoặc xuất kho (Có 151–158) có mã hàng nhưng không có số lượng – không theo dõi được tồn kho theo số lượng, đơn giá xuất kho sai. Loại trừ chi phí mua hàng phân bổ (thuế, vận chuyển, bảo hiểm, chênh lệch).',
+  f:r=>{if(!(r._schema>=2||r._enriched)||isAuto(r)||!r.product||(isInv(r.dr)&&isInv(r.cr)))return false;const q=+r.qty||0;if(q)return false;
+   if(/freight|vận chuyển|van chuyen|thuế|thue|tax|duty|phí|fee|insurance|bảo hiểm|chênh lệch|chenh lech|adjust|điều chỉnh|revaluation/i.test(String(r.desc||'')))return false;
+   if(isInv(r.dr)&&/^(331|11[12])/.test(r.cr||''))return `Nhập ${r.dr} – ${String(r.product).slice(0,40)} không có số lượng`;if(isInv(r.cr))return `Xuất ${r.cr} – ${String(r.product).slice(0,40)} không có số lượng`;return false}},
  {k:'INV_NO_PRODUCT',s:'M',n:'Hàng tồn kho thiếu mã hàng',d:'Dòng ghi TK hàng tồn kho (151–158, trừ 154) nhưng không có mã hàng (Product) – không theo dõi được tồn kho và tuổi hàng theo mặt hàng.',
   f:r=>(r._schema>=2||r._enriched)&&(isInv(r.dr)||isInv(r.cr))&&!r.product&&`TK ${isInv(r.dr)?r.dr:r.cr} không có Product`},
 ];
 const FIX={
+ INV_ODD_PAIR:'Kiểm tra bản chất: nhập kho phải đối ứng công nợ (331), tiền hoặc chuyển kho; xuất kho phải qua giá vốn / chi phí (632, 627, 641, 642, 241…). Sửa lại TK đối ứng nếu chọn nhầm.',
+ INV_NO_QTY:'Bổ sung số lượng (Quantity) và đơn vị tính cho dòng nhập / xuất kho; chi phí mua hàng không có số lượng thì ghi rõ trong diễn giải là chi phí phân bổ.',
+ TCOST_ACC_ODD:'Đối chiếu khoản mục với tài khoản: nếu chọn nhầm TK thì điều chỉnh về TK đúng của khoản mục; nếu nhầm khoản mục thì sửa Type of cost.',
+ TREV_ACC_ODD:'Đối chiếu loại doanh thu với tài khoản doanh thu; sửa TK hoặc Type of revenue cho thống nhất.',
+ CASH_NEGATIVE:'Kiểm tra thứ tự phiếu thu – chi trong ngày, phiếu thu bị thiếu / ghi sai ngày, hoặc chi nhầm quỹ; đối chiếu biên bản kiểm quỹ.',
+ CASH_NO_BANK:'Ghi Bank Account / Bank Account Credit cho bút toán ngân hàng để đối chiếu sổ phụ từng tài khoản.',
  CF_MANUAL:'Đã được kế toán điều chỉnh lại loại dòng tiền – nhân viên lưu ý chọn đúng Cashflow activities theo TK đối ứng ở các lần sau.',
  CF_MISSING:'Chọn Cashflow activities cho bút toán thu / chi tiền (hoặc điều chỉnh ở Điều chỉnh dữ liệu → Loại dòng tiền).',
  CF_WRONG:'Chọn lại Cashflow activities đúng bản chất (thu / chi, TK đối ứng) – hoặc điều chỉnh ở Điều chỉnh dữ liệu → Loại dòng tiền.',
@@ -178,9 +191,37 @@ const SET_RULES=[
  {k:'RARE_PAIR',s:'L',n:'Cặp tài khoản đối ứng bất thường',d:'Cặp TK Nợ – Có (cấp 3) chỉ xuất hiện 1–2 lần trong toàn bộ dữ liệu (≥ 1.000 dòng).'},
  {k:'DUPLICATE',s:'H',n:'Nghi trùng lặp',d:'Cùng đối tượng, tài khoản, số tiền, diễn giải nhưng khác số chứng từ (loại trừ khấu hao/phân bổ).'},
  {k:'ACCRUAL_NOT_REVERSED',s:'H',n:'Đã ghi chi phí thực tế nhưng chưa huỷ trích',d:'Có chi phí thực tế (hoá đơn) cho cùng đối tượng × khoản mục × kỳ dịch vụ (đọc từ diễn giải "In April 2026", "tháng 10/2026"…) với khoản trích trước 335, nhưng số trích chưa được huỷ/quyết toán. Mức Cao: khớp đúng kỳ dịch vụ; Trung bình: kỳ suy ra từ tháng hạch toán.'},
+ {k:'TCOST_ACC_ODD',s:'M',n:'Khoản mục chi phí ghi sai tài khoản',d:'Lấy khoản mục (Type of cost) làm gốc: phần lớn dòng của khoản mục ghi vào một tài khoản chi phí (≥ 80%), dòng này lại ghi vào tài khoản ít dùng (≤ 5% số dòng của khoản mục, khoản mục ≥ 10 dòng) – thường do chọn nhầm TK hoặc nhầm khoản mục.'},
+ {k:'TREV_ACC_ODD',s:'M',n:'Loại doanh thu ghi sai tài khoản',d:'Lấy loại doanh thu (Type of revenue) làm gốc: phần lớn dòng ghi Có vào một tài khoản doanh thu (≥ 80%), dòng này ghi vào tài khoản ít dùng (≤ 5%, loại doanh thu ≥ 10 dòng).'},
+ {k:'CASH_NEGATIVE',s:'H',n:'Tồn quỹ tiền mặt âm',d:'Số dư luỹ kế TK tiền mặt chi tiết (111x, tính từ số dư đầu kỳ) âm cuối ngày – chi trước khi thu, ghi thiếu phiếu thu hoặc sai ngày. Chỉ xét khi dữ liệu có số dư đầu kỳ.'},
+ {k:'CASH_NO_BANK',s:'L',n:'Bút toán ngân hàng thiếu số tài khoản',d:'Dòng Nợ / Có TK 112 không ghi Bank Account (vế Nợ) / Bank Account Credit (vế Có) trong khi phần lớn bút toán 112 có ghi – không đối chiếu được sổ phụ từng tài khoản ngân hàng.'},
  {k:'OUTLIER',s:'M',n:'Số tiền bất thường',d:'Số tiền lớn hơn 10 lần trung vị của cùng khoản mục chi phí (≥ 10 dòng, không tính khấu hao/phân bổ tự động) – kiểm tra nhầm số 0, nhầm đơn vị.'},
 ];
 const ALL_RULES=[...RULES,...SET_RULES];
+// Lĩnh vực rà soát (thẻ trên trang Lỗi nhập liệu). '*' = theo tài khoản của dòng (chi phí / doanh thu / hàng hoá / tiền / công nợ / khác)
+const DOMS={cost:'Chi phí',rev:'Doanh thu',inv:'Hàng hoá – vật tư',cash:'Tiền',ap:'Công nợ & tài sản',oth:'Khác'};
+const DOM_DESC={cost:'Lấy khoản mục làm gốc: TK ghi nhận đúng / sai, trùng lặp, chưa huỷ trích, thiếu khoản mục / mã vị trí / biển số, trả trước, sai kỳ, bất thường',
+  rev:'Ghi nhận doanh thu: sai chiều, thiếu loại doanh thu / khách hàng / hoá đơn, loại doanh thu ghi sai TK, sai kỳ',
+  inv:'Hàng hoá – vật tư: thiếu mã hàng / số lượng, âm kho, đối ứng nhập – xuất bất thường',
+  cash:'Tiền: thiếu / sai dòng tiền, bút toán tay vào TK tiền, tồn quỹ âm, chia nhỏ khoản chi, thiếu số TK ngân hàng',
+  ap:'Công nợ & tài sản: thiếu đối tượng / hợp đồng, bù trừ công nợ, hạn thanh toán, thiếu mã tài sản',
+  oth:'Khác: Nợ – Có cùng TK, TK không hợp lệ, số tiền 0, diễn giải, cặp TK hiếm, ngày bất thường, bút toán bị sửa'};
+const DOM_RULES={cost:['EXP_REVERSED','EXP_NO_TYPE','PREPAID_EXPENSED','RENT_NO_SITE','VEHICLE_NO_PLATE','BIG_NO_REF','ROUND_EXPENSE','DEP_MISMATCH','ACCRUAL_NOT_REVERSED','OUTLIER','TCOST_ACC_ODD','ASSET_TO_EXPENSE'],
+  rev:['REV_REVERSED','REV_NO_TYPE','REV_NO_BP','REV_NO_INVOICE','TREV_ACC_ODD'],inv:['INV_NO_PRODUCT','INV_NEGATIVE','INV_ODD_PAIR','INV_NO_QTY'],
+  cash:['CF_MISSING','CF_WRONG','CF_MANUAL','CASH_ROUND','MANUAL_CASH','SPLIT_PAYMENT','CASH_NEGATIVE','CASH_NO_BANK'],
+  ap:['PARTNER_MISSING','PARTNER_NETTING','AP3311_NO_CONTRACT','DUE_BEFORE_DOC','DUE_LONG','ASSET_NO_CODE'],
+  oth:['SAME_ACC','ACC_INVALID','AMT_ZERO','DESC_EMPTY','DESC_GENERIC','WEEKEND','FUTURE_DATE','EDITED_BY_OTHER','RARE_PAIR','DOC_MULTI_MONTH']};
+const DOM={};for(const [d,L] of Object.entries(DOM_RULES))for(const k of L)DOM[k]=d;for(const r of ALL_RULES)if(!DOM[r.k])DOM[r.k]='*'; // còn lại (trùng lặp, sai kỳ, số âm, bút toán tay lớn…) theo tài khoản
+const domAcc=(dr,cr)=>{dr=String(dr||'');cr=String(cr||'');
+  if((/^[68]/.test(dr)&&!/^911/.test(dr))||/^(242|335)/.test(dr))return 'cost';if(/^(51[1-5]|711|521)/.test(cr)||/^(51[1-5]|521)/.test(dr))return 'rev';
+  if(isInv(dr)||isInv(cr))return 'inv';if(/^11[123]/.test(dr)||/^11[123]/.test(cr))return 'cash';if(/^(13|33|14[14]|244|344|21|24)/.test(dr)||/^(13|33|14[14]|244|344|21|24)/.test(cr))return 'ap';return 'oth'};
+const domOf=(k,dr,cr)=>{const d=DOM[k]||'*';return d==='*'?domAcc(dr,cr):d};
+// biểu thức SQL tương đương domOf (rule, TK Nợ, TK Có của bút toán) – dùng khi điền cột errors.dom
+const domSql=(rk,dr,cr)=>{const q=a=>a.map(x=>`'${x}'`).join(','),L=(c,re)=>re.map(p=>`${c} LIKE '${p}%'`).join(' OR ');
+  const inv=c=>`(substr(${c},1,3) BETWEEN '151' AND '158' AND ${c} NOT LIKE '154%')`;
+  const acc=`CASE WHEN ((${dr} LIKE '6%' OR ${dr} LIKE '8%') AND ${dr} NOT LIKE '911%') OR ${L(dr,['242','335'])} THEN 'cost' WHEN ${L(cr,['511','512','513','514','515','711','521'])} OR ${L(dr,['511','512','513','514','515','521'])} THEN 'rev'
+    WHEN ${inv(dr)} OR ${inv(cr)} THEN 'inv' WHEN ${L(dr,['111','112','113'])} OR ${L(cr,['111','112','113'])} THEN 'cash' WHEN ${L(dr,['13','33','141','144','244','344','21','24'])} OR ${L(cr,['13','33','141','144','244','344','21','24'])} THEN 'ap' ELSE 'oth' END`;
+  return `CASE ${Object.entries(DOM_RULES).map(([d,Lr])=>`WHEN ${rk} IN (${q(Lr)}) THEN '${d}'`).join(' ')} ELSE ${acc} END`};
 const ST={open:'Chưa xử lý',doing:'Đang xử lý',fixed:'Đã khắc phục',ignore:'Không phải lỗi'};
 // Áp dụng các quy tắc từng dòng; trả về [{k,s,msg}]
 function checkRow(r){
@@ -217,6 +258,6 @@ const AUDIT_WHY={
 };
 const GROUP=Object.fromEntries(ALL_RULES.map(r=>[r.k,AUDIT_WHY[r.k]?'audit':'staff']));
 const GROUPS={staff:'Sai sót nhân viên',audit:'Sai sót dễ bị kiểm toán'};
-const meta=()=>({rules:ALL_RULES.map(({k,s,n,d})=>({k,s,n,d,fix:FIX[k]||'',g:GROUP[k],why:AUDIT_WHY[k]||''})),status:ST,groups:GROUPS});
-const RULES_VERSION=16; // tăng khi thay đổi quy tắc để ứng dụng tự kiểm tra lại dữ liệu cũ
-module.exports={cfSuggest:(dr,cr)=>{const rec=CASH3(dr),au=rec?cfCls(cr,CF_IN):cfCls(dr,CF_OUT);return {b03:au,erp:CF_ERP[au]||'',fixed:!['06','07','02'].includes(au)}},cfCode,CFG,CFG_DEFAULT,setConfig,GROUP,GROUPS,RULES_VERSION,RULES,SET_RULES,ALL_RULES,FIX,ST,checkRow,errKey,meta,isExp,isRev,code,fmt2};
+const meta=()=>({rules:ALL_RULES.map(({k,s,n,d})=>({k,s,n,d,fix:FIX[k]||'',g:GROUP[k],why:AUDIT_WHY[k]||'',dom:DOM[k]})),status:ST,groups:GROUPS,doms:DOMS,domDesc:DOM_DESC});
+const RULES_VERSION=17; // tăng khi thay đổi quy tắc để ứng dụng tự kiểm tra lại dữ liệu cũ
+module.exports={DOMS,DOM,domOf,domSql,cfSuggest:(dr,cr)=>{const rec=CASH3(dr),au=rec?cfCls(cr,CF_IN):cfCls(dr,CF_OUT);return {b03:au,erp:CF_ERP[au]||'',fixed:!['06','07','02'].includes(au)}},cfCode,CFG,CFG_DEFAULT,setConfig,GROUP,GROUPS,RULES_VERSION,RULES,SET_RULES,ALL_RULES,FIX,ST,checkRow,errKey,meta,isExp,isRev,code,fmt2};

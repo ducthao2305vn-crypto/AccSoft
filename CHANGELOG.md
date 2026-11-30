@@ -1,5 +1,16 @@
 # Lịch sử phiên bản
 
+## 5.20.0
+- **Lỗi nhập liệu chia thẻ theo lĩnh vực** (ghi nhớ thẻ đang chọn): **Chung** (toàn bộ như trước) · **Chi phí** · **Doanh thu** · **Hàng hoá – vật tư** · **Tiền** · **Công nợ & tài sản** · **Khác**. Mỗi thẻ có số cảnh báo; trạng thái, bộ lọc, gộp theo chứng từ, danh sách quy tắc, ngoại lệ, xuất Excel đều theo thẻ đang chọn. Cảnh báo chung (trùng lặp, sai kỳ, số âm, bút toán tay lớn, đơn giá × số lượng…) xếp vào thẻ theo tài khoản của dòng (VD trùng lặp chi phí → thẻ Chi phí).
+- Thẻ **Chi phí** / **Doanh thu**: bảng **Khoản mục × tài khoản** (lấy khoản mục / loại doanh thu làm gốc): TK chủ đạo, các TK ghi nhận kèm số dòng và tỷ trọng, TK ít dùng tô đỏ, khoản mục dùng nhiều TK không có TK chủ đạo, số dòng thiếu khoản mục; bấm một TK để lọc cảnh báo.
+- Quy tắc mới:
+  - **Khoản mục chi phí ghi sai tài khoản** / **Loại doanh thu ghi sai tài khoản**: khoản mục ≥ 10 dòng có TK chủ đạo ≥ 80% → dòng ghi vào TK ≤ 5%.
+  - **Tồn quỹ tiền mặt âm**: luỹ kế 111 chi tiết theo ngày từ số dư đầu kỳ (chỉ khi có số dư đầu kỳ).
+  - **Bút toán ngân hàng thiếu số tài khoản**: 112 không ghi Bank Account / Bank Account Credit khi trường đang được dùng (≥ 50% dòng).
+  - **Hàng hoá – vật tư đối ứng bất thường**: nhập kho đối ứng doanh thu / chi phí, xuất kho đối ứng thẳng tiền / phải thu / doanh thu.
+  - **Nhập / xuất kho thiếu số lượng** (trừ chi phí mua hàng phân bổ).
+- Ứng dụng tự phân tích lại dữ liệu một lần sau khi cập nhật (phiên bản quy tắc 17).
+
 ## 5.19.0
 - Trang mới **Quy trình thu – chi** (nhóm Dòng tiền), dựng từ bút toán tiền 111 / 112 / 113 theo mẫu "Tổng hợp quy trình thu chi":
   - **Biểu 01 – Luồng thu – chi**: chuyên thu (thu bán hàng, thu hộ, thu khác) và hình thức chi (Ủy nhiệm chi, Internet banking, Chi tích hợp ngân hàng, Chi Ví Mosan, Chi tiền mặt) × nghiệp vụ (chi lương, phí bán hàng, thanh toán đối tác, nộp ngân sách, chi hộ / COD, khác): số giao dịch, giá trị, % chi; cột đầu mối, hệ thống, đánh giá rủi ro, đề xuất. Biểu đồ cơ cấu chi theo hình thức × nghiệp vụ. Nhấn đúp dòng → danh sách giao dịch (gộp theo chứng từ, lớn trước).

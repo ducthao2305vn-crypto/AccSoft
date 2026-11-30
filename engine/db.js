@@ -24,19 +24,22 @@ const SEL_ENTRY = 'e.id, e.ym, (SELECT schema FROM imports i WHERE i.id=e.import
 // đọc vài nghìn dòng thay vì hàng triệu cảnh báo. Dựng lại sau phân tích / xoá dữ liệu; đổi trạng thái thì cộng trừ tại chỗ.
 // Gom lỗi theo chứng từ (trang Lỗi → "Theo chứng từ"): chứng từ × tháng × người nhập × bộ phận × trạng thái × nhóm lỗi
 const ERR_DOC_SEL = (() => { const { GROUP } = require('./rules'); const audit = Object.keys(GROUP).filter(k => GROUP[k] === 'audit').map(k => `'${k}'`).join(',') || "''";
-  return `SELECT ifnull(doc,''), ifnull(ym,''), ifnull(u,''), ifnull(dept,''), coalesce(st,'open'), CASE WHEN rule IN (${audit}) THEN 'audit' ELSE 'staff' END,
+  return `SELECT ifnull(doc,''), ifnull(ym,''), ifnull(u,''), ifnull(dept,''), coalesce(st,'open'), CASE WHEN rule IN (${audit}) THEN 'audit' ELSE 'staff' END, ifnull(dom,'oth'),
     count(*), sum(sev='H'), group_concat(DISTINCT rule), min(id) FROM errors`; })();
+const ERR_SUM_DDL = `CREATE TABLE IF NOT EXISTS err_sum(ym TEXT, rule TEXT, sev TEXT, st TEXT, u TEXT, dept TEXT, dom TEXT, n INTEGER, PRIMARY KEY(ym, rule, sev, st, u, dept, dom)) WITHOUT ROWID;
+    CREATE TABLE IF NOT EXISTS err_doc(doc TEXT, ym TEXT, u TEXT, dept TEXT, st TEXT, g TEXT, dom TEXT, n INTEGER, high INTEGER, rules TEXT, eid INTEGER, PRIMARY KEY(doc, ym, u, dept, st, g, dom)) WITHOUT ROWID;
+    CREATE INDEX IF NOT EXISTS ix_errdoc_ym ON err_doc(ym);`;
 function refreshErrDoc(db, docs) { // sau khi đổi trạng thái: tính lại các chứng từ liên quan
-  const del = db.prepare('DELETE FROM err_doc WHERE doc=?'), ins = db.prepare(`INSERT INTO err_doc ${ERR_DOC_SEL} WHERE doc=? GROUP BY 1,2,3,4,5,6`);
+  const del = db.prepare('DELETE FROM err_doc WHERE doc=?'), ins = db.prepare(`INSERT INTO err_doc ${ERR_DOC_SEL} WHERE doc=? GROUP BY 1,2,3,4,5,6,7`);
   for (const d of docs) { del.run(d ?? ''); ins.run(d); }
 }
 function rebuildErrSum(db, from = '', to = '') { // from/to: chỉ dựng lại các tháng trong kỳ vừa phân tích
   const ok = v => /^\d{4}-\d{2}$/.test(v || '') ? v : '', f = ok(from), t = ok(to);
   const W = (f ? ` AND ym>='${f}'` : '') + (t ? ` AND ym<='${t}'` : '');
   db.exec(`BEGIN; DELETE FROM err_sum WHERE 1${W}; DELETE FROM err_ent WHERE 1${W};
-    INSERT INTO err_sum SELECT ifnull(ym,''), rule, sev, coalesce(st,'open'), ifnull(u,''), ifnull(dept,''), count(*) FROM errors WHERE 1${W} GROUP BY 1,2,3,4,5,6;
+    INSERT INTO err_sum SELECT ifnull(ym,''), rule, sev, coalesce(st,'open'), ifnull(u,''), ifnull(dept,''), ifnull(dom,'oth'), count(*) FROM errors WHERE 1${W} GROUP BY 1,2,3,4,5,6,7;
     INSERT INTO err_ent SELECT ym, u, count(*), sum(hm) FROM (SELECT ifnull(ym,'') ym, ifnull(u,'') u, entry_id, max(sev IN ('H','M')) hm FROM errors WHERE 1${W} GROUP BY entry_id) GROUP BY 1,2;
-    DELETE FROM err_doc WHERE 1${W}; INSERT INTO err_doc ${ERR_DOC_SEL} WHERE 1${W} GROUP BY 1,2,3,4,5,6;
+    DELETE FROM err_doc WHERE 1${W}; INSERT INTO err_doc ${ERR_DOC_SEL} WHERE 1${W} GROUP BY 1,2,3,4,5,6,7;
     INSERT INTO settings(k,v) VALUES('err_sum_n',(SELECT count(*) FROM errors)) ON CONFLICT(k) DO UPDATE SET v=excluded.v; COMMIT;`);
 }
 function syncErrSum(db) {
@@ -44,14 +47,16 @@ function syncErrSum(db) {
   if (String(es.v) !== String(es.n) || (es.n > 0 && !db.prepare('SELECT 1 FROM err_doc LIMIT 1').get())) rebuildErrSum(db);
 }
 function fillErrCols(db) {
-  if (!db.prepare('SELECT 1 FROM errors WHERE ym IS NULL OR st IS NULL LIMIT 1').get()) return 0;
+  if (!db.prepare('SELECT 1 FROM errors WHERE ym IS NULL OR st IS NULL OR dom IS NULL LIMIT 1').get()) return 0;
   db.exec(`UPDATE errors SET ym=e.ym, u=e.created_by, dept=e.department, doc=e.document_no FROM entries e WHERE e.id=errors.entry_id AND errors.ym IS NULL;
-    UPDATE errors SET st=coalesce((SELECT nullif(r.status,'') FROM reviews r WHERE r.err_key=errors.err_key),'open') WHERE st IS NULL;`);
+    UPDATE errors SET st=coalesce((SELECT nullif(r.status,'') FROM reviews r WHERE r.err_key=errors.err_key),'open') WHERE st IS NULL;
+    UPDATE errors SET dom=${require('./rules').domSql('errors.rule', 'ifnull(e.acc_debit,\'\')', 'ifnull(e.acc_credit,\'\')')} FROM entries e WHERE e.id=errors.entry_id AND errors.dom IS NULL;
+    UPDATE errors SET dom='oth' WHERE dom IS NULL;`);
   return 1;
 }
 // Chỉ mục của bảng lỗi: gỡ ra khi xoá/chèn hàng loạt (phân tích lại) rồi dựng lại một lần – nhanh hơn nhiều so với cập nhật từng dòng
 const ERR_IDX = [['ix_err_entry', 'errors(entry_id)'], ['ix_err_rule', 'errors(rule)'], ['ix_err_key', 'errors(err_key)'],
-  ['ix_err_cov', 'errors(ym, rule, sev, st, u, doc, entry_id)'], ['ix_err_u', 'errors(u, ym)'], ['ix_err_doc', 'errors(doc)']];
+  ['ix_err_cov', 'errors(ym, rule, sev, st, u, doc, entry_id)'], ['ix_err_u', 'errors(u, ym)'], ['ix_err_doc', 'errors(doc)'], ['ix_err_dom', 'errors(dom, ym)']];
 const dropErrIndexes = db => { for (const [n] of ERR_IDX) db.exec(`DROP INDEX IF EXISTS ${n}`); };
 const createErrIndexes = db => { for (const [n, d] of ERR_IDX) db.exec(`CREATE INDEX IF NOT EXISTS ${n} ON ${d}`); };
 function open(file, { cleanup = false, light = false } = {}) {
@@ -108,9 +113,7 @@ function open(file, { cleanup = false, light = false } = {}) {
     CREATE INDEX IF NOT EXISTS ix_cfadj_ym ON cf_adj(ym);
     CREATE TABLE IF NOT EXISTS ig_adj(sig TEXT PRIMARY KEY, scope TEXT, action TEXT, to_key TEXT, doc TEXT, d TEXT, a REAL, ds TEXT, from_key TEXT, note TEXT, updated_at TEXT DEFAULT (datetime('now','localtime')));
     CREATE TABLE IF NOT EXISTS ent_sum(ym TEXT, u TEXT, n INTEGER, nx INTEGER, docs INTEGER, dmin TEXT, dmax TEXT, PRIMARY KEY(ym, u)) WITHOUT ROWID;
-    CREATE TABLE IF NOT EXISTS err_sum(ym TEXT, rule TEXT, sev TEXT, st TEXT, u TEXT, dept TEXT, n INTEGER, PRIMARY KEY(ym, rule, sev, st, u, dept)) WITHOUT ROWID;
-    CREATE TABLE IF NOT EXISTS err_doc(doc TEXT, ym TEXT, u TEXT, dept TEXT, st TEXT, g TEXT, n INTEGER, high INTEGER, rules TEXT, eid INTEGER, PRIMARY KEY(doc, ym, u, dept, st, g)) WITHOUT ROWID;
-    CREATE INDEX IF NOT EXISTS ix_errdoc_ym ON err_doc(ym);
+    ${ERR_SUM_DDL}
     CREATE TABLE IF NOT EXISTS err_ent(ym TEXT, u TEXT, n INTEGER, nhm INTEGER, PRIMARY KEY(ym, u)) WITHOUT ROWID;
     CREATE TABLE IF NOT EXISTS fin_mv(ym TEXT, acc TEXT, name TEXT, dr REAL, cr REAL);
     CREATE INDEX IF NOT EXISTS ix_finmv ON fin_mv(ym, acc);
@@ -128,7 +131,9 @@ function open(file, { cleanup = false, light = false } = {}) {
   try { if (!db.prepare(`SELECT 1 FROM sqlite_master WHERE name='sqlite_stat1'`).get()) db.exec('PRAGMA analysis_limit=2000; ANALYZE;'); } catch { }
   // v3.9: ghi sẵn tháng / người nhập / bộ phận / chứng từ / trạng thái vào bảng lỗi → đếm, lọc lỗi không phải nối với bảng entries (1,5 triệu dòng)
   const xcols = db.prepare('PRAGMA table_info(errors)').all().map(c => c.name);
-  for (const c of ['ym', 'u', 'dept', 'doc', 'st']) if (!xcols.includes(c)) db.exec(`ALTER TABLE errors ADD COLUMN ${c} TEXT`);
+  for (const c of ['ym', 'u', 'dept', 'doc', 'st', 'dom']) if (!xcols.includes(c)) db.exec(`ALTER TABLE errors ADD COLUMN ${c} TEXT`);
+  // v5.20: lĩnh vực rà soát (dom) trong bảng đếm lỗi / gom chứng từ → dựng lại hai bảng gom (tự dựng nền khi khởi động)
+  if (!db.prepare('PRAGMA table_info(err_sum)').all().some(c => c.name === 'dom')) db.exec(`DROP TABLE IF EXISTS err_sum; DROP TABLE IF EXISTS err_doc; ${ERR_SUM_DDL} DELETE FROM settings WHERE k='err_sum_n';`);
   // v5.3: agg.srev = Sales Region (khoản mục doanh thu) – dựng lại agg một lần để phân tích doanh thu theo Sales Region
   if (!db.prepare('PRAGMA table_info(agg)').all().some(c => c.name === 'srev')) { db.exec(`ALTER TABLE agg ADD COLUMN srev TEXT`); try { if (db.prepare('SELECT count(*) n FROM entries').get().n) rebuildAgg(db); } catch { } }
   db.exec(`DROP INDEX IF EXISTS ix_err_ym;`);

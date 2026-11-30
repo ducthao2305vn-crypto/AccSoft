@@ -269,8 +269,8 @@ async function vOverview(){
 }
 
 /* ---------- Lỗi nhập liệu ---------- */
-let FIL={},SORT={k:'sev',d:1},OFF=0,VIEW=[],CUR=-1,TOTAL=0;const LIM=200;
-function readFil(){const v=id=>$(id).value;return {group:FIL.group||'',status:FIL.status||'',sev:v('#fSev'),rule:v('#fRule'),user:v('#fUser'),month:v('#fMonth'),dept:v('#fDept'),acc:v('#fAcc').trim(),tcost:(v=>v==='(trống)'?'__none':v)(v('#fTcost').trim()),min:v('#fMin'),max:v('#fMax'),text:v('#fText').trim(),textRules:fTextRules(v('#fText').trim())}}
+let FIL={dom:ls.get('errDom','')},SORT={k:'sev',d:1},OFF=0,VIEW=[],CUR=-1,TOTAL=0;const LIM=200;
+function readFil(){const v=id=>$(id).value;return {dom:FIL.dom||'',trev:FIL.trev||'',group:FIL.group||'',status:FIL.status||'',sev:v('#fSev'),rule:v('#fRule'),user:v('#fUser'),month:v('#fMonth'),dept:v('#fDept'),acc:v('#fAcc').trim(),tcost:(v=>v==='(trống)'?'__none':v)(v('#fTcost').trim()),min:v('#fMin'),max:v('#fMax'),text:v('#fText').trim(),textRules:fTextRules(v('#fText').trim())}}
 // ô tìm duy nhất của trang Lỗi: từ khoá khớp tên loại lỗi → tìm cả các loại lỗi đó
 function fTextRules(t){const n=x=>String(x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d');const q=n(t);if(q.length<3)return [];return Object.keys(RULE).filter(k=>n(RULE[k].n).includes(q)||n(k)===q)}
 function fillSel(id,items,label,cur){$(id).innerHTML=`<option value="">${label}</option>`+items.map(([v,t])=>`<option value="${esc(v)}">${esc(t)}</option>`).join('');$(id).value=cur||''}
@@ -282,9 +282,23 @@ async function errCascade(f){try{fillSel('#fUser',f.users.map(u=>[u,short(u)]),'
 function cxRuleSel(f){const L=f.rules.filter(r=>!FIL.group||RULE[r.k]?.g===FIL.group).map(r=>[r.k,`${RULE[r.k]?.n||r.k} (${num(r.n)})`]);if(FIL.rule&&!L.some(x=>x[0]===FIL.rule))L.unshift([FIL.rule,`${RULE[FIL.rule]?.n||FIL.rule} (0)`]);fillSel('#fRule',L,'Tất cả loại lỗi',FIL.rule)}
 /* Câu hiển thị khi bảng lỗi trống: đang xem "Chưa xử lý" → chúc mừng; còn lại → không khớp bộ lọc */
 const errEmptyTxt=()=>FIL.status==='open'?(Object.keys(FIL).some(k=>k!=='status'&&k!=='textRules'&&(Array.isArray(FIL[k])?FIL[k].length:FIL[k]))?'Không còn lỗi chưa xử lý trong phần đang lọc 🎉':'Đã xử lý hết lỗi của kỳ rà soát 🎉 Không còn lỗi chưa xử lý.'):'Không có cảnh báo phù hợp bộ lọc';
+// Khoản mục làm gốc (thẻ Chi phí / Doanh thu): khoản mục × tài khoản – TK chủ đạo, TK ít dùng (nghi ghi sai TK), khoản mục dùng nhiều TK
+let IAX=false;
+async function iaDraw(){const C=$('#iaCard');if(!C)return;if(FIL.dom!=='cost'&&FIL.dom!=='rev'){C.classList.add('hide');return}C.classList.remove('hide');
+  const R=await aq('itemAcc',FIL.dom),rev=R.kind==='rev',L=IAX?R.items:R.items.filter(x=>x.nOdd||x.mixed).slice(0,60),nm=rev?'Loại doanh thu':'Khoản mục chi phí';
+  const pc=v=>(v*100).toFixed(v<0.1?1:0)+'%';
+  C.open=ls.get('iaOpen',true);C.ontoggle=()=>ls.set('iaOpen',C.open);
+  C.innerHTML=`<summary style="cursor:pointer;list-style:none"><b style="font-size:15px">▸ ${nm} × tài khoản (lấy ${rev?'loại doanh thu':'khoản mục'} làm gốc)</b> <span class="hint">${num(R.total)} ${rev?'loại doanh thu':'khoản mục'} · ${num(R.single)} chỉ ghi 1 TK · ${num(R.items.filter(x=>x.nOdd).length)} có TK ít dùng (nghi ghi sai) · ${num(R.items.filter(x=>x.mixed).length)} dùng nhiều TK không có TK chủ đạo${R.noItem&&R.noItem.n?` · <span class=neg>${num(R.noItem.n)} dòng ${rev?'doanh thu':'chi phí'} thiếu ${rev?'Type of revenue':'Type of cost'} (${fmt2(R.noItem.a)})</span>`:''}</span></summary>
+   <div class="mut s" style="margin:8px 0">TK chủ đạo ≥ 80% số dòng thì các TK ≤ 5% được tô đỏ (cùng ngưỡng quy tắc "${rev?'Loại doanh thu':'Khoản mục chi phí'} ghi sai tài khoản"). Bấm một TK để lọc bảng cảnh báo theo ${rev?'loại doanh thu':'khoản mục'} + TK đó.</div>
+   <div class="tbl" style="max-height:360px"><table><thead><tr><th>${nm}</th><th class=n>Số dòng</th><th class=n>Giá trị</th><th>TK chủ đạo</th><th>Các tài khoản ghi nhận (số dòng · tỷ trọng)</th></tr></thead><tbody>
+   ${L.map(x=>`<tr><td style="max-width:300px"><b>${esc(x.t)}</b>${x.mixed?' <span class="badge b-L" title="Không TK nào chiếm ≥ 80% – kiểm tra quy định hạch toán khoản mục">nhiều TK</span>':''}</td><td class=n>${num(x.n)}</td><td class=n>${fmt2(x.a)}</td><td>${esc(x.top)} <span class=mut>${pc(x.topSh)}</span></td>
+     <td>${x.accs.map(a=>`<span class="badge ${a.odd?'b-H':a.acc===x.top?'b-M':''}" style="cursor:pointer;margin:2px" data-iat="${esc(x.t)}" data-iaa="${esc(a.acc)}" title="${esc(a.name||'')} · ${fmt2(a.a)}">${esc(a.acc)} · ${num(a.n)} · ${pc(a.sh)}</span>`).join('')}</td></tr>`).join('')||`<tr><td colspan=5 class=mut>✓ Mỗi ${rev?'loại doanh thu':'khoản mục'} đều ghi nhận nhất quán vào một tài khoản.</td></tr>`}</tbody></table></div>
+   ${R.items.length>L.length||IAX?`<button class="btn sm ghost" id="iaAll" style="margin-top:8px">${IAX?'Chỉ hiện khoản cần chú ý':`Xem tất cả ${num(R.items.length)} ${rev?'loại doanh thu':'khoản mục'} ghi nhiều TK`}</button>`:''}`;
+  if($('#iaAll'))$('#iaAll').onclick=()=>{IAX=!IAX;iaDraw()};
+  C.querySelectorAll('[data-iat]').forEach(b=>b.onclick=()=>{$('#fTcost').value=rev?'':b.dataset.iat;FIL.trev=rev?b.dataset.iat:'';$('#fAcc').value=b.dataset.iaa;$('#fMore').open=true;$('#fRule').value='';FIL.rule='';refilter();$('#tErr').scrollIntoView({behavior:'smooth'})})}
 async function vErrors(keep){excDraw().catch(()=>{});
   renderReviewBar('#rvErr');
-  const f=await aq('errorFacets',{status:FIL.status||'',month:FIL.month||'',user:FIL.user||'',dept:FIL.dept||'',sev:FIL.sev||'',rule:FIL.rule||''});
+  const f=await aq('errorFacets',{dom:FIL.dom||'',status:FIL.status||'',month:FIL.month||'',user:FIL.user||'',dept:FIL.dept||'',sev:FIL.sev||'',rule:FIL.rule||''});
   cxRuleSel(f);errCascade(f);
   if(!keep){
     fillSel('#fUser',f.users.map(u=>[u,short(u)]),'Tất cả người nhập',FIL.user);
@@ -294,6 +308,11 @@ async function vErrors(keep){excDraw().catch(()=>{});
   }
   FIL=readFil();
   const all=Object.values(f.status).reduce((a,b)=>a+b,0);
+  /* thẻ lĩnh vực: Chung = toàn bộ; các thẻ còn lại lọc theo lĩnh vực của cảnh báo (quy tắc riêng hoặc theo TK của dòng) */
+  const DM=META.doms||{},dn=Object.values(f.doms||{}).reduce((a,b)=>a+b,0),DI={'':'alert',cost:'coins',rev:'trend',inv:'box',cash:'wallet',ap:'users',oth:'file'};
+  $('#domTabs').innerHTML=[['','Chung',dn],...Object.entries(DM).map(([k,l])=>[k,l,(f.doms||{})[k]||0])].map(([k,l,n])=>`<button class="ptab ${(FIL.dom||'')===k?'on':''}" data-dom="${k}" title="${esc(k?(META.domDesc||{})[k]||'':'Rà soát toàn bộ như hiện tại')}">${ic(DI[k])} ${l} <b style="margin-left:4px">${num(n)}</b></button>`).join('');
+  $('#domHint').innerHTML=FIL.dom?esc((META.domDesc||{})[FIL.dom]||''):'Toàn bộ quy tắc rà soát. Chọn thẻ để rà soát sâu theo lĩnh vực – cảnh báo chung (trùng lặp, sai kỳ, số âm, bút toán tay lớn…) xếp vào thẻ theo tài khoản của dòng.';
+  iaDraw().catch(()=>{});
   const gc={staff:0,audit:0};f.rules.forEach(r=>gc[RULE[r.k]?.g]+=r.n);
   const GT=[['','alert','Tất cả cảnh báo','Toàn bộ kết quả rà soát trong kỳ',gc.staff+gc.audit],['staff','users','Sai sót nhân viên','Lỗi thao tác nhập liệu: thiếu trường, chọn sai TK, diễn giải kém… → nhắc nhở, đào tạo',gc.staff],
     ['audit','file','Sai sót dễ bị kiểm toán','Dấu hiệu kiểm toán viên hay chọn mẫu, nêu trong thư quản lý: sai kỳ, doanh thu, trùng lặp, bút toán thủ công lớn…',gc.audit]];
@@ -304,10 +323,10 @@ async function vErrors(keep){excDraw().catch(()=>{});
   $('#goneCard').classList.toggle('hide',!f.gone.length);
   $('#tGone').innerHTML='<thead><tr><th>Loại lỗi</th><th>Chứng từ</th><th>Trạng thái đã ghi</th><th>Ghi chú</th><th>Cập nhật</th></tr></thead><tbody>'+f.gone.map(r=>`<tr><td>${esc(RULE[r.rule]?.n||r.rule)}</td><td>${esc(r.doc)}</td><td><span class="badge s-${r.status}">${META.status[r.status]||''}</span></td><td>${esc(r.note)}</td><td class=nw>${esc(r.at)}</td></tr>`).join('')+'</tbody>';
   const cnt=Object.fromEntries(f.rules.map(r=>[r.k,r.n]));
-  const sevO={H:0,M:1,L:2};
+  const sevO={H:0,M:1,L:2},RV_=g=>META.rules.filter(r=>r.g===g&&(!FIL.dom||r.dom===FIL.dom||r.dom==='*'));
   $('#tRules').innerHTML='<thead><tr><th>Mức</th><th>Quy tắc</th><th>Ý nghĩa / rủi ro</th><th>Cách khắc phục</th><th class=n>Cảnh báo</th></tr></thead><tbody>'+
-    ['staff','audit'].filter(g=>!FIL.group||FIL.group===g).map(g=>`<tr class="grow"><td colspan=5><span class="badge g-${g}">${META.groups[g]}</span> ${META.rules.filter(r=>r.g===g).length} quy tắc · ${num(META.rules.filter(r=>r.g===g).reduce((s,r)=>s+(cnt[r.k]||0),0))} cảnh báo</td></tr>`+
-    META.rules.filter(r=>r.g===g).sort((a,b)=>sevO[a.s]-sevO[b.s]||(cnt[b.k]||0)-(cnt[a.k]||0)).map(r=>`<tr class="r${r.s}"><td><span class="badge b-${r.s}">${SEVL[r.s]}</span></td><td><b>${esc(r.n)}</b><div class=mut style="font-size:12px">${r.k}</div></td><td>${esc(r.d)}${r.why?`<div class="why"><b>Vì sao kiểm toán quan tâm:</b> ${esc(r.why)}</div>`:''}</td><td>${esc(r.fix)}</td><td class=n>${num(cnt[r.k])}</td></tr>`).join('')).join('')+'</tbody>';
+    ['staff','audit'].filter(g=>!FIL.group||FIL.group===g).map(g=>`<tr class="grow"><td colspan=5><span class="badge g-${g}">${META.groups[g]}</span> ${RV_(g).length} quy tắc · ${num(RV_(g).reduce((s,r)=>s+(cnt[r.k]||0),0))} cảnh báo</td></tr>`+
+    RV_(g).sort((a,b)=>sevO[a.s]-sevO[b.s]||(cnt[b.k]||0)-(cnt[a.k]||0)).map(r=>`<tr class="r${r.s}"><td><span class="badge b-${r.s}">${SEVL[r.s]}</span></td><td><b>${esc(r.n)}</b><div class=mut style="font-size:12px">${r.k}</div></td><td>${esc(r.d)}${r.why?`<div class="why"><b>Vì sao kiểm toán quan tâm:</b> ${esc(r.why)}</div>`:''}</td><td>${esc(r.fix)}</td><td class=n>${num(cnt[r.k])}</td></tr>`).join('')).join('')+'</tbody>';
   await loadErrTable();
 }
 async function loadErrTable(){
@@ -321,6 +340,7 @@ async function loadErrTable(){
   }else{
     const r=await aq('errors',FIL,SORT,OFF,LIM);TOTAL=r.total;VIEW=r.rows;if($('#bulkSt'))$('#bulkSt').options[0].text='Đổi trạng thái…';
     $('#errCount').innerHTML=`<b>${num(r.total)}</b> cảnh báo phù hợp bộ lọc`;
+    if(FIL.trev){$('#errCount').innerHTML+=` · <span class="badge b-M" style="cursor:pointer" id="trevX" title="Bỏ lọc">Loại doanh thu: ${esc(FIL.trev)} ✕</span>`;$('#trevX').onclick=()=>{FIL.trev='';refilter()}}
     const E0=!r.rows.length?emptyRow(14,errEmptyTxt()):'';
     $('#tErr').innerHTML='<thead><tr><th style="width:26px"><input type=checkbox id="ckAll" title="Chọn cả trang"></th>'+H('sev','Mức')+H('st','Trạng thái')+H('rule','Loại lỗi')+'<th>Chi tiết</th>'+H('date','Ngày')+H('doc','Chứng từ')+'<th>Nợ</th><th>Có</th><th>'+(/^CF_/.test(FIL.rule||'')?'Dòng tiền đang ghi nhận':'Khoản mục / dòng tiền')+'</th>'+H('amt','Số tiền','n')+'<th>Diễn giải</th>'+H('user','Người nhập')+'<th>Ghi chú</th></tr></thead><tbody>'+
      r.rows.map((e,i)=>`<tr class="click r${e.sev} ${e.status==='fixed'||e.status==='ignore'?'done':''}" data-i="${i}"><td><input type=checkbox class="ckE" value="${esc(e.key)}"></td><td><span class="badge b-${e.sev}">${SEVL[e.sev]}</span></td><td><span class="badge s-${e.status}">${META.status[e.status]}</span></td>
@@ -330,9 +350,10 @@ async function loadErrTable(){
   const pages=Math.max(1,Math.ceil(TOTAL/LIM)),p=Math.floor(OFF/LIM)+1;
   $('#pgErr').innerHTML=`Trang <b>${p}</b> / ${num(pages)}<button class="btn sm" data-pg="-1" ${p<=1?'disabled':''}>‹ Trước</button><button class="btn sm" data-pg="1" ${p>=pages?'disabled':''}>Sau ›</button>`;
 }
-let tmr;const refilter=()=>{clearTimeout(tmr);tmr=setTimeout(async()=>{OFF=0;FIL=readFil();loadErrTable();try{const ff=await aq('errorFacets',{status:FIL.status||'',month:FIL.month||'',user:FIL.user||'',dept:FIL.dept||'',sev:FIL.sev||'',rule:FIL.rule||''});cxRuleSel(ff);errCascade(ff)}catch(e){}},250)};
+let tmr;const refilter=()=>{clearTimeout(tmr);tmr=setTimeout(async()=>{OFF=0;FIL=readFil();loadErrTable();try{const ff=await aq('errorFacets',{dom:FIL.dom||'',status:FIL.status||'',month:FIL.month||'',user:FIL.user||'',dept:FIL.dept||'',sev:FIL.sev||'',rule:FIL.rule||''});cxRuleSel(ff);errCascade(ff)}catch(e){}},250)};
 ['#fSev','#fRule','#fUser','#fMonth','#fDept','#fGroup'].forEach(s=>$(s).onchange=refilter);['#fAcc','#fTcost','#fMin','#fMax','#fText'].forEach(s=>$(s).oninput=deb(refilter));
-$('#fReset').onclick=()=>{FIL={group:FIL.group};OFF=0;vErrors()};
+$('#fReset').onclick=()=>{FIL={group:FIL.group,dom:FIL.dom};OFF=0;vErrors()};
+$('#domTabs').onclick=e=>{const b=e.target.closest('[data-dom]');if(!b)return;FIL.dom=b.dataset.dom;ls.set('errDom',FIL.dom);FIL.rule='';OFF=0;vErrors()};
 $('#grpTabs').onclick=e=>{const b=e.target.closest('[data-g]');if(!b)return;FIL.group=b.dataset.g;FIL.rule='';OFF=0;vErrors()};
 $('#stTabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.gone){$('#goneCard').scrollIntoView({behavior:'smooth'});return}FIL.status=b.dataset.st;OFF=0;vErrors(true)};
 $('#pgErr').onclick=e=>{const b=e.target.closest('[data-pg]');if(!b)return;OFF=Math.max(0,OFF+ +b.dataset.pg*LIM);loadErrTable();$('#content').scrollTop=0};
