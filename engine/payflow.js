@@ -55,32 +55,40 @@ function make(db, all, FIN) {
     const code = bp.split('_').slice(0, -1).join('_') || bp, name = bp.split('_').slice(-1)[0];
     db.prepare(`INSERT INTO partners_cat(code_name, code, name, kind, updated_at) VALUES(?,?,?,?,datetime('now','localtime')) ON CONFLICT(code_name) DO UPDATE SET kind=excluded.kind, updated_at=excluded.updated_at`).run(bp, code, name, kind || null);
     return { ok: 1 }; }
+  // Số giao dịch = số chứng từ chi tiền khác nhau (một phiếu chi nhiều dòng = 1 giao dịch), theo từng kỳ và cả khoảng
+  const dk = x => x.doc ? 'D' + x.doc : '#' + x.id;
+  const cnt = (o, p, x) => { const k = dk(x); (o._p = o._p || {}); (o._p[p] = o._p[p] || new Set()).add(k); (o._t = o._t || new Set()).add(k); };
+  const fin = o => { const cn = {}; for (const p in (o._p || {})) cn[p] = o._p[p].size; const docs = o._t ? o._t.size : 0; delete o._p; delete o._t; o.cn = cn; o.docs = docs; return o; };
   function reportCf(o) { const per = ['m', 'q', 'y'].includes(o.per) ? o.per : 'm', cls = classifier(), en = o.lang === 'en', P = new Set(), S = new Map(), BP = new Map(), CFN = (FIN && FIN.CFN) || {};
     const L = annotate(o, cls).filter(x => !o.pg || x.pg === o.pg);
+    const GA = {}, TA = {};
     for (const x of L) { const sub = x.code || '??', p = pkey(x.d, per); P.add(p);
-      const q = S.get(sub) || S.set(sub, { sub, g: (ACT.find(a => a.k !== 'na' && a.re.test(sub)) || ACT[3]).k, by: {}, a: 0, n: 0 }).get(sub); q.by[p] = (q.by[p] || 0) + x.a; q.a += x.a; q.n++;
-      const kb = sub + '|' + x.pt + '|' + s(x.bp), b = BP.get(kb) || BP.set(kb, { sub, pg: x.pt, bp: s(x.bp) || '(không có đối tượng)', by: {}, a: 0, n: 0 }).get(kb); b.by[p] = (b.by[p] || 0) + x.a; b.a += x.a; b.n++; }
+      const q = S.get(sub) || S.set(sub, { sub, g: (ACT.find(a => a.k !== 'na' && a.re.test(sub)) || ACT[3]).k, by: {}, a: 0, n: 0 }).get(sub); q.by[p] = (q.by[p] || 0) + x.a; q.a += x.a; q.n++; cnt(q, p, x); cnt(GA[q.g] = GA[q.g] || {}, p, x); cnt(TA, p, x);
+      const kb = sub + '|' + x.pt + '|' + s(x.bp), b = BP.get(kb) || BP.set(kb, { sub, pg: x.pt, bp: s(x.bp) || '(không có đối tượng)', by: {}, a: 0, n: 0 }).get(kb); b.by[p] = (b.by[p] || 0) + x.a; b.a += x.a; b.n++; cnt(b, p, x); }
+    for (const o of [...S.values(), ...BP.values()]) fin(o);
     const periods = [...P].sort();
     const groups = ACT.map(g => { const subs = [...S.values()].filter(q => q.g === g.k).sort((a, b) => a.sub.localeCompare(b.sub)).map(q => ({ ...q, name: q.sub === '??' ? (en ? 'No cash-flow code' : 'Không xác định mã') : q.sub + ' – ' + (CFN[q.sub] || ''),
         partners: [...BP.values()].filter(b => b.sub === q.sub).sort((a, b) => b.a - a.a).slice(0, 300).map(b => ({ ...b, tag: PG[b.pg] ? PG[b.pg][en ? 1 : 0] : '' })),
         mix: Object.entries([...BP.values()].filter(b => b.sub === q.sub).reduce((m, b) => (m[b.pg] = (m[b.pg] || 0) + b.a, m), {})).map(([k, a]) => ({ k, name: PG[k] ? PG[k][en ? 1 : 0] : k, a })).sort((a, b) => b.a - a.a) }));
       const by = {}; for (const q of subs) for (const p in q.by) by[p] = (by[p] || 0) + q.by[p];
-      return { k: g.k, name: en ? g.en : g.vi, subs, by, a: subs.reduce((t, q) => t + q.a, 0), n: subs.reduce((t, q) => t + q.n, 0) }; }).filter(g => g.n || g.k !== 'na');
-    const by = {}; for (const g of groups) for (const p in g.by) by[p] = (by[p] || 0) + g.by[p];
-    return { mode: 'cf', unk: unkOf(L.map(x => ({ ...x, _u: x.sub0 === 'UNK' }))), from: day(o.from), to: day(o.to), per, periods, groups, tot: { by, a: groups.reduce((t, g) => t + g.a, 0), n: L.length } };
+      const c = fin(GA[g.k] || {}); return { k: g.k, name: en ? g.en : g.vi, subs, by, a: subs.reduce((t, q) => t + q.a, 0), n: subs.reduce((t, q) => t + q.n, 0), cn: c.cn, docs: c.docs }; }).filter(g => g.n || g.k !== 'na');
+    const by = {}; for (const g of groups) for (const p in g.by) by[p] = (by[p] || 0) + g.by[p]; const tc = fin(TA);
+    return { mode: 'cf', unk: unkOf(L.map(x => ({ ...x, _u: x.sub0 === 'UNK' }))), from: day(o.from), to: day(o.to), per, periods, groups, tot: { by, a: groups.reduce((t, g) => t + g.a, 0), n: L.length, cn: tc.cn, docs: tc.docs } };
   }
   function report(o = {}) { if (o.by === 'cf') return reportCf(o);
     const per = ['m', 'q', 'y'].includes(o.per) ? o.per : 'm', cls = classifier(), L = lines(o), P = new Set(), S = new Map(), BP = new Map();
+    const GA = {}, TA = {};
     for (const x of L) { const sub = cls(x), p = pkey(x.d, per); P.add(p);
-      const q = S.get(sub) || S.set(sub, { sub, g: GOF[sub], by: {}, a: 0, n: 0 }).get(sub); q.by[p] = (q.by[p] || 0) + x.a; q.a += x.a; q.n++;
-      const kb = sub + '|' + s(x.bp), b = BP.get(kb) || BP.set(kb, { sub, bp: s(x.bp) || '(không có đối tượng)', by: {}, a: 0, n: 0 }).get(kb); b.by[p] = (b.by[p] || 0) + x.a; b.a += x.a; b.n++; }
+      const q = S.get(sub) || S.set(sub, { sub, g: GOF[sub], by: {}, a: 0, n: 0 }).get(sub); q.by[p] = (q.by[p] || 0) + x.a; q.a += x.a; q.n++; cnt(q, p, x); cnt(GA[q.g] = GA[q.g] || {}, p, x); cnt(TA, p, x);
+      const kb = sub + '|' + s(x.bp), b = BP.get(kb) || BP.set(kb, { sub, bp: s(x.bp) || '(không có đối tượng)', by: {}, a: 0, n: 0 }).get(kb); b.by[p] = (b.by[p] || 0) + x.a; b.a += x.a; b.n++; cnt(b, p, x); }
+    for (const o of [...S.values(), ...BP.values()]) fin(o);
     const periods = [...P].sort(), en = o.lang === 'en';
     const groups = G.map(g => { const subs = [...S.values()].filter(q => q.g === g.k).sort((a, b) => b.a - a.a).map(q => ({ ...q, name: SUB[q.sub][en ? 1 : 0],
         partners: [...BP.values()].filter(b => b.sub === q.sub).sort((a, b) => b.a - a.a).slice(0, 300) }));
       const by = {}; for (const q of subs) for (const p in q.by) by[p] = (by[p] || 0) + q.by[p];
-      return { k: g.k, name: en ? g.en : g.vi, subs, by, a: subs.reduce((t, q) => t + q.a, 0), n: subs.reduce((t, q) => t + q.n, 0) }; });
-    const by = {}; for (const g of groups) for (const p in g.by) by[p] = (by[p] || 0) + g.by[p];
-    return { unk: unkOf(L.map(x => ({ ...x, _u: cls(x) === 'UNK' }))), from: day(o.from), to: day(o.to), per, periods, groups, tot: { by, a: groups.reduce((t, g) => t + g.a, 0), n: L.length } };
+      const c = fin(GA[g.k] || {}); return { k: g.k, name: en ? g.en : g.vi, subs, by, a: subs.reduce((t, q) => t + q.a, 0), n: subs.reduce((t, q) => t + q.n, 0), cn: c.cn, docs: c.docs }; });
+    const by = {}; for (const g of groups) for (const p in g.by) by[p] = (by[p] || 0) + g.by[p]; const tc = fin(TA);
+    return { unk: unkOf(L.map(x => ({ ...x, _u: cls(x) === 'UNK' }))), from: day(o.from), to: day(o.to), per, periods, groups, tot: { by, a: groups.reduce((t, g) => t + g.a, 0), n: L.length, cn: tc.cn, docs: tc.docs } };
   }
   // chứng từ chi tiết của một nhóm con (và một đối tượng / một kỳ nếu có)
   function detail(o = {}) { const per = o.per || 'm', cls = classifier();

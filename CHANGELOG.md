@@ -1,5 +1,11 @@
 # Lịch sử phiên bản
 
+## 5.17.1
+- Dòng tiền thanh toán: thêm **số giao dịch** theo từng tháng / quý / năm cho mọi cấp (tổng, nhóm, nhóm con, đối tượng). Số giao dịch = số chứng từ chi tiền khác nhau (một phiếu chi nhiều dòng = 1 giao dịch).
+  - Ô "Hiển thị": Số tiền + số giao dịch (mặc định, số GD in nhỏ dưới số tiền) · Chỉ số tiền · Chỉ số giao dịch.
+  - Cột mới "Số GD" (tổng giao dịch) cạnh "Số dòng"; thẻ số liệu hiện số giao dịch; ngăn chứng từ hiện số giao dịch / số dòng.
+  - Excel: thêm sheet "So giao dich" (số giao dịch theo kỳ của từng nhóm / đối tượng).
+
 ## 5.17.0
 - Báo cáo Đầu tư ra nước ngoài – Mẫu 02: thêm **Chi tiết theo tài khoản**: mỗi chỉ tiêu B01 → các TK chi tiết cấu thành với số đầu năm, số tại thời điểm báo cáo, tăng / (giảm), %, tỷ trọng đóng góp vào biến động của chỉ tiêu, phát sinh Nợ / Có trong kỳ (USD). Tổng các TK = đúng số trên dòng B01 (đầu năm và cuối kỳ).
   - Bấm một dòng Mẫu 02 (vd "+ Phải thu khác", "+ Nợ phải trả") → lọc đúng các chỉ tiêu B01 / TK tạo nên dòng đó; mặc định chỉ hiện TK có thay đổi, sắp xếp biến động lớn trước (TK đóng góp nhiều nhất được tô nền).
