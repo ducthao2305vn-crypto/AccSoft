@@ -1,5 +1,15 @@
 # Lịch sử phiên bản
 
+## 5.19.0
+- Trang mới **Quy trình thu – chi** (nhóm Dòng tiền), dựng từ bút toán tiền 111 / 112 / 113 theo mẫu "Tổng hợp quy trình thu chi":
+  - **Biểu 01 – Luồng thu – chi**: chuyên thu (thu bán hàng, thu hộ, thu khác) và hình thức chi (Ủy nhiệm chi, Internet banking, Chi tích hợp ngân hàng, Chi Ví Mosan, Chi tiền mặt) × nghiệp vụ (chi lương, phí bán hàng, thanh toán đối tác, nộp ngân sách, chi hộ / COD, khác): số giao dịch, giá trị, % chi; cột đầu mối, hệ thống, đánh giá rủi ro, đề xuất. Biểu đồ cơ cấu chi theo hình thức × nghiệp vụ. Nhấn đúp dòng → danh sách giao dịch (gộp theo chứng từ, lớn trước).
+  - **Biểu 02 – Thống kê chi theo nhóm**: nhóm chi tiết (tách Khác – tạm ứng / chia lợi nhuận, cổ tức / phí ngân hàng) × cá nhân / tổ chức: số GD, tổng, bình quân / GD, bình quân ngày và tuần, thấp nhất, lớn nhất (theo giá trị từng giao dịch sau khi gộp dòng), P90 / P95, ngưỡng tính toán (P95 làm tròn lên 1 / 2 / 5 × 10ⁿ) và số GD vượt ngưỡng; tổng đối chiếu với Biểu 01.
+  - **Chi tiết GD chi**: từng dòng với hình thức, nghiệp vụ, nhóm, cá nhân / tổ chức, đối tượng, giá trị, mã GD (nguồn|số chứng từ), TK Nợ / Có, diễn giải; lọc, tìm, phân trang; bấm nhãn Cá nhân / Tổ chức để đổi cho đối tượng.
+  - **Quy tắc phân loại** sửa được (thứ tự ưu tiên, nháp → Lưu thay đổi có xác nhận): hình thức chi theo TK tiền / từ khoá / số TK ngân hàng; nghiệp vụ & nhóm theo TK Nợ / từ khoá / đối tượng; nghiệp vụ thu theo TK Có; từ khoá nhận diện tổ chức và chỉnh tay cá nhân / tổ chức theo đối tượng; danh sách khoản chi chưa có nhóm theo TK Nợ.
+  - **Nạp mô tả từ file mẫu**: đọc sheet Bieu 01 / Bieu 02 của file đã lập để lấy đầu mối, hệ thống, rủi ro, đề xuất, đối tượng, ngưỡng; sửa từng dòng bằng nút ✎. Số liệu luôn tính lại từ hạch toán.
+  - **Xuất Excel theo mẫu**: 3 sheet Bieu 01 (công thức Cộng / Tổng chi), Bieu 02 (công thức bình quân, tổng, chênh lệch với Biểu 01), Chi tiet GD chi (lọc tự động).
+  - Mặc định loại gửi / rút tiền gửi có kỳ hạn (128) như ghi chú mẫu; tích ô để gồm. Bỏ số dư đầu kỳ (OPENING_BALANCE).
+
 ## 5.18.0
 - Dòng tiền thanh toán chia **3 thẻ**:
   - **Dòng tiền thu**: mọi bút toán Nợ tiền 111 / 112 / 113, Có TK khác (bỏ chuyển tiền giữa quỹ, ngân hàng). Nhóm: thu từ đối tác quốc tế · nội bộ · khách hàng / đối tác nội địa · hoàn tạm ứng · thu khác; theo đối tượng Có trong Danh mục đối tượng, khoản không theo đối tượng xếp theo TK Có (131 / 511 thu khách hàng, 515 lãi tiền gửi, 141 hoàn ứng, 128 rút tiền gửi). Đủ chức năng như thẻ chi: theo nhóm / mã lưu chuyển tiền, số giao dịch, chứng từ, phân loại đối tượng, Excel.

@@ -447,6 +447,8 @@ body.mini #navFind{display:none}
 tr.oi2on td{background:#FFF1EB!important;font-weight:600}[data-theme=dark] tr.oi2on td{background:#2A1D16!important}
 #oi2Det td:nth-child(2){min-width:300px}#oi2Det tr.fksec td:first-child{white-space:nowrap}
 .pfn{font-size:11px;color:var(--gray-500);font-weight:400;line-height:1.2}
+.cpT{font-size:12px;line-height:1.35;max-height:4.1em;overflow:hidden;cursor:pointer;white-space:normal;position:relative}.cpT.open{max-height:none}.cpT:not(.open)::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1.2em;background:linear-gradient(transparent,var(--cpbg,#fff))}
+.cpTb td{vertical-align:top}.cpRt td{padding:3px 4px}.cpRt input,.cpRt select{font-size:12px}
 </style>
 </head>
 <body>
@@ -500,6 +502,7 @@ tr.oi2on td{background:#FFF1EB!important;font-weight:600}[data-theme=dark] tr.oi
     <button data-p="fcst"><svg class="icon"><use href="#i-trend"/></svg>Dự báo tài chính</button>
     <button data-p="p242"><svg class="icon"><use href="#i-file"/></svg>Chi phí trả trước 242</button>
     <button data-p="payf"><svg class="icon"><use href="#i-trend"/></svg>Dòng tiền thanh toán</button>
+    <button data-p="cproc"><svg class="icon"><use href="#i-file"/></svg>Quy trình thu – chi</button>
     </div>
     <div class="sec" data-g="5">Chi phí quản trị</div>
     <div class="grp" data-g="5">
@@ -735,6 +738,7 @@ Bộ phận Kế toán – Kiểm soát nội bộ</textarea></label>
 
   <section id="vehc" class="hide"><div id="vehBody" style="display:flex;flex-direction:column;gap:20px"></div></section>
   <section id="bank" class="hide"><div id="bsBody" style="display:flex;flex-direction:column;gap:16px"></div></section>
+  <section id="cproc" class="hide"><div id="cpBody" style="display:flex;flex-direction:column;gap:16px"></div></section>
   <section id="mgkq" class="hide"><div id="mgBody" style="display:flex;flex-direction:column;gap:16px"></div></section>
   <section id="fshist" class="hide"><div id="fsBody" style="display:flex;flex-direction:column;gap:16px"></div></section>
   <section id="fkpi" class="hide"><div id="fkBody" style="display:flex;flex-direction:column;gap:16px"></div></section>

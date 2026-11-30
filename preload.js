@@ -61,6 +61,8 @@ contextBridge.exposeInMainWorld('api', {
   orImportCat: () => ipcRenderer.invoke('or:importCat'),
   fkImport: () => ipcRenderer.invoke('fk:import'),
   fsImport: () => ipcRenderer.invoke('fs:import'),
+  cpImportTexts: () => ipcRenderer.invoke('cp:importTexts'),
+  cpExport: o => ipcRenderer.invoke('cp:export', o),
   mgImport: () => ipcRenderer.invoke('mg:import'),
   mgTpl: ent => ipcRenderer.invoke('mg:tpl', ent),
   mgImportEnt: ent => ipcRenderer.invoke('mg:importEnt', ent),
