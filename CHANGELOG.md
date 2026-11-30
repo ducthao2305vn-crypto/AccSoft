@@ -1,5 +1,11 @@
 # Lịch sử phiên bản
 
+## 5.20.1
+- Lỗi nhập liệu – thẻ Chi phí / Doanh thu, khung "lấy khoản mục làm gốc":
+  - Ô **"Hiển thị tất cả khoản mục"**: xem cả khoản mục chỉ ghi 1 tài khoản (trước chỉ hiện khoản mục cần chú ý) để tự soát TK có đúng bản chất; ô tìm khoản mục; TK kèm tên.
+  - Bấm tên khoản mục hoặc một TK → **toàn bộ dòng hạch toán** (không chỉ dòng có cảnh báo): ngày, chứng từ, Nợ / Có, số tiền, đối tượng, diễn giải, mã vị trí, biển số, phòng ban, người nhập, số cảnh báo; xuất Excel (tối đa 20.000 dòng); nút "Lọc cảnh báo" của khoản mục + TK.
+  - Chế độ mới **"Thiếu trường theo khoản mục"**: mỗi khoản mục bao nhiêu dòng đã có / còn thiếu **mã vị trí** (BTS Site / Location), biển số xe, hợp đồng, đối tượng, mã tài sản, phòng ban, diễn giải (doanh thu: đối tượng, hoá đơn, Sales Region…) – % thiếu, giá trị thiếu, số mã; tính cả giá trị đã bổ sung ở Điều chỉnh dữ liệu; bấm số dòng thiếu / đã có để xem chi tiết.
+
 ## 5.20.0
 - **Lỗi nhập liệu chia thẻ theo lĩnh vực** (ghi nhớ thẻ đang chọn): **Chung** (toàn bộ như trước) · **Chi phí** · **Doanh thu** · **Hàng hoá – vật tư** · **Tiền** · **Công nợ & tài sản** · **Khác**. Mỗi thẻ có số cảnh báo; trạng thái, bộ lọc, gộp theo chứng từ, danh sách quy tắc, ngoại lệ, xuất Excel đều theo thẻ đang chọn. Cảnh báo chung (trùng lặp, sai kỳ, số âm, bút toán tay lớn, đơn giá × số lượng…) xếp vào thẻ theo tài khoản của dòng (VD trùng lặp chi phí → thẻ Chi phí).
 - Thẻ **Chi phí** / **Doanh thu**: bảng **Khoản mục × tài khoản** (lấy khoản mục / loại doanh thu làm gốc): TK chủ đạo, các TK ghi nhận kèm số dòng và tỷ trọng, TK ít dùng tô đỏ, khoản mục dùng nhiều TK không có TK chủ đạo, số dòng thiếu khoản mục; bấm một TK để lọc cảnh báo.
