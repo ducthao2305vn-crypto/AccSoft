@@ -1,5 +1,13 @@
 # Lịch sử phiên bản
 
+## 5.22.0
+- Trial balance – **xuất Excel sổ cái**:
+  - Nút **"Xuất sổ cái"** (thẻ tổng hợp) / **"Xuất sổ chi tiết theo đối tượng"** (thẻ đối tượng): mọi TK chi tiết đang hiện, mỗi TK một sheet + sheet **Tổng hợp** (đầu kỳ, phát sinh Nợ / Có, cuối kỳ, liên kết tới sheet). Tối đa 300 TK; theo bộ lọc tài khoản, nhóm đối tượng, tìm đối tượng đang chọn.
+  - Sổ cái: số dư đầu kỳ, từng bút toán (ngày, chứng từ, diễn giải, TK Nợ / Có, TK đối ứng, đối tượng, phát sinh Nợ / Có, số dư luỹ kế, khoản mục, hợp đồng, phòng ban, người nhập, nguồn), cộng phát sinh, số dư cuối kỳ.
+  - Sổ chi tiết theo đối tượng: từng đối tượng có số dư đầu kỳ, bút toán, cộng phát sinh / số dư cuối kỳ; tổng cộng tài khoản.
+  - Số dư luỹ kế, cộng phát sinh, cuối kỳ, sheet tổng hợp là **công thức Excel**; dư Nợ dương, dư Có âm; lọc tự động, cố định dòng tiêu đề.
+  - Ngăn sổ cái / chi tiết bút toán mở từ Trial balance có nút **"Xuất Excel sổ cái / sổ chi tiết"**: xuất toàn bộ bút toán của kỳ (không giới hạn số dòng hiển thị).
+
 ## 5.21.1
 - Trial balance: lọc **Nhóm đối tượng** theo Danh mục đối tượng (nhân viên, đối tác Timor, quốc tế, roaming, nội bộ tập đoàn, trung tâm / chi nhánh, ngân hàng, khác; nhóm gộp "Nội bộ tập đoàn + trung tâm / chi nhánh", "Quốc tế"; "Chưa phân loại"; "Không có đối tượng"), kèm số đối tượng mỗi nhóm.
   - Áp dụng cả hai thẻ: tổng hợp theo tài khoản chỉ cộng các đối tượng thuộc nhóm; chi tiết theo đối tượng hiện nhãn nhóm từng đối tượng.

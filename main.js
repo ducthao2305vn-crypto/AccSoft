@@ -727,6 +727,11 @@ ${R.map((x, i) => `<tr><td style="${TD}">${i + 1}</td><td style="${TD}"><b>${esc
     if (res.ok) await qa('grAssign', kind, R.map(x => x.bp), { ...o, mailed: true });
     return { ...res, n: R.length, files: att.length, cc: cc.join('; ') };
   });
+  // Trial balance → xuất sổ cái (mỗi TK một sheet; byBp: sổ chi tiết theo đối tượng). o = {from, to, byBp, note, items: [{acc, name, exact, list, bp, bps, obBp}]}
+  handle('tb:ledgerX', async (_e, o) => { o = o || {}; const items = (o.items || []).slice(0, 300); if (!items.length) return null;
+    const { canceled, filePath } = await dialog.showSaveDialog(win, { defaultPath: o.name || `AccSoft_SoCai_${items.length === 1 ? items[0].acc : items.length + 'TK'}_${o.from || 'dau'}_${o.to || ''}.xlsx`, filters: [{ name: 'Excel', extensions: ['xlsx'] }] }); if (canceled) return null;
+    const out = []; for (const it of items) out.push({ ...it, L: await qa('ledger', { kind: 'tb', acc: it.acc, exact: it.exact !== false, list: it.list || null, bp: it.bp ?? '', bps: it.bps || null, from: o.from, to: o.to, limit: 1e9 }) });
+    fs.writeFileSync(filePath, await require('./engine/tbledgerx').build(out, o)); shell.showItemInFolder(filePath); return { file: filePath, lines: out.reduce((s, x) => s + x.L.total, 0) }; });
   // Quy trình thu – chi: nạp phần mô tả từ file mẫu đã lập / xuất Excel theo mẫu (Biểu 01, Biểu 02, Chi tiết GD chi)
   handle('cp:importTexts', async () => { const { canceled, filePaths } = await dialog.showOpenDialog(win, { title: 'Chọn file mẫu Quy trình thu – chi đã lập (Biểu 01, Biểu 02)', filters: [{ name: 'Excel', extensions: ['xlsx', 'xlsb', 'xls', 'xlsm'] }], properties: ['openFile'] }); if (canceled || !filePaths[0]) return null;
     const wb = R.XLSX.read(fs.readFileSync(filePaths[0]), { type: 'buffer' }), pick = re => wb.SheetNames.find(n => re.test(n.replace(/\s+/g, ' ')));
