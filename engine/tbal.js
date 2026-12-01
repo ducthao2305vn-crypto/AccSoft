@@ -29,16 +29,25 @@ function make(db, all, get) {
     }
     return [...m.values()];
   }
-  // o: {from, to, accs, view: 'acc' | 'bp', q (đối tượng), hideZero}
+  // nhóm đối tượng theo Danh mục đối tượng: đúng mã_tên, hoặc theo mã (bỏ dần phần sau dấu _) – như trang Danh mục đối tượng; '__none' = chưa phân loại, '__nobp' = không có đối tượng
+  const KINDS = require('./partners').KINDS;
+  function kindOf(parts) { const cat = all(`SELECT code_name, code, kind FROM partners_cat`), ex = new Map(cat.map(r => [r.code_name, r.kind])), bc = new Map(cat.filter(r => r.code).map(r => [r.code, r.kind])), m = new Map();
+    for (const p of parts) { if (p === NOBP) { m.set(p, '__nobp'); continue; } let k = ex.get(p); if (k === undefined) { const seg = p.split('_'); for (let i = seg.length - 1; i >= 1 && k === undefined; i--) k = bc.get(seg.slice(0, i).join('_')); } m.set(p, k || '__none'); }
+    return m; }
+  // o: {from, to, accs, view: 'acc' | 'bp', q (đối tượng), kinds (nhóm đối tượng), hideZero}
   function report(o = {}) {
     const { f, t } = rng(o), P = pres(o.accs), N = names(), byBp = o.view === 'bp', Q = s(o.q).toLowerCase();
-    const raw = sums(P, f, t, byBp);
+    const KS = [].concat(o.kinds || []).filter(Boolean), useK = KS.length > 0, rawP = sums(P, f, t, true);
+    const KM = kindOf([...new Set(rawP.map(x => x.p))]), kc = {}; for (const x of rawP) { const k = KM.get(x.p); kc[k] = kc[k] || new Set(); kc[k].add(x.p); }
+    const kindCounts = Object.fromEntries(Object.entries(kc).map(([k, v]) => [k, v.size]));
+    let raw = useK ? rawP.filter(x => KS.includes(KM.get(x.p))) : rawP;
+    if (!byBp) { const m = new Map(); for (const x of raw) { const g = m.get(x.a) || m.set(x.a, { a: x.a, p: '', ob: 0, dr: 0, cr: 0, bpl: [] }).get(x.a); g.ob += x.ob; g.dr += x.dr; g.cr += x.cr; if (useK) g.bpl.push(x.p); } raw = [...m.values()]; }
     // tài khoản chi tiết
     const acc = new Map();
-    for (const x of raw) { const a = acc.get(x.a) || acc.set(x.a, { a: x.a, ob: 0, dr: 0, cr: 0, obDr: 0, obCr: 0, cbDr: 0, cbCr: 0, bps: [] }).get(x.a);
+    for (const x of raw) { const a = acc.get(x.a) || acc.set(x.a, { a: x.a, ob: 0, dr: 0, cr: 0, obDr: 0, obCr: 0, cbDr: 0, cbCr: 0, bps: [], bpl: x.bpl }).get(x.a);
       a.ob += x.ob; a.dr += x.dr; a.cr += x.cr;
-      if (byBp) { const r = row({ p: x.p }, x); if (o.hideZero !== false && zero(r)) continue; if (Q && !r.p.toLowerCase().includes(Q)) continue; a.bps.push(r); a.obDr += r.obDr; a.obCr += r.obCr; a.cbDr += r.cbDr; a.cbCr += r.cbCr; } }
-    let det = [...acc.values()].map(a => { const r = row({ a: a.a, n: N.get(a.a) || '' }, a);
+      if (byBp) { const r = row({ p: x.p, k: KM.get(x.p) }, x); if (o.hideZero !== false && zero(r)) continue; if (Q && !r.p.toLowerCase().includes(Q)) continue; a.bps.push(r); a.obDr += r.obDr; a.obCr += r.obCr; a.cbDr += r.cbDr; a.cbCr += r.cbCr; } }
+    let det = [...acc.values()].map(a => { const r = row({ a: a.a, n: N.get(a.a) || '', ...(useK && !byBp ? { bpl: a.bpl } : {}) }, a);
       if (byBp) { r.obDr = a.obDr; r.obCr = a.obCr; r.cbDr = a.cbDr; r.cbCr = a.cbCr; r.nbp = a.bps.length; r.bps = a.bps.sort((x, y) => Math.abs(y.cb) - Math.abs(x.cb) || x.p.localeCompare(y.p)); } return r; })
       .filter(r => !(o.hideZero !== false && zero(r)) && !(byBp && Q && !r.nbp)).sort((x, y) => x.a.localeCompare(y.a));
     // nhóm cấp 3 (dư theo vế: tổng hợp từ TK chi tiết – xem tổng hợp: ròng theo TK chi tiết; xem theo đối tượng: tổng dư Nợ / dư Có từng đối tượng)
@@ -47,14 +56,14 @@ function make(db, all, get) {
       for (const c of ['obDr', 'obCr', 'dr', 'cr', 'cbDr', 'cbCr', 'ob', 'cb']) g[c] += r[c]; g.kids.push(r); }
     const groups = [...g3.values()].sort((x, y) => x.a.localeCompare(y.a)).map(g => ({ ...g, n: g.n || (g.kids.length === 1 && g.kids[0].a === g.a ? g.kids[0].n : '') }));
     const tot = groups.reduce((s, g) => { for (const c of ['obDr', 'obCr', 'dr', 'cr', 'cbDr', 'cbCr']) s[c] += g[c]; return s; }, { obDr: 0, obCr: 0, dr: 0, cr: 0, cbDr: 0, cbCr: 0 });
-    return { from: f === '0000-01-01' ? '' : f, to: t === '9999-12-31' ? '' : t, view: byBp ? 'bp' : 'acc', accs: P, groups, tot, nAcc: det.length, nBp: det.reduce((s, r) => s + (r.nbp || 0), 0) };
+    return { from: f === '0000-01-01' ? '' : f, to: t === '9999-12-31' ? '' : t, view: byBp ? 'bp' : 'acc', accs: P, kinds: KS, kindNames: { ...KINDS, __none: 'Chưa phân loại (chưa có trong Danh mục đối tượng)', __nobp: 'Không có đối tượng' }, kindCounts, groups, tot, nAcc: det.length, nBp: det.reduce((s, r) => s + (r.nbp || 0), 0) };
   }
   // sổ cái: mọi dòng ghi Nợ hoặc Có TK (tiền tố) trong kỳ, có số dư đầu kỳ; bp = lọc đối tượng của vế TK ('(không có đối tượng)' = trống)
   function ledger(o = {}) {
     const { f, t } = rng(o), a = s(o.acc).replace(/[^0-9A-Za-z]/g, ''), exact = !!o.exact; if (!a) return { rows: [], total: 0, debit: 0, credit: 0, before: 0 };
     const L = Array.isArray(o.list) ? o.list.map(x => String(x).replace(/[^0-9A-Za-z]/g, '')).filter(Boolean) : null, M = c => L && L.length ? `${c} IN (${L.map(x => `'${x}'`).join(',')})` : exact ? `${c}='${a}'` : `${c} LIKE '${a}%'`, bpOf = side => `ifnull(nullif(trim(${side === 'dr' ? 'e.partner_debit' : 'e.partner_credit'}),''), '${NOBP}')`;
-    const hasBp = o.bp != null && o.bp !== '';
-    const obW = side => `${M(side === 'dr' ? 'e.acc_debit' : 'e.acc_credit')}${hasBp ? ` AND ${bpOf(side)}=?` : ''}`, A = hasBp ? [o.bp] : [];
+    const hasBp = o.bp != null && o.bp !== '', BL = !hasBp && Array.isArray(o.bps) && o.bps.length ? o.bps.map(String) : null;
+    const obW = side => `${M(side === 'dr' ? 'e.acc_debit' : 'e.acc_credit')}${hasBp ? ` AND ${bpOf(side)}=?` : BL ? ` AND ${bpOf(side)} IN (${BL.map(() => '?').join(',')})` : ''}`, A = hasBp ? [o.bp] : BL || [];
     const ob = (get(`SELECT ifnull(sum(e.amount),0) v FROM entries e WHERE e.account_date<? AND ${obW('dr')}`, f, ...A).v || 0) - (get(`SELECT ifnull(sum(e.amount),0) v FROM entries e WHERE e.account_date<? AND ${obW('cr')}`, f, ...A).v || 0);
     const SEL = `e.id rid, e.account_date date, e.document_no doc, e.line_no line, e.acc_debit dr, e.acc_credit cr, coalesce(nullif(e.acc_debit_name,''), e.acc_debit) drName, coalesce(nullif(e.acc_credit_name,''), e.acc_credit) crName, e.amount amt, e.partner_debit bp, e.partner_credit bpCr,
       e.contract, e.advance_request adv, e.type_of_cost tcost, e.product, e.description "desc", e.created_by user, e.department dept, e.source_table src, (SELECT min(er.id) FROM errors er WHERE er.entry_id=e.id) eid`;

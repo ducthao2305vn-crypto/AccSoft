@@ -1,5 +1,11 @@
 # Lịch sử phiên bản
 
+## 5.21.1
+- Trial balance: lọc **Nhóm đối tượng** theo Danh mục đối tượng (nhân viên, đối tác Timor, quốc tế, roaming, nội bộ tập đoàn, trung tâm / chi nhánh, ngân hàng, khác; nhóm gộp "Nội bộ tập đoàn + trung tâm / chi nhánh", "Quốc tế"; "Chưa phân loại"; "Không có đối tượng"), kèm số đối tượng mỗi nhóm.
+  - Áp dụng cả hai thẻ: tổng hợp theo tài khoản chỉ cộng các đối tượng thuộc nhóm; chi tiết theo đối tượng hiện nhãn nhóm từng đối tượng.
+  - Bấm số liệu TK khi đang lọc nhóm → sổ cái chỉ gồm bút toán của đối tượng thuộc nhóm (khớp số trên bảng).
+  - Excel: thêm cột Nhóm đối tượng, tên file ghi nhóm đang lọc.
+
 ## 5.21.0
 - Trang mới **Trial balance** (nhóm Sổ sách & phân tích): bảng cân đối số phát sinh theo **ngày** (từ – đến).
   - **Tổng hợp theo tài khoản**: TK cấp 3 → TK chi tiết (bấm ▸ mở / thu): số dư đầu kỳ Nợ / Có, phát sinh Nợ / Có, số dư cuối kỳ Nợ / Có; tổng cộng và kiểm tra bảng cân.
