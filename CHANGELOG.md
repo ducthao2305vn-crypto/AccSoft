@@ -1,5 +1,14 @@
 # Lịch sử phiên bản
 
+## 5.21.0
+- Trang mới **Trial balance** (nhóm Sổ sách & phân tích): bảng cân đối số phát sinh theo **ngày** (từ – đến).
+  - **Tổng hợp theo tài khoản**: TK cấp 3 → TK chi tiết (bấm ▸ mở / thu): số dư đầu kỳ Nợ / Có, phát sinh Nợ / Có, số dư cuối kỳ Nợ / Có; tổng cộng và kiểm tra bảng cân.
+  - **Chi tiết theo đối tượng**: TK → TK chi tiết → từng đối tượng (dư Nợ / dư Có tách theo đối tượng của vế tài khoản; dòng trống đối tượng gộp "(không có đối tượng)"); tìm đối tượng.
+  - Chọn tài khoản: nhập một hay nhiều TK (tiền tố, cách dấu phẩy) có gợi ý, nút nhanh 111 / 112 / 131 / 1388 / 141 / 331 / 333 / 334 / 335 / 338 / 511 / 6; ẩn / hiện dòng bằng 0.
+  - **Bấm số liệu dòng tài khoản → sổ cái** TK đó (số dư đầu kỳ, phát sinh, luỹ kế từng dòng, lọc TK đối ứng / tháng / số tiền). **Nhấn đúp số liệu dòng đối tượng → chi tiết bút toán** TK × đối tượng.
+  - Xuất Excel: sheet TB tài khoản (+ sheet TB đối tượng ở chế độ theo đối tượng).
+- Ngăn sổ cái hiện **số dư cuối kỳ** (gồm đầu kỳ) và số dư đầu kỳ khi mở từ Trial balance.
+
 ## 5.20.1
 - Lỗi nhập liệu – thẻ Chi phí / Doanh thu, khung "lấy khoản mục làm gốc":
   - Ô **"Hiển thị tất cả khoản mục"**: xem cả khoản mục chỉ ghi 1 tài khoản (trước chỉ hiện khoản mục cần chú ý) để tự soát TK có đúng bản chất; ô tìm khoản mục; TK kèm tên.
