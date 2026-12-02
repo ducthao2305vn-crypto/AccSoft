@@ -1,5 +1,8 @@
 # Lịch sử phiên bản
 
+## 5.25.1
+- Huỷ trích từ chứng từ: sửa lỗi **tích chọn một chứng từ thì danh sách hiện lại toàn bộ** (ô "Tìm trong bảng" bị xoá, cuộn về đầu) – tích chọn giờ chỉ cập nhật dòng tổng và nút "Tạo … phiếu", giữ nguyên kết quả tìm. Ô chọn tất cả chỉ chọn các dòng đang hiện theo kết quả tìm.
+
 ## 5.25.0
 - Huỷ trích từ chứng từ: **lọc chứng từ chưa huỷ trích**.
   - Mỗi dòng trích (Có 335x, số dương) được đối chiếu với sổ: tìm bút toán huỷ cùng TK 335 chi tiết, cùng đối tượng, đúng số tiền, ngày ≥ ngày trích – huỷ kiểu đơn vị (cùng Nợ / Có, số âm "Adjust"), đảo vế (Nợ 335 / Có chi phí) hoặc tất toán (Nợ 335 / Có 331, 111, 112…); mỗi bút toán huỷ chỉ dùng cho một dòng trích (ưu tiên cùng diễn giải, cùng hợp đồng). Không khớp số tiền nhưng số dư TK 335 × đối tượng đã = 0 → coi như đã tất toán.
