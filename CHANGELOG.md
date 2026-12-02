@@ -1,5 +1,14 @@
 # Lịch sử phiên bản
 
+## 5.24.0
+- Phiếu trích / huỷ trích chi phí:
+  - Nút **"Huỷ trích từ chứng từ (Có 335)"**: chọn kỳ trích (từ – đến tháng), tìm theo số CT / diễn giải / đối tượng / hợp đồng / khoản mục → tích các chứng từ → chọn **kỳ huỷ trích** → mỗi chứng từ một phiếu huỷ trích (đã lưu, sửa được) và xuất ngay **một file nhập ERP gộp**.
+    - Chỉ lấy các dòng ghi **Có 335x** của chứng từ (bỏ dòng TK khác).
+    - Giữ TK Nợ / Có, đối tượng Nợ / Có, khoản mục, bộ phận, Group cost, Services, hợp đồng, vị trí; số tiền **âm**; diễn giải thêm "Adjust " (sửa được); ngày hạch toán = cuối kỳ huỷ, hạn = cuối tháng sau; Period Budget = kỳ của chứng từ trích; Budget Center theo ánh xạ phòng ban; Funding Type / Expense Group lấy theo khoản mục từ các phiếu đã có.
+    - Đánh dấu chứng từ đã có phiếu huỷ trích trong AccSoft, cảnh báo khi tạo trùng.
+  - Danh sách phiếu: tích chọn nhiều phiếu → **Xuất gộp** một file.
+  - File xuất theo **mẫu GL Journal hiện hành 126 cột** (thêm In Norm, Budget Center, Period Budget, Funding Type, Expense Group) có dòng nhãn + dòng tên trường như file ERP; nạp file ERP 2 dòng tiêu đề được; phiếu có diễn giải "Adjust" / số tiền âm nhận là huỷ trích.
+
 ## 5.23.0
 - Kế hoạch – thực hiện, thẻ **Còn lại – tờ trình**:
   - Ô **Phạm vi**: *Theo phòng ban* (như trước) hoặc **Toàn công ty** – khoản mục cả công ty: KH năm, đã sử dụng (mọi phòng ban, kể cả bút toán chưa ánh xạ phòng ban), còn lại; bảng **theo phòng ban** của các khoản mục đã chọn (KH, đã dùng, còn lại, % dùng). Xuất bảng / tờ trình Word theo phạm vi đang chọn.
