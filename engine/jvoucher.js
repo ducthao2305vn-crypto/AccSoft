@@ -2,9 +2,9 @@
 // Phiếu trích / huỷ trích chi phí → file nhập bút toán ERP (GL Journal, 121 cột).
 // Cột A–J: phần chung của phiếu (chỉ ghi ở dòng đầu); cột K…: từng dòng chi tiết.
 // Lưu: jv(id, kind 'acc' trích | 'rev' huỷ trích, hdr JSON {tên cột: giá trị}, lines JSON [{tên cột: giá trị}], src id phiếu gốc).
-const GLH = require('./gl_journal_headers.json'), COLS = GLH.headers, LABELS = GLH.labels || null; // mẫu GL Journal hiện hành của ERP (126 cột: thêm InNorm, Budget Center, Period Budget, Funding Type, Expense Group); dòng 1 = nhãn, dòng 2 = tên trường
+const GLH = require('./gl_journal_headers.json'), COLS = GLH.headers; // mẫu nhập GL Journal hiện hành của ERP: 126 cột (thêm InNorm, Budget Center, Period Budget, Funding Type, Expense Group), MỘT dòng tiêu đề = tên trường
 const NH = 10; // số cột phần chung (A–J)
-const C = { dept: 'C_Department_ID[Name]', doctype: 'C_DocType_ID[Name]', docno: 'DocumentNo', date: 'DateAcct', period: 'C_Period_ID[Name]', desc: 'Description', check: 'CheckStatus[Name]',
+const C = { appr: 'ApprovedStatus[Name]', dept: 'C_Department_ID[Name]', doctype: 'C_DocType_ID[Name]', docno: 'DocumentNo', date: 'DateAcct', period: 'C_Period_ID[Name]', desc: 'Description', check: 'CheckStatus[Name]',
   due: 'GL_JournalLine>DueDate', ldesc: 'GL_JournalLine>Description', debt: 'GL_JournalLine>AmtDueDebt', prov: 'GL_JournalLine>ProvisionRate', cur: 'GL_JournalLine>C_Currency_ID[ISO_Code]', rate: 'GL_JournalLine>CurrencyRate',
   dr: "GL_JournalLine>Account_ID[Value||'-'||Name]", amt: 'GL_JournalLine>AmtSource', cr: "GL_JournalLine>Account_Cr_ID[Value||'-'||Name]", conv: 'GL_JournalLine>AmountConvert',
   bpDr: "GL_JournalLine>C_BPartner_ID[Value||'-'||Name]", bpCr: "GL_JournalLine>C_Bpartner_Cr_ID[Value||'-'||Name]", tcost: "GL_JournalLine>User4_ID[Value||'-'||Name]", dsub: 'GL_JournalLine>C_DepartmentSub_ID[Name]',
@@ -59,8 +59,8 @@ function make(db, all, get) {
     rows.forEach((r, i) => { H.forEach((h, c) => { if (!h) return; const v = val(r[c]); if (COLS.indexOf(h) > -1 && COLS.indexOf(h) < NH) { if (i === 0 && v !== '' && v != null) hdr[h] = v; } });
       const l = {}; H.forEach((h, c) => { const k = COLS.indexOf(h); if (k >= NH) { const v = val(r[c]); if (v !== '' && v != null) l[h] = v; } }); if (Object.keys(l).length) lines.push(l); });
     return { kind: /revers|huỷ|hủy|^\s*(VTL[:_\s]*)?adjust/i.test(String(hdr[C.desc] || '')) || (lines.length && lines.every(l => +l[C.amt] < 0)) ? 'rev' : 'acc', hdr, lines }; }
-  // Bảng xuất: đúng mẫu ERP (dòng nhãn + dòng tên trường, 126 cột); phần chung chỉ ở dòng đầu của mỗi phiếu
-  function toAoa(j, o = {}) { const out = o.noHead ? [] : [...(LABELS ? [LABELS.slice()] : []), COLS.slice()], L = j.lines.length ? j.lines : [{}];
+  // Bảng xuất: đúng mẫu nhập ERP (1 dòng tiêu đề tên trường, 126 cột); phần chung chỉ ở dòng đầu của mỗi phiếu
+  function toAoa(j, o = {}) { const out = o.noHead ? [] : [COLS.slice()], L = j.lines.length ? j.lines : [{}];
     L.forEach((l, i) => out.push(COLS.map((h, c) => { const v = c < NH ? (i === 0 ? j.hdr[h] : '') : l[h]; return v == null ? '' : v; })));
     return out; }
   // Gợi ý nhập liệu: giá trị đã dùng ở các phiếu trước (mỗi trường)
@@ -88,6 +88,9 @@ function make(db, all, get) {
     let bc = new Map(); try { const cat = new Map(all(`SELECT code, name FROM dept_cat`).map(r => [r.code, r.name])); for (const r of all(`SELECT src, code FROM dept_map`)) bc.set(String(r.src).trim().toUpperCase(), r.code + '-' + (cat.get(r.code) || r.src)); for (const [c, n] of cat) bc.set(String(n || '').trim().toUpperCase(), c + '-' + n); } catch { }
     // Funding Type / Expense Group (và Budget Center nếu thiếu) không có trong dữ liệu hạch toán → lấy theo khoản mục từ các phiếu đã có (phiếu nạp từ file ERP / nhập tay)
     const memo = new Map(); for (const j of all(`SELECT lines FROM jv ORDER BY id`)) { try { for (const l of JSON.parse(j.lines || '[]')) { const k = String(l[C.tcost] || '').trim(); if (!k) continue; const m = memo.get(k) || {}; for (const f of [C.fund, C.egroup, C.bcenter]) if (l[f]) m[f] = l[f]; memo.set(k, m); } } catch { } }
+    // số chứng từ: o.docStart (vd VTLMN26110086) → tăng dần phần số cuối cho từng phiếu; trống = để ERP tự cấp
+    const m0 = /^(.*?)(\d+)$/.exec(String(o.docStart || '').trim()); let seq = m0 ? +m0[2] : 0;
+    const nextNo = () => { if (!m0) return ''; const s = String(seq++).padStart(m0[2].length, '0'); return m0[1] + s; };
     const out = [], skipped = [];
     for (const doc of docs) {
       const L = all(`SELECT * FROM entries WHERE document_no=? AND acc_credit LIKE '335%' AND ifnull(source_table,'')<>'OPENING_BALANCE' ORDER BY line_no, id`, doc);
@@ -100,14 +103,19 @@ function make(db, all, get) {
           [C.contract]: e.contract || '', [C.loc]: vd(e.location), [C.qty]: 1, [C.price]: 0, [C.dist]: 'N', [C.innorm]: 'Y', [C.bcenter]: bc.get(dsub.trim().toUpperCase()) || '', [C.pbudget]: String(e.account_date || '').slice(0, 7).replace('-', '_') }; });
       for (const l of lines) { const m = memo.get(String(l[C.tcost] || '').trim()) || {}; for (const f of [C.fund, C.egroup, C.bcenter]) if (!l[f] && m[f]) l[f] = m[f]; }
       for (const l of lines) for (const k of Object.keys(l)) if (l[k] === '' || l[k] == null) delete l[k];
-      const hdr = { [C.dept]: o.dept || 'VTL_Finance Dept.', [C.doctype]: o.doctype || 'GL Journal (Sub)', [C.docno]: '', [C.date]: dmy(d1), [C.check]: o.check || '', [C.desc]: px(ds0), _srcDoc: doc, _srcDate: d0 };
-      if (!hdr[C.check]) delete hdr[C.check];
+      const hdr = { [C.dept]: o.dept || 'VTL_Finance Dept.', [C.doctype]: o.doctype || 'GL Journal (Sub)', [C.docno]: nextNo(), [C.date]: dmy(d1), [C.desc]: px(ds0), [C.appr]: o.approved ?? 'Approved', [C.check]: o.check ?? 'Approved', _srcDoc: doc, _srcDate: d0 };
+      for (const k of [C.appr, C.check]) if (!hdr[k]) delete hdr[k];
       out.push(save({ kind: 'rev', hdr, lines }));
     }
     return { jvs: out.map(j => ({ id: j.id, n: j.lines.length, total: r2(total(j)), src: j.hdr._srcDoc })), skipped };
   }
+  // gợi ý số chứng từ tiếp theo cho kỳ huỷ trích: tiền tố (vd VTLMN) + YY + MM + số thứ tự 4 chữ số – lớn nhất trên sổ và trong các phiếu AccSoft + 1
+  function nextDocNo(period, prefix = 'VTLMN') { if (!/^\d{4}-\d{2}$/.test(period || '')) return ''; const pre = String(prefix || 'VTLMN').replace(/[^\w]/g, '') + period.slice(2, 4) + period.slice(5, 7);
+    let mx = 0; for (const r of all(`SELECT document_no d FROM entries WHERE document_no LIKE ? GROUP BY document_no`, pre + '%')) { const m = new RegExp('^' + pre + '(\\d+)$').exec(r.d || ''); if (m) mx = Math.max(mx, +m[1]); }
+    for (const j of all(`SELECT hdr FROM jv`)) { try { const d = JSON.parse(j.hdr || '{}')[C.docno] || '', m = new RegExp('^' + pre + '(\\d+)$').exec(d); if (m) mx = Math.max(mx, +m[1]); } catch { } }
+    return { pre, next: pre + String(mx + 1).padStart(4, '0'), max: mx }; }
   // nhiều phiếu → một file nhập ERP (mỗi phiếu phần chung ở dòng đầu của phiếu)
-  const toAoaMany = ids => { const out = [...(LABELS ? [LABELS.slice()] : []), COLS.slice()]; for (const id of [].concat(ids || [])) { const j = one(id); if (j) out.push(...toAoa(j, { noHead: true })); } return out; };
-  return { list, one, save, remove, copyNext, reverse, fromAoa, toAoa, toAoaMany, srcDocs, fromEntries, hints };
+  const toAoaMany = ids => { const out = [COLS.slice()]; for (const id of [].concat(ids || [])) { const j = one(id); if (j) out.push(...toAoa(j, { noHead: true })); } return out; };
+  return { list, one, save, remove, copyNext, reverse, fromAoa, toAoa, toAoaMany, srcDocs, fromEntries, nextDocNo, hints };
 }
 module.exports = { make, COLS, C, NH, periodOf, total };

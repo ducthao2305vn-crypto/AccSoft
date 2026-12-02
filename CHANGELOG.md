@@ -1,5 +1,12 @@
 # Lịch sử phiên bản
 
+## 5.24.1
+- Huỷ trích từ chứng từ – chỉnh theo mẫu ERP mới (2026.11_HUY_TRICH_METROLINK_MOI):
+  - File xuất **1 dòng tiêu đề** (tên trường ERP, 126 cột) – bỏ dòng nhãn thêm ở 5.24.0.
+  - **ApprovedStatus = Approved, CheckStatus = Approved**.
+  - **Số chứng từ tự đánh** theo kỳ huỷ trích: VTLMN + năm + tháng + số thứ tự 4 chữ số, tiếp theo số lớn nhất đã có trên sổ và trong các phiếu AccSoft (vd kỳ 11/2026 → VTLMN26110086); nhiều phiếu tăng dần. Sửa được ô "Số CT bắt đầu", xoá trống nếu ERP tự cấp.
+  - Phiếu nhập tay: thêm trường Approved Status; các trường dòng mới (hợp đồng, In Norm, Budget Center, Period Budget, Funding Type, Expense Group) sửa được ở chế độ "hiện thêm cột".
+
 ## 5.24.0
 - Phiếu trích / huỷ trích chi phí:
   - Nút **"Huỷ trích từ chứng từ (Có 335)"**: chọn kỳ trích (từ – đến tháng), tìm theo số CT / diễn giải / đối tượng / hợp đồng / khoản mục → tích các chứng từ → chọn **kỳ huỷ trích** → mỗi chứng từ một phiếu huỷ trích (đã lưu, sửa được) và xuất ngay **một file nhập ERP gộp**.
