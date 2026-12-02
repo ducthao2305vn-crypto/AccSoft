@@ -796,7 +796,7 @@ ${R.map((x, i) => `<tr><td style="${TD}">${i + 1}</td><td style="${TD}"><b>${esc
     const { canceled, filePath } = await dialog.showSaveDialog(win, { defaultPath: base + '.xls', filters: [{ name: 'Excel 97-2003', extensions: ['xls'] }, { name: 'Excel', extensions: ['xlsx'] }] }); if (canceled || !filePath) return null;
     const ws = XLSX.utils.aoa_to_sheet(aoa), wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Export_GL_Journal');
     fs.writeFileSync(filePath, XLSX.write(wb, { type: 'buffer', bookType: /\.xlsx$/i.test(filePath) ? 'xlsx' : 'biff8' })); shell.showItemInFolder(filePath); return filePath; });
-  handle('jv:exportMany', async (_e, ids, name) => { const aoa = await qa('jvToAoaMany', ids); if (aoa.length <= 2) throw new Error('Không có phiếu để xuất');
+  handle('jv:exportMany', async (_e, ids, name) => { const aoa = await qa('jvToAoaMany', ids); if (aoa.length <= 1) throw new Error('Không có phiếu để xuất'); /* 1 dòng tiêu đề + các dòng phiếu */
     const { canceled, filePath } = await dialog.showSaveDialog(win, { defaultPath: name || 'GL_Journal_REVERSE.xls', filters: [{ name: 'Excel 97-2003', extensions: ['xls'] }, { name: 'Excel', extensions: ['xlsx'] }] }); if (canceled || !filePath) return null;
     const ws = XLSX.utils.aoa_to_sheet(aoa), wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Export_GL_Journal');
     fs.writeFileSync(filePath, XLSX.write(wb, { type: 'buffer', bookType: /\.xlsx$/i.test(filePath) ? 'xlsx' : 'biff8' })); shell.showItemInFolder(filePath); return filePath; });

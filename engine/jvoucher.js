@@ -71,14 +71,49 @@ function make(db, all, get) {
   const vd = s => s == null || s === '' ? '' : String(s).replace('_', '-');
   const bpVd = require('./reports').bpVd;
   const ymOf = d => String(d || '').slice(0, 7);
-  // danh sách chứng từ có dòng Có 335 (kỳ trích from–to: YYYY-MM), tìm theo số CT / diễn giải / đối tượng / hợp đồng
-  function srcDocs(o = {}) { const w = [`acc_credit LIKE '335%'`, `ifnull(source_table,'')<>'OPENING_BALANCE'`, `ifnull(document_no,'')<>''`], a = [];
+  // ---- Trạng thái huỷ trích của từng dòng trích (Có 335x, số dương) – đối chiếu với sổ ----
+  // Huỷ trích / tất toán được nhận khi có (khớp đúng số tiền, cùng TK 335 chi tiết, cùng đối tượng, ngày ≥ ngày trích; mỗi dòng huỷ dùng một lần):
+  //   (N) Nợ <cùng TK chi phí> / Có <cùng TK 335>, số ÂM – cách huỷ trích của đơn vị ("Adjust …")
+  //   (D) Nợ <cùng TK 335> / Có TK chi phí (huỷ trích đảo vế) hoặc Có 331 / 111 / 112… (tất toán khi có hoá đơn / thanh toán), số dương
+  // Ưu tiên dòng có diễn giải chứa diễn giải gốc, cùng hợp đồng, rồi ngày sớm nhất. Không khớp số tiền nhưng số dư TK 335 × đối tượng đã = 0 → "đã tất toán (số dư 0)".
+  const nz = s => String(s ?? '').trim().toUpperCase(), nd = s => String(s ?? '').toLowerCase().replace(/^\s*(vtl\s*[:_-]?\s*)?(adjust(ment)?|reverse|reversal|huỷ trích|hủy trích|huy trich)\s*[:\-–]?\s*/i, '').replace(/^\s*vtl\s*[:_-]?\s*/i, '').replace(/\s+/g, ' ').trim();
+  function accrualStatus() {
+    const L = all(`SELECT id, document_no doc, account_date d, acc_debit dr, acc_credit cr, amount a, partner_debit bp, partner_credit bpCr, contract, description ds FROM entries
+      WHERE (acc_credit LIKE '335%' OR acc_debit LIKE '335%') AND amount<>0 AND ifnull(source_table,'')<>'OPENING_BALANCE' ORDER BY account_date, id`);
+    const A = [], R = new Map(), add = (k, r) => (R.get(k) || R.set(k, []).get(k)).push(r);
+    for (const r of L) { const c335 = /^335/.test(r.cr || ''), d335 = /^335/.test(r.dr || '');
+      if (c335 && d335) continue;
+      if (c335 && r.a > 0) A.push(r);
+      else if (c335 && r.a < 0) add(`N|${r.cr}|${r.dr}|${nz(r.bpCr)}`, { ...r, t: 'N', amt: -r.a });
+      else if (d335 && r.a > 0) add(`D|${r.dr}|${nz(r.bp)}`, { ...r, t: /^[678]/.test(r.cr || '') ? 'D' : 'S', amt: r.a }); }
+    const used = new Set(), st = new Map();
+    for (const x of A) { const tol = Math.max(0.01, Math.abs(x.a) * 1e-6), dx = nd(x.ds);
+      let best = null, bs = -1;
+      for (const k of [`N|${x.cr}|${x.dr}|${nz(x.bpCr)}`, `D|${x.cr}|${nz(x.bpCr)}`]) for (const r of R.get(k) || []) {
+        if (used.has(r.id) || r.d < x.d || Math.abs(r.amt - x.a) > tol) continue;
+        const sc = (dx && nd(r.ds).includes(dx.slice(0, 80)) ? 4 : 0) + (x.contract && r.contract === x.contract ? 2 : 0) + (r.t === 'N' ? 1 : 0);
+        if (sc > bs || (sc === bs && r.d < best.d)) { best = r; bs = sc; } }
+      if (best) { used.add(best.id); st.set(x.id, { st: best.t === 'S' ? 'settle' : 'rev', doc: best.doc, d: best.d }); } }
+    // số dư TK 335 × đối tượng hiện tại (Có − Nợ) – dòng trích chưa khớp mà số dư đã về 0 thì coi như đã tất toán
+    const bal = new Map(); for (const r of all(`SELECT acc, p, sum(v) v FROM (SELECT acc_credit acc, upper(trim(ifnull(partner_credit,''))) p, amount v FROM entries WHERE acc_credit LIKE '335%' UNION ALL SELECT acc_debit, upper(trim(ifnull(partner_debit,''))), -amount FROM entries WHERE acc_debit LIKE '335%') GROUP BY 1,2`)) bal.set(r.acc + '|' + r.p, r.v);
+    for (const x of A) if (!st.has(x.id)) { const b = bal.get(x.cr + '|' + nz(x.bpCr)) || 0; st.set(x.id, Math.abs(b) < 0.01 ? { st: 'bal0' } : { st: 'open', bal: b }); }
+    return st; }
+  const ST_LBL = { rev: 'Đã huỷ trích', settle: 'Đã tất toán', bal0: 'Số dư 335 đối tượng = 0', open: 'Chưa huỷ trích' };
+  // danh sách chứng từ trích (dòng Có 335 số dương), kỳ trích from–to (YYYY-MM), tìm theo số CT / diễn giải / đối tượng / hợp đồng / khoản mục; st: 'open' (còn dòng chưa huỷ) | 'done' | 'all'
+  function srcDocs(o = {}) { const w = [`acc_credit LIKE '335%'`, `acc_debit NOT LIKE '335%'`, `amount>0`, `ifnull(source_table,'')<>'OPENING_BALANCE'`, `ifnull(document_no,'')<>''`], a = [];
     if (/^\d{4}-\d{2}$/.test(o.from || '')) { w.push('ym>=?'); a.push(o.from); } if (/^\d{4}-\d{2}$/.test(o.to || '')) { w.push('ym<=?'); a.push(o.to); }
     if (o.q) { w.push(`(document_no LIKE ? OR description LIKE ? OR partner_credit LIKE ? OR partner_debit LIKE ? OR contract LIKE ? OR type_of_cost LIKE ?)`); a.push(...Array(6).fill('%' + o.q + '%')); }
     const done = new Map(); for (const j of all(`SELECT id, hdr FROM jv WHERE kind='rev'`)) { try { const h = JSON.parse(j.hdr || '{}'); for (const d of String(h._srcDoc || '').split(',').filter(Boolean)) done.set(d, j.id); } catch { } }
-    return all(`SELECT document_no doc, min(account_date) d, count(*) n, sum(amount) a, group_concat(DISTINCT acc_credit) cr, group_concat(DISTINCT acc_debit) dr,
-        max(coalesce(nullif(description_parent,''), description)) ds, group_concat(DISTINCT ifnull(partner_credit, partner_debit)) bp, group_concat(DISTINCT type_of_cost) tc, max(created_by) u
-      FROM entries WHERE ${w.join(' AND ')} GROUP BY document_no ORDER BY min(account_date) DESC, document_no LIMIT 3000`, ...a).map(r => ({ ...r, jv: done.get(r.doc) || null })); }
+    const S = accrualStatus(), M = new Map();
+    for (const r of all(`SELECT id, document_no doc, account_date d, amount a, acc_credit cr, acc_debit dr, coalesce(nullif(description_parent,''), description) ds, ifnull(partner_credit, partner_debit) bp, type_of_cost tc, created_by u
+        FROM entries WHERE ${w.join(' AND ')} ORDER BY account_date DESC, document_no LIMIT 50000`, ...a)) {
+      const g = M.get(r.doc) || M.set(r.doc, { doc: r.doc, d: r.d, n: 0, a: 0, nOpen: 0, aOpen: 0, cr: new Set(), dr: new Set(), bp: new Set(), tc: new Set(), ds: r.ds, u: r.u, st: {}, revDocs: new Set() }).get(r.doc);
+      if (r.d < g.d) g.d = r.d; g.n++; g.a += r.a; g.cr.add(r.cr); g.dr.add(r.dr); if (r.bp) g.bp.add(r.bp); if (r.tc) g.tc.add(r.tc);
+      const s = S.get(r.id) || { st: 'open' }; g.st[s.st] = (g.st[s.st] || 0) + 1; if (s.doc) g.revDocs.add(s.doc); if (s.st === 'open') { g.nOpen++; g.aOpen += r.a; } }
+    const out = [...M.values()].map(g => { const status = !g.nOpen ? (g.st.rev ? 'rev' : g.st.settle ? 'settle' : 'bal0') : g.nOpen < g.n ? 'part' : 'open';
+      return { doc: g.doc, d: g.d, n: g.n, a: g.a, nOpen: g.nOpen, aOpen: g.aOpen, cr: [...g.cr].join(','), dr: [...g.dr].join(','), bp: [...g.bp].join(','), tc: [...g.tc].join(','), ds: g.ds, u: g.u,
+        status, revDocs: [...g.revDocs].slice(0, 5).join(', '), jv: done.get(g.doc) || null }; });
+    const f = o.st || 'open'; return out.filter(x => f === 'all' || (f === 'open' ? x.nOpen > 0 : !x.nOpen)).slice(0, 3000); }
   // o: {docs: [số CT], period 'YYYY-MM' (kỳ huỷ trích) | date 'dd/mm/yyyy', prefix ('Adjust '), dept, doctype, check} → mỗi chứng từ một phiếu huỷ trích (đã lưu)
   function fromEntries(o = {}) { const docs = [...new Set([].concat(o.docs || []).map(String).filter(Boolean))]; if (!docs.length) throw new Error('Chưa chọn chứng từ');
     let d1 = o.date ? parseDmy(o.date) : null; if (!d1 && /^\d{4}-\d{2}$/.test(o.period || '')) d1 = eom(+o.period.slice(0, 4), +o.period.slice(5, 7) - 1);
@@ -91,9 +126,10 @@ function make(db, all, get) {
     // số chứng từ: o.docStart (vd VTLMN26110086) → tăng dần phần số cuối cho từng phiếu; trống = để ERP tự cấp
     const m0 = /^(.*?)(\d+)$/.exec(String(o.docStart || '').trim()); let seq = m0 ? +m0[2] : 0;
     const nextNo = () => { if (!m0) return ''; const s = String(seq++).padStart(m0[2].length, '0'); return m0[1] + s; };
+    const ST = o.all ? null : accrualStatus(); // mặc định chỉ lấy các dòng trích chưa huỷ / chưa tất toán
     const out = [], skipped = [];
     for (const doc of docs) {
-      const L = all(`SELECT * FROM entries WHERE document_no=? AND acc_credit LIKE '335%' AND ifnull(source_table,'')<>'OPENING_BALANCE' ORDER BY line_no, id`, doc);
+      const L = all(`SELECT * FROM entries WHERE document_no=? AND acc_credit LIKE '335%' AND acc_debit NOT LIKE '335%' AND amount>0 AND ifnull(source_table,'')<>'OPENING_BALANCE' ORDER BY line_no, id`, doc).filter(e => !ST || ((ST.get(e.id) || {}).st || 'open') === 'open');
       if (!L.length) { skipped.push(doc); continue; }
       const d0 = L[0].account_date, ds0 = L[0].description_parent || L[0].description || '';
       const lines = L.map(e => { const amt = +(e.amount_src ?? e.amount) || 0, rate = +e.rate || 1, dsub = e.department_sub || '';

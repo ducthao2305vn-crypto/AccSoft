@@ -1,5 +1,12 @@
 # Lịch sử phiên bản
 
+## 5.25.0
+- Huỷ trích từ chứng từ: **lọc chứng từ chưa huỷ trích**.
+  - Mỗi dòng trích (Có 335x, số dương) được đối chiếu với sổ: tìm bút toán huỷ cùng TK 335 chi tiết, cùng đối tượng, đúng số tiền, ngày ≥ ngày trích – huỷ kiểu đơn vị (cùng Nợ / Có, số âm "Adjust"), đảo vế (Nợ 335 / Có chi phí) hoặc tất toán (Nợ 335 / Có 331, 111, 112…); mỗi bút toán huỷ chỉ dùng cho một dòng trích (ưu tiên cùng diễn giải, cùng hợp đồng). Không khớp số tiền nhưng số dư TK 335 × đối tượng đã = 0 → coi như đã tất toán.
+  - Ô **Trạng thái**: *Chưa huỷ trích (còn treo)* (mặc định) · *Đã huỷ trích / tất toán* · *Tất cả*. Cột **Còn treo**, trạng thái (Chưa huỷ / Huỷ một phần / Đã huỷ trích / Đã tất toán / Số dư 335 = 0), chứng từ đã huỷ, phiếu AccSoft đã tạo (chưa thấy trên sổ).
+  - Tạo phiếu chỉ lấy **các dòng còn treo** (chứng từ huỷ một phần → phiếu chỉ gồm phần còn lại).
+- Sửa lỗi "Không có phiếu để xuất" khi xuất gộp 1 phiếu có 1 dòng (từ 5.24.1).
+
 ## 5.24.1
 - Huỷ trích từ chứng từ – chỉnh theo mẫu ERP mới (2026.11_HUY_TRICH_METROLINK_MOI):
   - File xuất **1 dòng tiêu đề** (tên trường ERP, 126 cột) – bỏ dòng nhãn thêm ở 5.24.0.
