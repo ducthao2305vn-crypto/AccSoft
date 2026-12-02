@@ -1,5 +1,12 @@
 # Lịch sử phiên bản
 
+## 5.23.0
+- Kế hoạch – thực hiện, thẻ **Còn lại – tờ trình**:
+  - Ô **Phạm vi**: *Theo phòng ban* (như trước) hoặc **Toàn công ty** – khoản mục cả công ty: KH năm, đã sử dụng (mọi phòng ban, kể cả bút toán chưa ánh xạ phòng ban), còn lại; bảng **theo phòng ban** của các khoản mục đã chọn (KH, đã dùng, còn lại, % dùng). Xuất bảng / tờ trình Word theo phạm vi đang chọn.
+  - Ở phạm vi phòng ban: dòng **"Cùng khoản mục – toàn công ty"** (KH, đã dùng, còn lại, phần phòng ban khác / chưa ánh xạ đã dùng) để đối chiếu.
+  - "Đã sử dụng" ghi rõ luỹ kế T1 – T(tháng chọn); **cảnh báo khi dữ liệu hạch toán của năm chưa có đủ đến tháng chọn** (VD chọn T11 nhưng dữ liệu mới đến T10).
+  - Nhấn đúp một khoản mục → danh sách bút toán đã sử dụng T1 – T(tháng chọn) (chuyển phòng ban được nếu ghi sai).
+
 ## 5.22.0
 - Trial balance – **xuất Excel sổ cái**:
   - Nút **"Xuất sổ cái"** (thẻ tổng hợp) / **"Xuất sổ chi tiết theo đối tượng"** (thẻ đối tượng): mọi TK chi tiết đang hiện, mỗi TK một sheet + sheet **Tổng hợp** (đầu kỳ, phát sinh Nợ / Có, cuối kỳ, liên kết tới sheet). Tối đa 300 TK; theo bộ lọc tài khoản, nhóm đối tượng, tìm đối tượng đang chọn.

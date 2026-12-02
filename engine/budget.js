@@ -118,7 +118,8 @@ function make(db, all) {
     if (view === 'bydept') { const D = new Map(); for (const x of lines) (D.get(x.dept) || D.set(x.dept, []).get(x.dept)).push(x);
       groups = [...D].map(([dc, L]) => ({ dept: dc, name: dName.get(dc) || dc, rows: L.sort(byCode), ...tot(L) })).sort((a, b) => b.PY - a.PY || b.A - a.A); }
     else { const L = merge(lines).sort(byCode); groups = [{ dept: dept, name: dept ? (dName.get(dept) || dept) : 'Toàn công ty', rows: L, ...tot(L) }]; }
-    return { year, from: f, to: t, dept, view, groups, total: tot(lines), hasPlan: !!all(`SELECT 1 x FROM bud_plan WHERE year=? LIMIT 1`, year).length };
+    const lastYm = (all(`SELECT max(ym) m FROM entries WHERE ym>=? AND ym<=?`, ym(1), ym(12))[0] || {}).m || ''; /* tháng cuối có dữ liệu hạch toán trong năm */
+    return { year, from: f, to: t, dept, view, groups, total: tot(lines), lastYm, hasPlan: !!all(`SELECT 1 x FROM bud_plan WHERE year=? LIMIT 1`, year).length };
   }
   // Bút toán thực hiện của 1 mã khoản mục (và phòng ban danh mục) trong kỳ
   function lines(code, dept, from, to) {
