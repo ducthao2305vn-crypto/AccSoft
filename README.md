@@ -1,11 +1,11 @@
-# AccSoft – Theo dõi công nợ chi nhánh (BCCS & Payment)
+# CongNoCN – Theo dõi công nợ chi nhánh (BCCS & Payment)
 
-Ứng dụng web chạy nội bộ (Python Flask + SQLite), thư mục `congno/`.
+Ứng dụng web chạy nội bộ (Python Flask + SQLite), thư mục `CongNoCN/`.
 
 ## Cài & chạy
-- Windows: cài Python 3.10+, bấm đúp `congno/run.bat`.
-- Hoặc: `pip install -r congno/requirements.txt` rồi `python congno/app.py`, mở http://127.0.0.1:5000
-- Dữ liệu lưu ở `congno/congno.db` (đổi bằng biến môi trường `CONGNO_DB`). Sao lưu = copy file này.
+- Windows: cài Python 3.10+, bấm đúp `CongNoCN/run.bat`.
+- Hoặc: `pip install -r CongNoCN/requirements.txt` rồi `python CongNoCN/app.py`, mở http://127.0.0.1:5000
+- Dữ liệu lưu ở `CongNoCN/congnocn.db` (đổi bằng biến môi trường `CONGNO_DB`). Sao lưu = copy file này.
 - Dùng chung trong mạng LAN: `set HOST=0.0.0.0` trước khi chạy.
 
 ## Quy trình hằng ngày

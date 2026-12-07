@@ -2,7 +2,7 @@
 import os
 import sqlite3
 
-DB_PATH = os.environ.get("CONGNO_DB", os.path.join(os.path.dirname(os.path.abspath(__file__)), "congno.db"))
+DB_PATH = os.environ.get("CONGNO_DB", os.path.join(os.path.dirname(os.path.abspath(__file__)), "congnocn.db"))
 
 BANKS = ["BNU", "BNCTL", "MANDIRI", "MOSAN", "BRI"]
 SERVICES = ["BCCS", "PAYMENT"]
