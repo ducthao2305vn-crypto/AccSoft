@@ -1,5 +1,15 @@
 # Lịch sử phiên bản
 
+## 5.26.0
+- Trang mới **Dự phòng phải thu – IFRS 9 & VAS** (nhóm Công nợ phải thu), theo từng TK × đối tượng tại ngày đánh giá:
+  - Tuổi nợ FIFO (tiền thu trừ nợ cũ trước); hạn = Due Date hoặc ngày phát sinh + số ngày tín dụng mặc định.
+  - **IFRS 9** – cách tiếp cận đơn giản (đoạn 5.5.15), ECL cả đời theo **ma trận dự phòng**: tỷ lệ tổn thất từ **tỷ lệ chuyển nhóm lịch sử (roll-rate)** ảnh chụp cuối tháng N tháng trước (nhóm 30 ngày, > 360 ngày = vỡ nợ) × LGD × (1 + điều chỉnh thông tin tương lai); nhóm thiếu lịch sử dùng ma trận nhập tay. Giai đoạn 1 / 2 (> 30 ngày) / 3 (> 90 ngày) để thuyết minh.
+  - **VAS** – Thông tư 48/2019/TT-BTC: quá hạn 6 tháng – < 1 năm 30%, 1 – < 2 năm 50%, 2 – < 3 năm 70%, ≥ 3 năm 100% (sửa được).
+  - **Đánh giá riêng** từng đối tượng (tỷ lệ IFRS / VAS, căn cứ) – ghi đè ma trận, giữ khi nạp lại dữ liệu; tuỳ chọn không trích cho nội bộ tập đoàn / chi nhánh.
+  - Đối chiếu với **số dư TK dự phòng (2293)**: trích thêm / hoàn nhập theo VAS, chênh lệch IFRS 9 − VAS; gợi ý bút toán (Nợ 6426 / Có 2293 hoặc ngược lại) và điều chỉnh khi lập BCTC IFRS; đoạn **thuyết minh** chính sách + bảng ma trận (sao chép).
+  - Thẻ: Tổng hợp & đối chiếu · Theo đối tượng (nhóm tuổi nợ, quá hạn tối đa, giai đoạn, ECL, VAS; nhấn đúp → tuổi nợ từng khoản) · Ma trận tổn thất (roll-rate) & cấu hình · Bút toán & thuyết minh. Cảnh báo số dư đầu kỳ chưa rõ tuổi nợ; khách hàng dư Có (trả trước) tách riêng, không trích.
+  - Xuất Excel: Tổng hợp, Theo đối tượng, Roll rate, Cấu hình.
+
 ## 5.25.1
 - Huỷ trích từ chứng từ: sửa lỗi **tích chọn một chứng từ thì danh sách hiện lại toàn bộ** (ô "Tìm trong bảng" bị xoá, cuộn về đầu) – tích chọn giờ chỉ cập nhật dòng tổng và nút "Tạo … phiếu", giữ nguyên kết quả tìm. Ô chọn tất cả chỉ chọn các dòng đang hiện theo kết quả tìm.
 
