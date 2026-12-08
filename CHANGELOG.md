@@ -1,5 +1,14 @@
 # Lịch sử phiên bản
 
+## 5.28.0
+- **Danh mục tự nhận diện** sau mỗi lần nạp dữ liệu (bật / tắt ở Nạp dữ liệu → Danh mục tự nhận diện; có nút "Quét & cập nhật ngay"):
+  - **Khoản mục chi phí** (Type of cost) chưa có → tự thêm vào danh mục (mã + tên).
+  - **Phòng ban** (Department Sub / Department) chưa ánh xạ → ánh xạ theo tên / mã / mô tả trùng; chưa có → thêm phòng ban mới (mã = tên trên dữ liệu, sửa mã sau được – ánh xạ đi theo).
+  - **Đối tượng nhân viên** (mã có EMP: VTL_HOEMP000375_…, VTL_EMP_143_…) → Danh mục đối tượng nhóm NV; ghép nhân viên trùng họ tên; chưa có trong Danh mục nhân viên → tạo **nhân viên tạm** (mã TMP_…, họ tên, phòng ban dùng nhiều nhất) và ghép ngay để tạm ứng, công nợ, báo cáo không bị "chưa ghép". Khi nạp danh sách nhân viên có người trùng họ tên → tự chuyển ghép sang mã thật, xoá bản tạm.
+  - **Đối tượng ngân hàng** (Bank, Banco, BNCTL, BNU, Mandiri…) → nhóm NH.
+  - Đối tượng khác → danh sách **chờ phân loại** (chọn nhóm từng dòng, Lưu có xác nhận); danh sách nhân viên tạm.
+  - Kết quả hiện ngay trong thông báo nạp dữ liệu.
+
 ## 5.27.1
 - Ghép đối tượng công nợ với nhân viên:
   - Nhận diện mã nhân viên dạng **VTL_EMP_143_…** (có gạch giữa EMP và số) – trước đây chỉ nhận HOEMP000375_… nên mã mới không hiện ở Danh mục nhân viên → Ghép đối tượng, không có gợi ý, không tự ghép theo họ tên.
