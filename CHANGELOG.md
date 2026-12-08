@@ -1,5 +1,10 @@
 # Lịch sử phiên bản
 
+## 5.27.1
+- Ghép đối tượng công nợ với nhân viên:
+  - Nhận diện mã nhân viên dạng **VTL_EMP_143_…** (có gạch giữa EMP và số) – trước đây chỉ nhận HOEMP000375_… nên mã mới không hiện ở Danh mục nhân viên → Ghép đối tượng, không có gợi ý, không tự ghép theo họ tên.
+  - Công nợ tạm ứng 141: dòng "chưa ghép nhân viên" có nút **🔗 Ghép nhân viên** – tìm nhân viên theo tên / mã / email / phòng ban (điền sẵn tên trên đối tượng, không thấy thì tìm theo từng từ), bấm để ghép (xác nhận); số liệu gộp ngay vào nhân viên.
+
 ## 5.27.0
 - Dự phòng phải thu – **đánh giá chi tiết từng khoản phải thu** (TK × đối tượng, nút "✎ Đánh giá"):
   - Phân tích tự động: số dư, quá hạn tối đa, giai đoạn, lần thu gần nhất (số tiền, số ngày), phát sinh / thu 12 tháng, tỷ lệ thu hồi, DSO, số dư 3 tháng trước, ECL / VAS; **mức rủi ro gợi ý** (Thấp / Trung bình / Cao / Rất cao) kèm dấu hiệu (quá hạn > 30 / 90 / 180 / 365 ngày, lâu không thu tiền, thu hồi < 50%, số dư tăng nhanh) và gợi ý xử lý; tuổi nợ từng khoản.

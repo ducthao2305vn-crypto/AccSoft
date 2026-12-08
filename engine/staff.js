@@ -73,8 +73,8 @@ function make(db, all, get, run) {
   // ---- Ghép đối tượng công nợ là nhân viên (vd "VTL_HOEMP000305_Luong Van Thai") với danh mục nhân viên ----
   db.exec(`CREATE TABLE IF NOT EXISTS staff_bp(bp TEXT PRIMARY KEY, code TEXT, auto INTEGER DEFAULT 0, updated_at TEXT)`);
   const nz = t => s(t).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
-  const bpName = bp => { const t = s(bp); const m = t.match(/^(?:[A-Z]{2,5}_)?[A-Z]*EMP\d+[_\-\s]+(.+)$/i) || t.match(/^[A-Z0-9_.]+[_\-]\s*([^_\-].*)$/); return m ? s(m[1]) : t; };
-  const isEmp = bp => /(^|_)[A-Z]*EMP\d+/i.test(s(bp));
+  const bpName = bp => { const t = s(bp); const m = t.match(/^(?:[A-Z]{2,5}_)?[A-Z]*EMP[_\-]?\d+[_\-\s]+(.+)$/i) || t.match(/^[A-Z0-9_.]+[_\-]\s*([^_\-].*)$/); return m ? s(m[1]) : t; };
+  const isEmp = bp => /(^|_)[A-Z]*EMP[_\-]?\d+/i.test(s(bp)); // HOEMP000375_…, VTL_EMP_143_… (có gạch giữa EMP và số)
   function staffIndex() { const L = all(`SELECT code, name, position, dept, unit, status FROM staff`), byName = new Map();
     for (const r of L) { const k = nz(r.name); (byName.get(k) || byName.set(k, []).get(k)).push(r); } return { L, byName }; }
   function suggest(name, I) {
