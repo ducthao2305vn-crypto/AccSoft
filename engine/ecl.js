@@ -42,6 +42,18 @@ function make(db, all, get) {
   // đánh giá riêng: key = TK|đối tượng (TK trống = mọi TK của đối tượng); ifrs / vas = tỷ lệ % (null = theo ma trận / theo tuổi nợ)
   const setOv = list => { const m = ovs(); for (const x of [].concat(list || [])) { const k = s(x.acc) + '|' + s(x.p); const v = { ifrs: x.ifrs === '' || x.ifrs == null ? null : Math.max(0, Math.min(100, +x.ifrs)), vas: x.vas === '' || x.vas == null ? null : Math.max(0, Math.min(100, +x.vas)), note: s(x.note) };
     if (v.ifrs == null && v.vas == null && !v.note) delete m[k]; else m[k] = v; } putJ('ecl_ov', m); return { n: Object.keys(m).length }; };
+  // ---- đánh giá chi tiết từng khoản phải thu (TK|đối tượng) & phân công theo tài khoản ----
+  const RISK = ['Thấp', 'Trung bình', 'Cao', 'Rất cao'], ACT = ['Đang theo dõi', 'Đã nhắc nợ', 'Đang đàm phán / cam kết trả', 'Chuyển pháp lý / khởi kiện', 'Đề xuất xoá nợ', 'Đã thu hồi'];
+  const asses = () => getJ('ecl_ass', {});
+  const setAss = list => { const m = asses(); for (const x of [].concat(list || [])) { const k = s(x.acc) + '|' + s(x.p), o = m[k] || {}, v = { ...o };
+      for (const f of ['risk', 'status', 'dept', 'owner', 'action', 'due', 'comment']) if (x[f] !== undefined) v[f] = s(x[f]);
+      if (x.log) v.log = [...(o.log || []), { at: new Date().toISOString().slice(0, 16).replace('T', ' '), text: s(x.log) }].slice(-50);
+      for (const f of Object.keys(v)) if (v[f] === '' || v[f] == null) delete v[f]; if (Object.keys(v).length) m[k] = v; else delete m[k]; }
+    putJ('ecl_ass', m); return { n: Object.keys(m).length }; };
+  // phân công theo tài khoản: [{acc (tiền tố), dept, to, cc}] – TK dài khớp trước; email phụ trách riêng của khoản phải thu (owner) được thêm vào người nhận
+  const resp = () => getJ('ecl_resp', []);
+  const setResp = list => { const L = [].concat(list || []).map(x => ({ acc: s(x.acc).replace(/[^0-9A-Za-z]/g, ''), dept: s(x.dept), to: s(x.to), cc: s(x.cc) })).filter(x => x.acc); putJ('ecl_resp', L); return L; };
+  const respOf = a => resp().filter(x => String(a).startsWith(x.acc)).sort((x, y) => y.acc.length - x.acc.length)[0] || null;
   const pres = a => [...new Set(s(a).split(/[,;\s]+/).map(x => x.replace(/[^0-9A-Za-z]/g, '')).filter(Boolean))];
   const like = (col, P) => '(' + P.map(p => `${col} LIKE '${p}%'`).join(' OR ') + ')';
   const grp = (a, P) => P.filter(p => String(a || '').startsWith(p)).sort((x, y) => y.length - x.length)[0] || '';
@@ -85,7 +97,7 @@ function make(db, all, get) {
     const C = { ...cfg(), ...Object.fromEntries(Object.entries(o).filter(([, v]) => v != null && v !== '')) };
     const asOf = day(o.asOf) || day((get(`SELECT max(account_date) d FROM entries`) || {}).d) || new Date().toISOString().slice(0, 10);
     const P = pres(C.accs); if (!P.length) throw new Error('Chọn tài khoản phải thu');
-    const term = +C.term || 0, lgd = (+C.lgd || 0) / 100, fl = (+C.fl || 0) / 100, OV = ovs();
+    const term = +C.term || 0, lgd = (+C.lgd || 0) / 100, fl = (+C.fl || 0) / 100, OV = ovs(), AS = asses(), RL = resp(), rof = a => RL.filter(x => String(a).startsWith(x.acc)).sort((x, y) => y.acc.length - x.acc.length)[0] || null;
     const S = load(P, asOf), R = rollRates(S, asOf, +C.months || 24, term);
     // tỷ lệ tổn thất theo nhóm tháng: lịch sử (nếu đủ) hoặc ma trận nhập tay theo nhóm hiển thị
     const manual = C.manual.map(v => v / 100), cap = v => Math.max(0, Math.min(1, v));
@@ -103,10 +115,23 @@ function make(db, all, get) {
       const ib = Array(7).fill(0), vb = Array(6).fill(0), mb = Array(MB).fill(0); let maxDpd = -1e9, eclM = 0, vasT = 0, obv = 0, oldest = asOf;
       for (const it of items) { const dpd = dd(asOf, it.due); ib[ibOf(dpd)] += it.v; mb[mbOf(dpd)] += it.v; vb[vbOf(it.due, asOf)] += it.v; maxDpd = Math.max(maxDpd, dpd); eclM += it.v * rateM[mbOf(dpd)].r; if (it.ob) obv += it.v; if (it.d < oldest) oldest = it.d; }
       vb.forEach((v, i) => vasT += v * (C.vas[i] / 100)); obOpen += obv;
+      // lịch sử thanh toán: lần thu cuối, phát sinh / thu 12 tháng, tỷ lệ thu hồi, DSO, số dư 3 tháng trước
+      const y1 = addD(asOf, -365), m3 = addD(asOf, -91); let lastPay = null, bill12 = 0, coll12 = 0;
+      for (const x of L) { if (x.d > asOf) break; if (x.v < 0) lastPay = { d: x.d, a: -x.v }; if (x.d > y1) { if (x.v > 0) bill12 += x.v; else coll12 -= x.v; } }
+      const bal3 = open(L, m3, term).bal, sincePay = lastPay ? dd(asOf, lastPay.d) : null, recov = bill12 > 0.005 ? coll12 / bill12 : null, dso = bill12 > 0.005 ? bal / (bill12 / 365) : null;
+      const why = [], md = Math.max(0, maxDpd); let rk = 0;
+      if (md > 365) { rk = 3; why.push(`quá hạn ${md} ngày (> 1 năm)`); } else if (md > 180) { rk = Math.max(rk, 3); why.push(`quá hạn ${md} ngày (> 6 tháng)`); } else if (md > 90) { rk = Math.max(rk, 2); why.push(`quá hạn ${md} ngày (> 90 ngày)`); } else if (md > 30) { rk = Math.max(rk, 1); why.push(`quá hạn ${md} ngày`); }
+      if (sincePay == null && bal > 0.005 && dd(asOf, oldest) > 90) { rk = Math.max(rk, 2); why.push('không có khoản thu nào trong dữ liệu'); } else if (sincePay != null && sincePay > 180) { rk = Math.max(rk, 3); why.push(`${sincePay} ngày chưa thu tiền`); } else if (sincePay != null && sincePay > 90) { rk = Math.max(rk, 2); why.push(`${sincePay} ngày chưa thu tiền`); }
+      if (recov != null && recov < 0.5 && bill12 > 0) { rk = Math.max(rk, 2); why.push(`thu hồi 12 tháng ${(recov * 100).toFixed(0)}%`); }
+      if (bal3 > 0.005 && bal > bal3 * 1.5 && md > 30) { rk = Math.max(rk, 2); why.push('số dư tăng > 50% so với 3 tháng trước'); }
+      const sug = rk >= 3 ? 'Đánh giá khả năng thu hồi, gửi thư đòi nợ chính thức, xem xét khởi kiện / trích dự phòng đủ, dừng cung cấp dịch vụ' : rk === 2 ? 'Nhắc nợ bằng văn bản, đối chiếu công nợ, lập kế hoạch / cam kết trả nợ, hạn chế bán chịu thêm' : rk === 1 ? 'Nhắc nợ, đối chiếu và xác nhận công nợ' : 'Theo dõi định kỳ';
+      const as = AS[a + '|' + p] || null, rs = rof(a);
       const ov = OV[a + '|' + p] || OV['|' + p] || null, internal = ['NB', 'TT'].includes(kind) && C.noInternal;
+
       const ifrs = ov && ov.ifrs != null ? bal * ov.ifrs / 100 : internal ? 0 : eclM, vas = ov && ov.vas != null ? bal * ov.vas / 100 : internal ? 0 : vasT;
       const stage = (ov && ov.ifrs != null && ov.ifrs >= 100) || maxDpd > 90 ? 3 : maxDpd > 30 ? 2 : 1;
-      rows.push({ a, p, kind, bal, ib, vb, mb, maxDpd: Math.max(0, maxDpd), oldest, ob: obv, eclM, vasT, ifrs, vas, stage, ov, internal, n: items.length }); }
+      rows.push({ a, p, kind, bal, ib, vb, mb, maxDpd: Math.max(0, maxDpd), oldest, ob: obv, eclM, vasT, ifrs, vas, stage, ov, internal, n: items.length,
+        lastPay, sincePay, bill12, coll12, recov, dso, bal3, riskAuto: rk, risk: as && as.risk != null && RISK.includes(as.risk) ? RISK.indexOf(as.risk) : rk, why, sug, ass: as, dept: (as && as.dept) || (rs && rs.dept) || '', resp: rs }); }
     rows.sort((x, y) => y.ifrs - x.ifrs || y.bal - x.bal);
     const sumA = (L, f) => L.reduce((t, x) => t + f(x), 0);
     // ma trận hiển thị IFRS: số dư, tỷ lệ bình quân (theo nhóm tháng), ECL theo ma trận
@@ -122,12 +147,21 @@ function make(db, all, get) {
       ib: IB.map((b, i) => ({ name: b[0], bal: ibBal[i], ecl: ibEcl[i], rate: ibBal[i] ? ibEcl[i] / ibBal[i] : null, manual: C.manual[i] })),
       vb: VB.map((b, i) => ({ name: b[0], bal: vbBal[i], rate: C.vas[i], prov: vbBal[i] * C.vas[i] / 100 })),
       roll: { snaps: R.snaps, B: R.B, rr: R.rr, pd: R.pd, num: R.num, den: R.den, rateM: rateM.map(x => x.r), srcM: rateM.map(x => x.src), labels: ['Chưa đến hạn', ...Array.from({ length: 11 }, (_, i) => `${i * 30 + 1}–${(i + 1) * 30}`), '> 360'], ib: Array.from({ length: MB }, (_, m) => MB2IB(m)) },
-      stages, nOv: Object.keys(OV).length };
+      stages, nOv: Object.keys(OV).length, RISK, ACT, respList: resp() };
   }
   // khoản còn nợ (theo tuổi) của một TK × đối tượng
   function detail(o = {}) { const C = { ...cfg(), ...o }, asOf = day(o.asOf), P = [s(o.acc)], S = load(P, asOf), L = S.get(s(o.acc) + '\u0001' + (s(o.p) || NOBP)) || [];
     const { bal, items } = open(L, asOf, +C.term || 0);
     return { bal, items: items.map(it => ({ ...it, dpd: dd(asOf, it.due), ib: IB[ibOf(dd(asOf, it.due))][0], vb: VB[vbOf(it.due, asOf)][0] })) }; }
-  return { report, detail, cfg, setCfg, resetCfg, ovs, setOv, IB, VB };
+  // kế hoạch gửi cảnh báo: lọc khoản phải thu (mức rủi ro tối thiểu, quá hạn tối thiểu, số dư tối thiểu) → nhóm theo người nhận (phân công TK + người phụ trách riêng)
+  function mailPlan(o = {}) { const r = report(o), minR = +o.minRisk || 0, minD = +o.minDpd || 0, minB = +o.minBal || 0, only = o.keys ? new Set(o.keys) : null;
+    const G = new Map(), miss = [];
+    for (const x of r.rows) { if (only ? !only.has(x.a + '|' + x.p) : (x.risk < minR || x.maxDpd < minD || x.bal < minB)) continue;
+      const rs = x.resp, own = s(x.ass && x.ass.owner), to = [...new Set([...s(rs && rs.to).split(/[;,\s]+/), ...own.split(/[;,\s]+/)].map(e => e.trim()).filter(e => /@/.test(e)))];
+      if (!to.length) { miss.push({ a: x.a, p: x.p, bal: x.bal }); continue; }
+      const k = to.map(e => e.toLowerCase()).sort().join(';'), g = G.get(k) || G.set(k, { to, cc: new Set(), depts: new Set(), rows: [] }).get(k);
+      for (const e of s(rs && rs.cc).split(/[;,\s]+/).filter(e => /@/.test(e))) g.cc.add(e.trim()); if (x.dept) g.depts.add(x.dept); g.rows.push(x); }
+    return { asOf: r.asOf, cfg: r.cfg, RISK, groups: [...G.values()].map(g => ({ to: g.to, cc: [...g.cc], depts: [...g.depts], rows: g.rows.sort((a, b) => b.risk - a.risk || b.bal - a.bal), bal: g.rows.reduce((t, x) => t + x.bal, 0), ifrs: g.rows.reduce((t, x) => t + x.ifrs, 0), vas: g.rows.reduce((t, x) => t + x.vas, 0) })), miss }; }
+  return { report, detail, cfg, setCfg, resetCfg, ovs, setOv, asses, setAss, resp, setResp, mailPlan, IB, VB, RISK, ACT };
 }
 module.exports = { make, IB, VB, DEF };

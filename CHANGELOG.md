@@ -1,5 +1,15 @@
 # Lịch sử phiên bản
 
+## 5.27.0
+- Dự phòng phải thu – **đánh giá chi tiết từng khoản phải thu** (TK × đối tượng, nút "✎ Đánh giá"):
+  - Phân tích tự động: số dư, quá hạn tối đa, giai đoạn, lần thu gần nhất (số tiền, số ngày), phát sinh / thu 12 tháng, tỷ lệ thu hồi, DSO, số dư 3 tháng trước, ECL / VAS; **mức rủi ro gợi ý** (Thấp / Trung bình / Cao / Rất cao) kèm dấu hiệu (quá hạn > 30 / 90 / 180 / 365 ngày, lâu không thu tiền, thu hồi < 50%, số dư tăng nhanh) và gợi ý xử lý; tuổi nợ từng khoản.
+  - Đánh giá & phân công: mức rủi ro (ghi đè), trạng thái xử lý (theo dõi / đã nhắc nợ / đàm phán / pháp lý / đề xuất xoá nợ / đã thu hồi), bộ phận phụ trách, email người phụ trách, biện pháp, hạn xử lý, nhận xét, tỷ lệ dự phòng riêng IFRS / VAS + căn cứ; nhật ký thay đổi và gửi cảnh báo. Lưu có xác nhận, giữ khi nạp lại dữ liệu.
+  - Bảng theo đối tượng thêm cột Rủi ro, Phụ trách / xử lý; lọc rủi ro cao / rất cao, đã đánh giá.
+- Thẻ mới **Phân công & cảnh báo**:
+  - Phân công theo **tài khoản phải thu** (tiền tố, dài khớp trước) → bộ phận, email nhận, CC.
+  - Gửi cảnh báo: lọc theo mức rủi ro / số ngày quá hạn / số dư → nhóm theo người nhận (phân công TK + người phụ trách riêng) → xem trước thư, chọn nhóm, gửi; mỗi thư có bảng khoản phải thu (số dư, quá hạn, mức rủi ro, lần thu cuối, dự phòng VAS / ECL, đề nghị xử lý, hạn) và file Excel đính kèm; ghi nhật ký vào từng khoản. Báo khoản chưa có người nhận.
+- Ô chọn email nhân viên: tự đóng khi rời ô / khi bảng vẽ lại.
+
 ## 5.26.0
 - Trang mới **Dự phòng phải thu – IFRS 9 & VAS** (nhóm Công nợ phải thu), theo từng TK × đối tượng tại ngày đánh giá:
   - Tuổi nợ FIFO (tiền thu trừ nợ cũ trước); hạn = Due Date hoặc ngày phát sinh + số ngày tín dụng mặc định.
