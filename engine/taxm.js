@@ -12,6 +12,7 @@ const WHT = [['2.1', '2.1 - Prizes and Lotteries', 10], ['2.2', '2.2 - Royalties
   ['2.5', '2.5 - Construction consulting services', 4], ['2.6', '2.6 - Mining and mining suport services', 4.5], ['2.7', '2.7 - Transportation - Air and Sea', 2.64], ['2.8', '2.8 - Non resident without permanent establishment (1)', 10]];
 const SVC = 'Services Tax Payable (Multiply Line 35 by 5%)', INST = 'Installment Multiply Label 10 by 0,5%', NONE = '';
 const TYPES = [WAGE, ...WHT.map(w => w[1]), SVC, INST];
+const EXCL = 'Không tính (loại khỏi tờ khai)'; // dòng chỉ tạm tính / ước tính – giữ trên sổ nhưng không vào tờ khai
 const DEF = {
   accs: { wage: '333524', whtD: '333522,333521', whtF: '33381', svc: '33385', inst: '33342' },
   svcRate: 5, instRate: 0.5,
@@ -86,11 +87,11 @@ function make(db, all, get) {
     const tb = [...tbm.values()].filter(t => grpOf(t.acc)).sort((a, b) => a.acc.localeCompare(b.acc)).map(t => { const ob = t.obC - t.obD, cl = ob + t.cr - t.dr;
       return { acc: t.acc, name: t.name, grp: grpOf(t.acc), sec: SEC[grpOf(t.acc)], obD: r2(Math.max(-ob, 0)), obC: r2(Math.max(ob, 0)), dr: r2(t.dr), cr: r2(t.cr), clD: r2(Math.max(-cl, 0)), clC: r2(Math.max(cl, 0)) }; });
     for (const k of Object.keys(bk)) bk[k].tb = r2(tb.filter(t => t.grp === k).reduce((a, t) => a + t.cr, 0));
-    const un = R.lines.filter(x => !x.paid && !x.type);
+    const un = R.lines.filter(x => !x.paid && !x.type), ex = R.lines.filter(x => !x.paid && x.type === EXCL);
     return { ym, nym, month: +ym.slice(5, 7), year: +ym.slice(0, 4), cfg: C, wage, wht, whtT, svc, svcSales: C.svcRate ? r2(svc / (C.svcRate / 100)) : 0, inst, instTurn: C.instRate ? r2(inst / (C.instRate / 100)) : 0,
-      total: r2(wage + whtT + svc + inst), book: bk, tb, SEC, unclassified: { n: un.length, a: r2(un.reduce((a, x) => a + x.v, 0)) },
+      total: r2(wage + whtT + svc + inst), book: bk, tb, SEC, unclassified: { n: un.length, a: r2(un.reduce((a, x) => a + x.v, 0)) }, excluded: { n: ex.length, a: r2(ex.reduce((a, x) => a + x.v, 0)) }, EXCL,
       lines: R.lines.map(x => ({ sig: x.sig, id: x.id, d: x.d, doc: x.doc, line: x.line, tax: x.tax, ctr: x.ctr, side: x.side, a: x.a, v: x.v, paid: x.paid, ds: x.ds, tc: x.tc, ct: x.ct, bp: x.bp || x.bpCr, type: x.type, how: x.how })), TYPES };
   }
   return { form, cfg, setCfg, resetCfg, setOv, TYPES, WHT };
 }
-module.exports = { make, TYPES, WHT, WAGE, SVC, INST };
+module.exports = { make, TYPES, WHT, WAGE, SVC, INST, EXCL };

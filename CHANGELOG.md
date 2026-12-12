@@ -1,5 +1,8 @@
 # Lịch sử phiên bản
 
+## 5.29.2
+- Tờ khai thuế tháng: thêm trạng thái **Không tính (loại khỏi tờ khai)** cho từng dòng (vd bút toán tạm tính / ước tính thuế) – chọn ở cột Tax Type (từng dòng hoặc gán hàng loạt), lưu và giữ khi nạp lại dữ liệu; dòng bị gạch, không cộng vào tờ khai, không tính là chưa phân loại; bộ lọc "Không tính", ghi chú tổng số dòng / số tiền bị loại. Excel: giá trị này có trong danh sách chọn (DM), dòng gạch ngang, ghi chú dưới TAX_FORM.
+
 ## 5.29.1
 - Tờ khai thuế tháng: thêm cột **Số TB (PS Có)** và **Chênh lệch TB** ở Payment advice như file mẫu (Số TB = phát sinh Có trong tháng của TK thuế, cộng theo mục tờ khai); thêm bảng TB các TK thuế (đầu kỳ, phát sinh, cuối kỳ).
 - Excel: thêm sheet **TB** cùng bố cục file mẫu (Arising Credit ở cột G, mục tờ khai ở cột M); cột Số TB dùng công thức SUMIF(TB!M, mục, TB!G).

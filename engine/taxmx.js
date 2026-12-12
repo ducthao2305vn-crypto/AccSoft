@@ -4,7 +4,7 @@
 const ExcelJS = require('exceljs');
 const thin = { style: 'thin', color: { argb: 'FF98A2B3' } }, BOX = { top: thin, left: thin, bottom: thin, right: thin };
 const FILL = c => ({ type: 'pattern', pattern: 'solid', fgColor: { argb: c } }), NUM = '#,##0.00;[Red]-#,##0.00;"-"';
-const { TYPES, WHT, WAGE, SVC, INST } = require('./taxm');
+const { TYPES, WHT, WAGE, SVC, INST, EXCL } = require('./taxm');
 
 async function build(F) {
   const wb = new ExcelJS.Workbook(); wb.creator = 'AccSoft'; wb.calcProperties.fullCalcOnLoad = true;
@@ -56,18 +56,19 @@ async function build(F) {
   line(r, '', 'TOTAL PAID', null, null, null, { formula: `SUM(F${rP0}:F${r - 1})` }, { formula: `SUM(G${rP0}:G${r - 1})` }); put(r, 9, { formula: `SUM(I${rP0}:I${r - 1})` }, { border: BOX, numFmt: NUM }); put(r, 10, { formula: `SUM(J${rP0}:J${r - 1})` }, { border: BOX, numFmt: NUM }); put(r, 11, { formula: `F${r}-J${r}` }, { border: BOX, numFmt: NUM }); ws.getRow(r).font = { bold: true }; r += 2;
   ws.getColumn(3).width = 20;
   if (F.unclassified.n) { put(r, 2, `⚠ ${F.unclassified.n} dòng chưa gán Tax Type (${F.unclassified.a.toLocaleString('en-US', { minimumFractionDigits: 2 })}) – chọn ở cột O sheet chi tiết hoặc trên AccSoft.`, { font: { color: { argb: 'FFC00000' }, bold: true } }); r++; }
+  if (F.excluded && F.excluded.n) { put(r, 2, `${F.excluded.n} dòng đánh dấu "${EXCL}" (${F.excluded.a.toLocaleString('en-US', { minimumFractionDigits: 2 })}) – có trên sổ / TB nhưng không vào tờ khai.`, { font: { color: { argb: 'FF667085' }, bold: true } }); r++; }
   put(r, 2, 'Số sổ = phát sinh trong tháng trên TK thuế (ghi Có − ghi Nợ không qua tiền); Đã nộp = ghi Nợ TK thuế đối ứng 111/112/113 (thuế tháng nộp trong tháng sau, hạn ngày 15); Số TB = phát sinh Có trong tháng của TK thuế trên sheet TB (cột G) theo nhóm mục ở cột M.', { font: { italic: true, size: 9, color: { argb: 'FF667085' } } });
   ws.pageSetup = { orientation: 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 0, paperSize: 9 };
 
   // sheet chi tiết – cột giống file mẫu: Amount (L), Month (M), Year (N), Tax Type (O)
   const COLS = [['Account date', 12], ['Document no', 18], ['Line', 6], ['Debit', 12], ['Credit', 12], ['Tax account', 11], ['Counter account', 11], ['Description', 48], ['Type of cost', 16], ['Contract', 16], ['Partner', 18], ['Amount', 16], ['Month', 7], ['Year', 7], ['Tax Type', 44], ['Phân loại', 16], ['Note', 20]];
-  const dv = `DM!$A$2:$A$${TYPES.length + 1}`;
+  const dv = `DM!$A$2:$A$${TYPES.length + 2}`;
   for (const g of groups) { if (!g.rows.length) continue; const s = wb.addWorksheet(g.name, { views: [{ state: 'frozen', ySplit: 1 }] });
     s.columns = COLS.map(([h, w]) => ({ header: h, width: w })); s.getRow(1).eachCell(c => Object.assign(c, { font: { bold: true, color: { argb: 'FFFFFFFF' } }, fill: FILL('FF1F3864'), border: BOX, alignment: { wrapText: true, vertical: 'middle' } }));
     g.rows.forEach((x, i) => { const rr = i + 2; s.addRow([x.d ? new Date(x.d + 'T00:00:00Z') : null, x.doc, x.line, x.side === 'D' ? x.tax : x.ctr, x.side === 'C' ? x.tax : x.ctr, x.tax, x.ctr, x.ds, x.tc, x.ct, x.bp, x.paid ? 0 : x.v,
       { formula: `IF(A${rr}="","",MONTH(A${rr}))` }, { formula: `IF(A${rr}="","",YEAR(A${rr}))` }, x.paid ? '' : x.type, x.how, x.paid ? 'Nộp tiền ' + x.a : '']);
       const row = s.getRow(rr); row.getCell(1).numFmt = 'dd/mm/yyyy'; row.getCell(12).numFmt = NUM; if (!x.paid) row.getCell(15).dataValidation = { type: 'list', allowBlank: true, formulae: [dv] };
-      if (!x.paid && !x.type) row.getCell(15).fill = FILL('FFFFE1E1'); if (x.paid) row.font = { color: { argb: 'FF98A2B3' } }; });
+      if (!x.paid && !x.type) row.getCell(15).fill = FILL('FFFFE1E1'); if (x.type === EXCL) { row.font = { color: { argb: 'FF98A2B3' }, strike: true }; row.getCell(15).font = { italic: true, color: { argb: 'FF667085' } }; } if (x.paid) row.font = { color: { argb: 'FF98A2B3' } }; });
     const n = g.rows.length + 1; s.addRow([]); const t = s.addRow(['Total', null, null, null, null, null, null, null, null, null, null, { formula: `SUBTOTAL(9,L2:L${n})` }]); t.font = { bold: true }; t.getCell(12).numFmt = NUM;
     s.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: COLS.length } }; }
   // TB – bố cục như sheet TB của file mẫu: Account, Name, Opening Dr/Cr (D/E), Arising Dr/Cr (F/G), Closing Dr/Cr (I/J), nhóm mục tờ khai (M)
@@ -81,6 +82,7 @@ async function build(F) {
   for (const c of [4, 5, 6, 7, 9, 10]) { const L = String.fromCharCode(64 + c); Object.assign(tb.getCell(tr, c), { value: { formula: F.tb.length ? `SUM(${L}10:${L}${tr - 1})` : '0' }, numFmt: NUM, border: BOX }); }
   const dm = wb.addWorksheet('DM'); dm.columns = [{ header: 'Tax Type', width: 56 }, { header: 'Rate', width: 8 }];
   dm.getRow(1).font = { bold: true }; for (const t of TYPES) { const w = WHT.find(x => x[1] === t); dm.addRow([t, w ? (+C.rates[w[0]] || 0) / 100 : t === SVC ? (+C.svcRate || 0) / 100 : t === INST ? (+C.instRate || 0) / 100 : null]).getCell(2).numFmt = '0.00%'; }
+  dm.addRow([EXCL, null]).font = { italic: true, color: { argb: 'FF667085' } };
   return Buffer.from(await wb.xlsx.writeBuffer());
 }
 module.exports = { build };
