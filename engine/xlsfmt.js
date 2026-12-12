@@ -100,8 +100,11 @@ function printFit(x, land) {
   if (!/<sheetPr/.test(x)) x = x.replace(/(<worksheet[^>]*>)/, '$1<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>'); else x = x.replace(/<sheetPr([^>]*)\/>/, '<sheetPr$1><pageSetUpPr fitToPage="1"/></sheetPr>');
   x = x.replace(/<pageMargins[^>]*\/>/, '').replace(/<pageSetup[^>]*\/>/, '');
   const ps = `<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="${land ? 'landscape' : 'portrait'}" fitToWidth="1" fitToHeight="0"/>`;
-  // vị trí hợp lệ theo chuẩn OOXML: sau sheetData / autoFilter / mergeCells, trước drawing / legacyDrawing / tableParts / extLst
-  const m = x.match(/<(drawing|legacyDrawing|tableParts|extLst)\b/); return m ? x.replace(m[0], ps + m[0]) : x.replace('</worksheet>', ps + '</worksheet>');
+  // vị trí hợp lệ theo chuẩn OOXML (CT_Worksheet): pageMargins, pageSetup đứng sau sheetData / autoFilter / mergeCells / conditionalFormatting / dataValidations / hyperlinks / printOptions
+  // và TRƯỚC headerFooter, rowBreaks, colBreaks, customProperties, cellWatches, ignoredErrors, smartTags, drawing, legacyDrawing, …, tableParts, extLst.
+  // SheetJS luôn ghi <ignoredErrors> (số lưu dạng chữ) → chèn sau nó là sai thứ tự, Excel báo "We found a problem with some content" (5.28.1).
+  const m = x.match(/<(headerFooter|rowBreaks|colBreaks|customProperties|cellWatches|ignoredErrors|smartTags|drawing|legacyDrawing|legacyDrawingHF|picture|oleObjects|controls|webPublishItems|tableParts|extLst)\b/);
+  return m ? x.replace(m[0], ps + m[0]) : x.replace('</worksheet>', ps + '</worksheet>');
 }
 
 // Chèn kiểu chữ vào gói xlsx đã ghi

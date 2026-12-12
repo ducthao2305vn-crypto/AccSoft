@@ -1,5 +1,8 @@
 # Lịch sử phiên bản
 
+## 5.28.1
+- Sửa lỗi Excel báo **"We found a problem with some content… Do you want us to try to recover…"** khi mở file xuất (sao kê ngân hàng và mọi file Excel có định dạng chuẩn từ 5.12.2): phần thiết lập in (lề, khổ giấy, co 1 trang) bị chèn SAU thẻ bỏ qua cảnh báo "số lưu dạng chữ" (ignoredErrors) – sai thứ tự phần tử theo chuẩn OOXML. Giờ chèn đúng vị trí (trước headerFooter / ignoredErrors / drawing…). Đã kiểm tra thứ tự toàn bộ phần tử sheet trên các loại file xuất (bảng, biểu mẫu, sổ, sao kê).
+
 ## 5.28.0
 - **Danh mục tự nhận diện** sau mỗi lần nạp dữ liệu (bật / tắt ở Nạp dữ liệu → Danh mục tự nhận diện; có nút "Quét & cập nhật ngay"):
   - **Khoản mục chi phí** (Type of cost) chưa có → tự thêm vào danh mục (mã + tên).
