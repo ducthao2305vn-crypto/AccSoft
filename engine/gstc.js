@@ -31,14 +31,15 @@ const DEF = {
     ['156', 'SIM|KIT', 'Sim, Kit'], ['156', 'SCRATCH|THẺ CÀO|CARD', 'Thẻ cào'], ['156', 'PHONE|HANDSET|DEVICE|ROUTER|ONT|CPE|MODEM|TERMINAL|ĐIỆN THOẠI', 'Thiết bị đầu cuối'], ['156', '^FTTH|^AP', 'Vật tư cố định băng rộng AP'],
     ['157', '', 'Hàng hóa đi đường'], ['', '', 'Hàng hóa khác']],
   tax: [['33311', '', 'Thuế Giá trị gia tăng đầu ra'], ['33312', '', 'Thuế giá trị gia tăng phải nộp hàng nhập khẩu'], ['33331', '', 'Thuế xuất nhập khẩu'], ['33332', '', 'Thuế mua hàng'], ['3334', '', 'Thuế thu nhập doanh nghiệp'],
-    ['333524', '', 'Thuế TNCN'], ['33381', '', 'Thuế withholding khấu trừ từ cá nhân, tổ chức nước ngoài'], ['333522', '', 'Thuế withholding khấu trừ từ cá nhân, tổ chức trong nước'],
+    ['333524', '', 'Thuế TNCN'], ['33381', '', 'Thuế withholding khấu trừ từ cá nhân, tổ chức nước ngoài'], ['333521', '', 'Thuế withholding khấu trừ từ cá nhân, tổ chức trong nước'], ['333522', '', 'Thuế withholding khấu trừ từ cá nhân, tổ chức trong nước'],
     ['33385', '', 'Thuế dịch vụ Viễn thông'], ['3336', '', 'Tiền thuê đất'], ['3337', '', 'Thuế nhà đất'], ['3339', '', 'Phí, lệ phí khác'], ['3383', '', 'Bảo hiểm xã hội, y tế'], ['3384', '', 'Bảo hiểm xã hội, y tế'], ['333', '', 'Thuế khác, minimum tax']] };
 
 function make(db, all, get, run, FIN, OI) {
   const getS = k => { try { return JSON.parse(get(`SELECT v FROM settings WHERE k=?`, k)?.v || 'null'); } catch { return null; } };
   const setS = (k, v) => run(`INSERT INTO settings(k, v) VALUES(?, ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v`, k, JSON.stringify(v));
   // 5.28.2: bỏ quy tắc cũ '3335 → Thuế TNCN' (TNCN chỉ là 333524; 333522 = withholding trong nước) kể cả trong quy tắc đã lưu
-  const rules = () => { const r = { ...DEF, ...(getS('gs_rules') || {}) }; if (Array.isArray(r.tax)) r.tax = r.tax.filter(x => !(String(x[0]) === '3335' && !String(x[1] || '') && /TNCN|thu nhập cá nhân/i.test(String(x[2])))); return r; };
+  const rules = () => { const r = { ...DEF, ...(getS('gs_rules') || {}) }; if (Array.isArray(r.tax)) { r.tax = r.tax.filter(x => !(String(x[0]) === '3335' && !String(x[1] || '') && /TNCN|thu nhập cá nhân/i.test(String(x[2]))));
+    for (const a of ['333521', '333522']) if (!r.tax.some(x => String(x[0]) === a)) r.tax.push([a, '', 'Thuế withholding khấu trừ từ cá nhân, tổ chức trong nước']); } /* 333521, 333522 = withholding trong nước (bổ sung vào quy tắc đã lưu) */ return r; };
   function setRules(r) { const o = {}; for (const k of Object.keys(DEF)) if (Array.isArray(r?.[k])) o[k] = r[k].filter(x => Array.isArray(x) && x[2]).map(x => [String(x[0] || '').trim(), String(x[1] || '').trim(), String(x[2]).trim()]); setS('gs_rules', o); return rules(); }
   // khớp quy tắc: TK có tiền tố DÀI NHẤT được ưu tiên (333522 không bị quy tắc 3335 / 333 bắt trước); cùng độ dài → dòng đứng trước
   const matcher = list => { const L = list.map(([a, re, g]) => { let rx = null; try { rx = re ? new RegExp(re, 'i') : null; } catch { rx = null; } return [a, rx, g]; });

@@ -1,5 +1,8 @@
 # Lịch sử phiên bản
 
+## 5.28.3
+- 7.7 Thuế phí: **TK 333521** vào dòng "Thuế withholding khấu trừ từ cá nhân, tổ chức trong nước" (cùng 333522); tự bổ sung vào bảng quy tắc đã lưu.
+
 ## 5.28.2
 - Giám sát tài chính – **7.7 Thuế phí**:
   - Kỳ báo cáo: luỹ kế **từ tháng 1 đến "Đến tháng"** của năm báo cáo (trước đây lấy hết các tháng đã có dữ liệu trong năm, VD chọn đến T9 vẫn cộng T10, T11). Tiêu đề, cột và file Excel ghi rõ "T1 – T9/2026", chi tiết tháng chỉ đến tháng chọn.
