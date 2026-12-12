@@ -61,12 +61,12 @@ async function build(F) {
   ws.pageSetup = { orientation: 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 0, paperSize: 9 };
 
   // sheet chi tiết – cột giống file mẫu: Amount (L), Month (M), Year (N), Tax Type (O)
-  const COLS = [['Account date', 12], ['Document no', 18], ['Line', 6], ['Debit', 12], ['Credit', 12], ['Tax account', 11], ['Counter account', 11], ['Description', 48], ['Type of cost', 16], ['Contract', 16], ['Partner', 18], ['Amount', 16], ['Month', 7], ['Year', 7], ['Tax Type', 44], ['Phân loại', 16], ['Note', 20]];
+  const COLS = [['Account date', 12], ['Document no', 18], ['Line', 6], ['Debit', 12], ['Credit', 12], ['Tax account', 11], ['Counter account', 11], ['Description', 48], ['Type of cost', 16], ['Contract', 16], ['Partner', 18], ['Amount', 16], ['Month', 7], ['Year', 7], ['Tax Type', 44], ['Phân loại', 16], ['Note / lý do không tính', 40]];
   const dv = `DM!$A$2:$A$${TYPES.length + 2}`;
   for (const g of groups) { if (!g.rows.length) continue; const s = wb.addWorksheet(g.name, { views: [{ state: 'frozen', ySplit: 1 }] });
     s.columns = COLS.map(([h, w]) => ({ header: h, width: w })); s.getRow(1).eachCell(c => Object.assign(c, { font: { bold: true, color: { argb: 'FFFFFFFF' } }, fill: FILL('FF1F3864'), border: BOX, alignment: { wrapText: true, vertical: 'middle' } }));
     g.rows.forEach((x, i) => { const rr = i + 2; s.addRow([x.d ? new Date(x.d + 'T00:00:00Z') : null, x.doc, x.line, x.side === 'D' ? x.tax : x.ctr, x.side === 'C' ? x.tax : x.ctr, x.tax, x.ctr, x.ds, x.tc, x.ct, x.bp, x.paid ? 0 : x.v,
-      { formula: `IF(A${rr}="","",MONTH(A${rr}))` }, { formula: `IF(A${rr}="","",YEAR(A${rr}))` }, x.paid ? '' : x.type, x.how, x.paid ? 'Nộp tiền ' + x.a : '']);
+      { formula: `IF(A${rr}="","",MONTH(A${rr}))` }, { formula: `IF(A${rr}="","",YEAR(A${rr}))` }, x.paid ? '' : x.type, x.how, [x.paid ? 'Nộp tiền ' + x.a : '', x.note || ''].filter(Boolean).join(' · ')]);
       const row = s.getRow(rr); row.getCell(1).numFmt = 'dd/mm/yyyy'; row.getCell(12).numFmt = NUM; if (!x.paid) row.getCell(15).dataValidation = { type: 'list', allowBlank: true, formulae: [dv] };
       if (!x.paid && !x.type) row.getCell(15).fill = FILL('FFFFE1E1'); if (x.type === EXCL) { row.font = { color: { argb: 'FF98A2B3' }, strike: true }; row.getCell(15).font = { italic: true, color: { argb: 'FF667085' } }; } if (x.paid) row.font = { color: { argb: 'FF98A2B3' } }; });
     const n = g.rows.length + 1; s.addRow([]); const t = s.addRow(['Total', null, null, null, null, null, null, null, null, null, null, { formula: `SUBTOTAL(9,L2:L${n})` }]); t.font = { bold: true }; t.getCell(12).numFmt = NUM;

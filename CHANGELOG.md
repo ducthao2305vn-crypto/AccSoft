@@ -1,5 +1,8 @@
 # Lịch sử phiên bản
 
+## 5.29.3
+- Tờ khai thuế tháng – Chi tiết & Tax Type: thêm cột **Ghi chú / lý do không tính** cho từng dòng (nháp → Lưu cùng Tax Type, giữ khi nạp lại dữ liệu). Dòng chọn "Không tính" chưa có lý do được tô đỏ và nhắc khi lưu; tìm kiếm theo ghi chú. Excel: ghi chú ra cột "Note / lý do không tính" của sheet chi tiết.
+
 ## 5.29.2
 - Tờ khai thuế tháng: thêm trạng thái **Không tính (loại khỏi tờ khai)** cho từng dòng (vd bút toán tạm tính / ước tính thuế) – chọn ở cột Tax Type (từng dòng hoặc gán hàng loạt), lưu và giữ khi nạp lại dữ liệu; dòng bị gạch, không cộng vào tờ khai, không tính là chưa phân loại; bộ lọc "Không tính", ghi chú tổng số dòng / số tiền bị loại. Excel: giá trị này có trong danh sách chọn (DM), dòng gạch ngang, ghi chú dưới TAX_FORM.
 

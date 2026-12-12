@@ -34,7 +34,12 @@ function make(db, all, get) {
     if (Array.isArray(o.kw)) c.kw = o.kw.filter(x => x && x[0] && x[1]).map(x => [s(x[0]), s(x[1])]); putJ('taxm_cfg', c); return c; };
   const resetCfg = () => { putJ('taxm_cfg', {}); return cfg(); };
   const ovs = () => getJ('taxm_ov', {});
-  const setOv = list => { const m = ovs(); for (const x of [].concat(list || [])) { if (!x.sig) continue; if (x.type == null || x.type === '' || x.type === 'auto') delete m[x.sig]; else m[x.sig] = x.type; } putJ('taxm_ov', m); return { n: Object.keys(m).length }; };
+  // ghi chú từng dòng (lý do không tính…) lưu riêng theo chữ ký bút toán – giữ khi nạp lại dữ liệu
+  const notes = () => getJ('taxm_note', {});
+  const setOv = list => { const m = ovs(), N = notes(); for (const x of [].concat(list || [])) { if (!x || !x.sig) continue;
+      if ('type' in x) { if (x.type == null || x.type === '' || x.type === 'auto') delete m[x.sig]; else m[x.sig] = x.type; }
+      if ('note' in x) { const t = s(x.note).slice(0, 500); if (t) N[x.sig] = t; else delete N[x.sig]; } }
+    putJ('taxm_ov', m); putJ('taxm_note', N); return { n: Object.keys(m).length, notes: Object.keys(N).length }; };
 
   // dòng phát sinh các TK thuế trong tháng (ym) – mỗi dòng: TK thuế, vế, đối ứng, số tiền (nguồn)
   function lines(ym, C) {
@@ -90,7 +95,7 @@ function make(db, all, get) {
     const un = R.lines.filter(x => !x.paid && !x.type), ex = R.lines.filter(x => !x.paid && x.type === EXCL);
     return { ym, nym, month: +ym.slice(5, 7), year: +ym.slice(0, 4), cfg: C, wage, wht, whtT, svc, svcSales: C.svcRate ? r2(svc / (C.svcRate / 100)) : 0, inst, instTurn: C.instRate ? r2(inst / (C.instRate / 100)) : 0,
       total: r2(wage + whtT + svc + inst), book: bk, tb, SEC, unclassified: { n: un.length, a: r2(un.reduce((a, x) => a + x.v, 0)) }, excluded: { n: ex.length, a: r2(ex.reduce((a, x) => a + x.v, 0)) }, EXCL,
-      lines: R.lines.map(x => ({ sig: x.sig, id: x.id, d: x.d, doc: x.doc, line: x.line, tax: x.tax, ctr: x.ctr, side: x.side, a: x.a, v: x.v, paid: x.paid, ds: x.ds, tc: x.tc, ct: x.ct, bp: x.bp || x.bpCr, type: x.type, how: x.how })), TYPES };
+      lines: (NT => R.lines.map(x => ({ sig: x.sig, id: x.id, d: x.d, doc: x.doc, line: x.line, tax: x.tax, ctr: x.ctr, side: x.side, a: x.a, v: x.v, paid: x.paid, ds: x.ds, tc: x.tc, ct: x.ct, bp: x.bp || x.bpCr, type: x.type, how: x.how, note: NT[x.sig] || '' })))(notes()), TYPES };
   }
   return { form, cfg, setCfg, resetCfg, setOv, TYPES, WHT };
 }
