@@ -1,5 +1,13 @@
 # Lịch sử phiên bản
 
+## 5.29.0
+- Trang mới **Tờ khai thuế tháng (Timor-Leste)** – CONSOLIDATED MONTHLY TAXES FORM dựng từ hạch toán theo mẫu FORM_CHECK_TAX_MONTHLY:
+  - 1 Wage income tax (333524), 2 Withholding 2.1–2.8 (333522 / 333521 trong nước, 33381 nước ngoài → 2.8; Gross = thuế ÷ thuế suất), 3 Services tax (33385, doanh thu = thuế ÷ 5%), 4 Installment (33342, doanh thu = thuế ÷ 0,5%), 5 Payment advice.
+  - Mỗi dòng phát sinh TK thuế tự gắn **Tax Type**: theo TK → từ khoá (diễn giải, khoản mục, hợp đồng…) → suy thuế suất từ chứng từ (2% xây dựng, 4% tư vấn…). Sửa tay từng dòng / hàng loạt (nháp → Lưu), giữ khi nạp lại dữ liệu.
+  - Đối chiếu số sổ (phát sinh TK thuế) và số đã nộp tháng sau (Nợ 333 / Có 11x).
+  - Xuất Excel: TAX_FORM dùng công thức SUMIFS theo Tax Type / tháng / năm như file mẫu, sheet chi tiết từng TK thuế (cột Tax Type có danh sách chọn), sheet DM.
+  - Cấu hình TK, thuế suất, TK nộp ngân hàng, từ khoá phân loại.
+
 ## 5.28.3
 - 7.7 Thuế phí: **TK 333521** vào dòng "Thuế withholding khấu trừ từ cá nhân, tổ chức trong nước" (cùng 333522); tự bổ sung vào bảng quy tắc đã lưu.
 
