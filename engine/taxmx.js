@@ -16,7 +16,7 @@ async function build(F) {
   for (const x of F.lines) (gOf(x.tax) || groups[1]).rows.push(x);
 
   const ws = wb.addWorksheet('TAX_FORM', { views: [{ showGridLines: false }] });
-  ws.columns = [{ width: 7 }, { width: 58 }, { width: 8 }, { width: 18 }, { width: 9 }, { width: 18 }, { width: 18 }, { width: 18 }, { width: 18 }];
+  ws.columns = [{ width: 7 }, { width: 58 }, { width: 8 }, { width: 18 }, { width: 9 }, { width: 18 }, { width: 18 }, { width: 18 }, { width: 18 }, { width: 18 }, { width: 18 }];
   const put = (r, c, v, st = {}) => { const cell = ws.getCell(r, c); cell.value = v; Object.assign(cell, st); return cell; };
   const H = { font: { bold: true } };
   put(1, 1, 'REPUBLIC DEMOCRATIC OF TIMOR LESTE', { font: { bold: true, size: 12 } }); put(2, 1, 'MINISTRY OF FINANCE', H); put(3, 1, 'NATIONAL DIRECTORATE OF DOMESTIC REVENUE', H);
@@ -48,14 +48,15 @@ async function build(F) {
   line(r, '', 'Turnover for the month (Label 10)', 10, { formula: `IFERROR(F${r + 1}/${(+C.instRate || 0) / 100},0)` }, null, null, null); r++;
   line(r, '', INST, 15, null, (+C.instRate || 0) / 100, { formula: sumT(INST) }, F.book.inst.due, 'TK ' + C.accs.inst); const rIn = r; r++;
   // 5. Payment advice
-  r++; sec(r++, '5. PAYMENT ADVICE'); hdr(r, ['', 'Tax', 'Bank A/C', null, null, 'Amount payable', `Đã nộp T${+F.nym.slice(5)}/${F.nym.slice(0, 4)} (Nợ 333 / Có 11x)`, 'Chênh lệch', `Đã nộp trong T${F.month} (kỳ trước)`]); r++;
+  r++; sec(r++, '5. PAYMENT ADVICE'); hdr(r, ['', 'Tax', 'Bank A/C', null, null, 'Amount payable', `Đã nộp T${+F.nym.slice(5)}/${F.nym.slice(0, 4)} (Nợ 333 / Có 11x)`, 'Chênh lệch', `Đã nộp trong T${F.month} (kỳ trước)`, 'Số TB (PS Có)', 'Chênh lệch TB']); r++;
   const rP0 = r; for (const [lb, k, ref, paid] of [['Wages Income Tax', 'wage', rWageT, ['wage']], ['Withholding Tax', 'wht', rWT, ['whtD', 'whtF']], ['Services Tax', 'svc', rSv, ['svc']], ['Income Tax Installment', 'inst', rIn, ['inst']]]) {
     const sm = f => Math.round(paid.reduce((a, g) => a + F.book[g][f], 0) * 100) / 100;
-    line(r, '', lb, C.bank[k], null, null, { formula: `F${ref}` }, sm('next')); put(r, 9, sm('paid'), { border: BOX, numFmt: NUM }); ws.getCell(r, 3).alignment = { wrapText: true }; r++; }
-  line(r, '', 'TOTAL PAID', null, null, null, { formula: `SUM(F${rP0}:F${r - 1})` }, { formula: `SUM(G${rP0}:G${r - 1})` }); put(r, 9, { formula: `SUM(I${rP0}:I${r - 1})` }, { border: BOX, numFmt: NUM }); ws.getRow(r).font = { bold: true }; r += 2;
+    line(r, '', lb, C.bank[k], null, null, { formula: `F${ref}` }, sm('next')); put(r, 9, sm('paid'), { border: BOX, numFmt: NUM }); ws.getCell(r, 3).alignment = { wrapText: true };
+    const sl = F.SEC[paid[0]].replace(/"/g, '""'); put(r, 10, { formula: `SUMIF(TB!$M:$M,"${sl}",TB!$G:$G)`, result: sm('tb') }, { border: BOX, numFmt: NUM }); put(r, 11, { formula: `F${r}-J${r}` }, { border: BOX, numFmt: NUM }); r++; }
+  line(r, '', 'TOTAL PAID', null, null, null, { formula: `SUM(F${rP0}:F${r - 1})` }, { formula: `SUM(G${rP0}:G${r - 1})` }); put(r, 9, { formula: `SUM(I${rP0}:I${r - 1})` }, { border: BOX, numFmt: NUM }); put(r, 10, { formula: `SUM(J${rP0}:J${r - 1})` }, { border: BOX, numFmt: NUM }); put(r, 11, { formula: `F${r}-J${r}` }, { border: BOX, numFmt: NUM }); ws.getRow(r).font = { bold: true }; r += 2;
   ws.getColumn(3).width = 20;
   if (F.unclassified.n) { put(r, 2, `⚠ ${F.unclassified.n} dòng chưa gán Tax Type (${F.unclassified.a.toLocaleString('en-US', { minimumFractionDigits: 2 })}) – chọn ở cột O sheet chi tiết hoặc trên AccSoft.`, { font: { color: { argb: 'FFC00000' }, bold: true } }); r++; }
-  put(r, 2, 'Số sổ = phát sinh trong tháng trên TK thuế (ghi Có − ghi Nợ không qua tiền); Đã nộp = ghi Nợ TK thuế đối ứng 111/112/113 (thuế tháng nộp trong tháng sau, hạn ngày 15).', { font: { italic: true, size: 9, color: { argb: 'FF667085' } } });
+  put(r, 2, 'Số sổ = phát sinh trong tháng trên TK thuế (ghi Có − ghi Nợ không qua tiền); Đã nộp = ghi Nợ TK thuế đối ứng 111/112/113 (thuế tháng nộp trong tháng sau, hạn ngày 15); Số TB = phát sinh Có trong tháng của TK thuế trên sheet TB (cột G) theo nhóm mục ở cột M.', { font: { italic: true, size: 9, color: { argb: 'FF667085' } } });
   ws.pageSetup = { orientation: 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 0, paperSize: 9 };
 
   // sheet chi tiết – cột giống file mẫu: Amount (L), Month (M), Year (N), Tax Type (O)
@@ -69,6 +70,15 @@ async function build(F) {
       if (!x.paid && !x.type) row.getCell(15).fill = FILL('FFFFE1E1'); if (x.paid) row.font = { color: { argb: 'FF98A2B3' } }; });
     const n = g.rows.length + 1; s.addRow([]); const t = s.addRow(['Total', null, null, null, null, null, null, null, null, null, null, { formula: `SUBTOTAL(9,L2:L${n})` }]); t.font = { bold: true }; t.getCell(12).numFmt = NUM;
     s.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: COLS.length } }; }
+  // TB – bố cục như sheet TB của file mẫu: Account, Name, Opening Dr/Cr (D/E), Arising Dr/Cr (F/G), Closing Dr/Cr (I/J), nhóm mục tờ khai (M)
+  const tb = wb.addWorksheet('TB'); tb.columns = [{ width: 12 }, { width: 44 }, { width: 3 }, { width: 15 }, { width: 15 }, { width: 15 }, { width: 15 }, { width: 3 }, { width: 15 }, { width: 15 }, { width: 3 }, { width: 3 }, { width: 46 }];
+  tb.getCell('A3').value = 'TRIAL BALANCE'; tb.getCell('A3').font = { bold: true, size: 13 }; tb.getCell('A6').value = `From Date: 01/${String(F.month).padStart(2, '0')}/${F.year}  To: ${new Date(Date.UTC(F.year, F.month, 0)).getUTCDate()}/${String(F.month).padStart(2, '0')}/${F.year}`;
+  const th = (r0, vals) => vals.forEach((v, i) => { if (v == null) return; const c = tb.getCell(r0, i + 1); c.value = v; Object.assign(c, { font: { bold: true, color: { argb: 'FFFFFFFF' } }, fill: FILL('FF1F3864'), border: BOX, alignment: { horizontal: 'center' } }); });
+  th(8, ['Account', 'Account Name', null, 'Opening Balance', null, 'Arising', null, null, 'Closing Balance', null, null, null, 'Mục tờ khai']); th(9, [null, null, null, 'Debit', 'Credit', 'Debit', 'Credit', null, 'Debit', 'Credit']);
+  tb.mergeCells('D8:E8'); tb.mergeCells('F8:G8'); tb.mergeCells('I8:J8');
+  F.tb.forEach((t, i) => { const rr = 10 + i; [t.acc, t.name, null, t.obD, t.obC, t.dr, t.cr, null, t.clD, t.clC, null, null, t.sec].forEach((v, j) => { const c = tb.getCell(rr, j + 1); c.value = v; if (j >= 3 && j <= 9 && j !== 7) { c.numFmt = NUM; c.border = BOX; } if (j < 2) c.border = BOX; }); });
+  const tr = 10 + F.tb.length; tb.getCell(tr, 1).value = 'Total:'; tb.getRow(tr).font = { bold: true };
+  for (const c of [4, 5, 6, 7, 9, 10]) { const L = String.fromCharCode(64 + c); Object.assign(tb.getCell(tr, c), { value: { formula: F.tb.length ? `SUM(${L}10:${L}${tr - 1})` : '0' }, numFmt: NUM, border: BOX }); }
   const dm = wb.addWorksheet('DM'); dm.columns = [{ header: 'Tax Type', width: 56 }, { header: 'Rate', width: 8 }];
   dm.getRow(1).font = { bold: true }; for (const t of TYPES) { const w = WHT.find(x => x[1] === t); dm.addRow([t, w ? (+C.rates[w[0]] || 0) / 100 : t === SVC ? (+C.svcRate || 0) / 100 : t === INST ? (+C.instRate || 0) / 100 : null]).getCell(2).numFmt = '0.00%'; }
   return Buffer.from(await wb.xlsx.writeBuffer());

@@ -1,5 +1,9 @@
 # Lịch sử phiên bản
 
+## 5.29.1
+- Tờ khai thuế tháng: thêm cột **Số TB (PS Có)** và **Chênh lệch TB** ở Payment advice như file mẫu (Số TB = phát sinh Có trong tháng của TK thuế, cộng theo mục tờ khai); thêm bảng TB các TK thuế (đầu kỳ, phát sinh, cuối kỳ).
+- Excel: thêm sheet **TB** cùng bố cục file mẫu (Arising Credit ở cột G, mục tờ khai ở cột M); cột Số TB dùng công thức SUMIF(TB!M, mục, TB!G).
+
 ## 5.29.0
 - Trang mới **Tờ khai thuế tháng (Timor-Leste)** – CONSOLIDATED MONTHLY TAXES FORM dựng từ hạch toán theo mẫu FORM_CHECK_TAX_MONTHLY:
   - 1 Wage income tax (333524), 2 Withholding 2.1–2.8 (333522 / 333521 trong nước, 33381 nước ngoài → 2.8; Gross = thuế ÷ thuế suất), 3 Services tax (33385, doanh thu = thuế ÷ 5%), 4 Installment (33342, doanh thu = thuế ÷ 0,5%), 5 Payment advice.

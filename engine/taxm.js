@@ -75,9 +75,20 @@ function make(db, all, get) {
     // thuế tháng này thường nộp trong tháng sau (hạn ngày 15) → lấy số nộp tháng sau để đối chiếu tờ khai = nộp tiền
     const [yy, mm] = ym.split('-').map(Number), nym = mm === 12 ? `${yy + 1}-01` : `${yy}-${String(mm + 1).padStart(2, '0')}`, NX = lines(nym, C).filter(x => x.paid);
     for (const k of Object.keys(bk)) { const P = pres(C.accs[k]); bk[k].next = r2(NX.filter(x => P.some(p => s(x.tax).startsWith(p))).reduce((a, x) => a + x.a, 0)); }
+    // TB các TK thuế (như sheet TB của file mẫu): đầu kỳ, phát sinh Nợ / Có trong tháng, cuối kỳ; "Số TB" = phát sinh Có theo nhóm mục tờ khai
+    const SEC = { wage: '1 - WAGES TAX  (amount at label 10)', whtD: '2 - WITHHOLDING TAX (amount at label 130)', whtF: '2 - WITHHOLDING TAX (amount at label 130)', svc: '3 - SERVICES TAX  (amount at label 40)', inst: '4 - INCOME TAX INSTALL. (amount at label 20)' };
+    const tbm = new Map(), acc = a => { a = s(a); if (!tbm.has(a)) tbm.set(a, { acc: a, name: '', obD: 0, obC: 0, dr: 0, cr: 0 }); return tbm.get(a); };
+    const grpOf = a => Object.keys(SEC).find(k => pres(C.accs[k]).some(p => s(a).startsWith(p)));
+    const A = [...new Set(Object.values(C.accs).flatMap(pres))], like = c => '(' + A.map(p => `${c} LIKE '${p}%'`).join(' OR ') + ')';
+    for (const side of ['acc_debit', 'acc_credit']) for (const r of all(`SELECT ${side} a, max(${side}_name) nm, sum(CASE WHEN ym<? OR ifnull(source_table,'')='OPENING_BALANCE' THEN amount ELSE 0 END) ob,
+        sum(CASE WHEN ym=? AND ifnull(source_table,'')<>'OPENING_BALANCE' THEN amount ELSE 0 END) mv FROM entries WHERE ym<=? AND ${like(side)} GROUP BY ${side}`, ym, ym, ym)) {
+      const t = acc(r.a); t.name = t.name || s(r.nm); if (side === 'acc_debit') { t.obD += r.ob || 0; t.dr += r.mv || 0; } else { t.obC += r.ob || 0; t.cr += r.mv || 0; } }
+    const tb = [...tbm.values()].filter(t => grpOf(t.acc)).sort((a, b) => a.acc.localeCompare(b.acc)).map(t => { const ob = t.obC - t.obD, cl = ob + t.cr - t.dr;
+      return { acc: t.acc, name: t.name, grp: grpOf(t.acc), sec: SEC[grpOf(t.acc)], obD: r2(Math.max(-ob, 0)), obC: r2(Math.max(ob, 0)), dr: r2(t.dr), cr: r2(t.cr), clD: r2(Math.max(-cl, 0)), clC: r2(Math.max(cl, 0)) }; });
+    for (const k of Object.keys(bk)) bk[k].tb = r2(tb.filter(t => t.grp === k).reduce((a, t) => a + t.cr, 0));
     const un = R.lines.filter(x => !x.paid && !x.type);
     return { ym, nym, month: +ym.slice(5, 7), year: +ym.slice(0, 4), cfg: C, wage, wht, whtT, svc, svcSales: C.svcRate ? r2(svc / (C.svcRate / 100)) : 0, inst, instTurn: C.instRate ? r2(inst / (C.instRate / 100)) : 0,
-      total: r2(wage + whtT + svc + inst), book: bk, unclassified: { n: un.length, a: r2(un.reduce((a, x) => a + x.v, 0)) },
+      total: r2(wage + whtT + svc + inst), book: bk, tb, SEC, unclassified: { n: un.length, a: r2(un.reduce((a, x) => a + x.v, 0)) },
       lines: R.lines.map(x => ({ sig: x.sig, id: x.id, d: x.d, doc: x.doc, line: x.line, tax: x.tax, ctr: x.ctr, side: x.side, a: x.a, v: x.v, paid: x.paid, ds: x.ds, tc: x.tc, ct: x.ct, bp: x.bp || x.bpCr, type: x.type, how: x.how })), TYPES };
   }
   return { form, cfg, setCfg, resetCfg, setOv, TYPES, WHT };
