@@ -107,8 +107,8 @@ async function build(R, o = {}) {
   // 7.7
   { const X = R.tax, rows = [], ms = X.secs[0]?.rows[0]?.mm.map(m => m.ym) || [];
     for (const s of X.secs) { rows.push({ v: [s.no, s.t], bold: true, fill: SEC }); s.rows.forEach((x, i) => rows.push({ v: [i + 1, x.n, x.prior.due, x.prior.paid, x.prior.bal, x.year.due, x.year.paid, x.year.bal, ...x.mm.flatMap(m => [m.due, m.paid, m.bal])] })); }
-    table(wb, '7.7 Thue phi', { title: 'BÁO CÁO CÁC KHOẢN THU NỘP NGÂN SÁCH', sub: `Năm ${X.year} · phải nộp = phát sinh Có, đã nộp = phát sinh Nợ của TK thuế/phí theo bảng quy tắc`, widths: [6, 48, ...Array(6 + ms.length * 3).fill(13)],
-      groups: [['TT', 1], ['Tên loại thuế, phí', 1], [`Luỹ kế đến hết năm ${X.year - 1}`, 3], [`Năm ${X.year}`, 3], ...ms.map(m => [`T${+m.slice(5)}/${m.slice(0, 4)}`, 3])],
+    table(wb, '7.7 Thue phi', { title: 'BÁO CÁO CÁC KHOẢN THU NỘP NGÂN SÁCH', sub: `Kỳ T1 – T${X.m}/${X.year} · phải nộp = phát sinh Có, đã nộp = phát sinh Nợ của TK thuế/phí theo bảng quy tắc`, widths: [6, 48, ...Array(6 + ms.length * 3).fill(13)],
+      groups: [['TT', 1], ['Tên loại thuế, phí', 1], [`Luỹ kế đến hết năm ${X.year - 1}`, 3], [`Luỹ kế T1 – T${X.m}/${X.year}`, 3], ...ms.map(m => [`T${+m.slice(5)}/${m.slice(0, 4)}`, 3])],
       leaf: Array(2 + ms.length).fill(['Số phải nộp', 'Số đã nộp', 'Số còn phải nộp']).flat(), rows }); }
   return Buffer.from(await wb.xlsx.writeBuffer());
 }

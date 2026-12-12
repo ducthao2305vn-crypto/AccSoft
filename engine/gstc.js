@@ -31,16 +31,18 @@ const DEF = {
     ['156', 'SIM|KIT', 'Sim, Kit'], ['156', 'SCRATCH|THẺ CÀO|CARD', 'Thẻ cào'], ['156', 'PHONE|HANDSET|DEVICE|ROUTER|ONT|CPE|MODEM|TERMINAL|ĐIỆN THOẠI', 'Thiết bị đầu cuối'], ['156', '^FTTH|^AP', 'Vật tư cố định băng rộng AP'],
     ['157', '', 'Hàng hóa đi đường'], ['', '', 'Hàng hóa khác']],
   tax: [['33311', '', 'Thuế Giá trị gia tăng đầu ra'], ['33312', '', 'Thuế giá trị gia tăng phải nộp hàng nhập khẩu'], ['33331', '', 'Thuế xuất nhập khẩu'], ['33332', '', 'Thuế mua hàng'], ['3334', '', 'Thuế thu nhập doanh nghiệp'],
-    ['333524', '', 'Thuế TNCN'], ['3335', '', 'Thuế TNCN'], ['33381', '', 'Thuế withholding khấu trừ từ cá nhân, tổ chức nước ngoài'], ['333522', '', 'Thuế withholding khấu trừ từ cá nhân, tổ chức trong nước'],
+    ['333524', '', 'Thuế TNCN'], ['33381', '', 'Thuế withholding khấu trừ từ cá nhân, tổ chức nước ngoài'], ['333522', '', 'Thuế withholding khấu trừ từ cá nhân, tổ chức trong nước'],
     ['33385', '', 'Thuế dịch vụ Viễn thông'], ['3336', '', 'Tiền thuê đất'], ['3337', '', 'Thuế nhà đất'], ['3339', '', 'Phí, lệ phí khác'], ['3383', '', 'Bảo hiểm xã hội, y tế'], ['3384', '', 'Bảo hiểm xã hội, y tế'], ['333', '', 'Thuế khác, minimum tax']] };
 
 function make(db, all, get, run, FIN, OI) {
   const getS = k => { try { return JSON.parse(get(`SELECT v FROM settings WHERE k=?`, k)?.v || 'null'); } catch { return null; } };
   const setS = (k, v) => run(`INSERT INTO settings(k, v) VALUES(?, ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v`, k, JSON.stringify(v));
-  const rules = () => ({ ...DEF, ...(getS('gs_rules') || {}) });
+  // 5.28.2: bỏ quy tắc cũ '3335 → Thuế TNCN' (TNCN chỉ là 333524; 333522 = withholding trong nước) kể cả trong quy tắc đã lưu
+  const rules = () => { const r = { ...DEF, ...(getS('gs_rules') || {}) }; if (Array.isArray(r.tax)) r.tax = r.tax.filter(x => !(String(x[0]) === '3335' && !String(x[1] || '') && /TNCN|thu nhập cá nhân/i.test(String(x[2])))); return r; };
   function setRules(r) { const o = {}; for (const k of Object.keys(DEF)) if (Array.isArray(r?.[k])) o[k] = r[k].filter(x => Array.isArray(x) && x[2]).map(x => [String(x[0] || '').trim(), String(x[1] || '').trim(), String(x[2]).trim()]); setS('gs_rules', o); return rules(); }
+  // khớp quy tắc: TK có tiền tố DÀI NHẤT được ưu tiên (333522 không bị quy tắc 3335 / 333 bắt trước); cùng độ dài → dòng đứng trước
   const matcher = list => { const L = list.map(([a, re, g]) => { let rx = null; try { rx = re ? new RegExp(re, 'i') : null; } catch { rx = null; } return [a, rx, g]; });
-    return (acc, txt, fb) => { for (const [a, rx, g] of L) if (String(acc || '').startsWith(a) && (!rx || rx.test(txt || ''))) return g; return fb; }; };
+    return (acc, txt, fb) => { let best = null; for (const [a, rx, g] of L) if (String(acc || '').startsWith(a) && (!rx || rx.test(txt || '')) && (!best || a.length > best[0].length)) best = [a, g]; return best ? best[1] : fb; }; };
 
   /* 7.1 / PL02 phải thu – 7.2 phải trả */
   function debtRep(kind, from, to, term) {
@@ -85,21 +87,23 @@ function make(db, all, get, run, FIN, OI) {
   function setInvestAdj(ym, vals, rate) { const a = getS('gs_adj74') || {}; a[ym] = vals || {}; setS('gs_adj74', a); if (rate != null) { const r = getS('gs_rate74') || {}; r[ym] = +rate || 1; setS('gs_rate74', r); } return true; }
 
   /* 7.7 tuân thủ thuế phí: số phải nộp (PS Có), đã nộp (PS Nợ), còn phải nộp theo tháng của năm báo cáo + luỹ kế đến hết năm trước */
-  function tax(year) {
-    const M = matcher(rules().tax), pres = [...new Set(rules().tax.map(r => r[0]).filter(Boolean))], m = new Map(), Y = +year;
+  // kỳ: từ tháng 1 đến tháng "Đến tháng" của năm báo cáo (không lấy các tháng sau kỳ dù đã có dữ liệu)
+  function tax(to) {
+    const toYm = /^\d{4}-\d{2}/.test(String(to || '')) ? String(to).slice(0, 7) : `${+to}-12`, Y = +toYm.slice(0, 4);
+    const M = matcher(rules().tax), pres = [...new Set(rules().tax.map(r => r[0]).filter(Boolean))], m = new Map();
     const like = col => '(' + pres.map(p => `${col} LIKE '${p.replace(/'/g, '')}%'`).join(' OR ') + ')';
-    for (const [side, sg] of [['credit', 1], ['debit', -1]]) for (const r of all(`SELECT acc_${side} a, CASE WHEN ym<? THEN 'P' ELSE ym END k, sum(amount) v FROM entries WHERE ym<=? AND ${like('acc_' + side)} AND NOT (acc_debit=acc_credit) GROUP BY 1,2`, `${Y}-01`, `${Y}-12`)) {
+    for (const [side, sg] of [['credit', 1], ['debit', -1]]) for (const r of all(`SELECT acc_${side} a, CASE WHEN ym<? THEN 'P' ELSE ym END k, sum(amount) v FROM entries WHERE ym<=? AND ${like('acc_' + side)} AND NOT (acc_debit=acc_credit) GROUP BY 1,2`, `${Y}-01`, toYm)) {
       const row = M(r.a, '', null); if (!row) continue; const o = m.get(row) || m.set(row, {}).get(row), x = o[r.k] || (o[r.k] = { due: 0, paid: 0 }); if (sg > 0) x.due += r.v; else x.paid += r.v; }
-    const ms = months(`${Y}-01`, `${Y}-12`);
+    const ms = months(`${Y}-01`, toYm);
     const secs = TAX_R.map(([no, t, items]) => ({ no, t, rows: items.map(n => { const o = m.get(n) || {}, P = o.P || { due: 0, paid: 0 }; let bal = P.due - P.paid;
       const mm = ms.map(k => { const x = o[k] || { due: 0, paid: 0 }; bal += x.due - x.paid; return { ym: k, due: x.due, paid: x.paid, bal }; });
       return { n, prior: { due: P.due, paid: P.paid, bal: P.due - P.paid }, year: { due: mm.reduce((s, x) => s + x.due, 0), paid: mm.reduce((s, x) => s + x.paid, 0), bal }, mm }; }) }));
-    return { year: Y, secs, accs: pres };
+    return { year: Y, to: toYm, m: +toYm.slice(5, 7), secs, accs: pres };
   }
 
   function compute(o = {}) {
     const { from, to } = o, term = +o.term || 30;
-    return { from, to, term, ar: debtRep('ar', from, to, term), ap: debtRep('ap', from, to, term), inv: inv(from, to), invest: invest(from, to), tax: tax(to.slice(0, 4)), rules: rules(), groups: { ar: AR_G, ap: AP_G, inv: INV_G, tax: TAX_R } };
+    return { from, to, term, ar: debtRep('ar', from, to, term), ap: debtRep('ap', from, to, term), inv: inv(from, to), invest: invest(from, to), tax: tax(to), rules: rules(), groups: { ar: AR_G, ap: AP_G, inv: INV_G, tax: TAX_R } };
   }
   return { compute, rules, setRules, setInvestAdj, defaults: () => DEF };
 }

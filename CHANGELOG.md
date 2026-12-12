@@ -1,5 +1,11 @@
 # Lịch sử phiên bản
 
+## 5.28.2
+- Giám sát tài chính – **7.7 Thuế phí**:
+  - Kỳ báo cáo: luỹ kế **từ tháng 1 đến "Đến tháng"** của năm báo cáo (trước đây lấy hết các tháng đã có dữ liệu trong năm, VD chọn đến T9 vẫn cộng T10, T11). Tiêu đề, cột và file Excel ghi rõ "T1 – T9/2026", chi tiết tháng chỉ đến tháng chọn.
+  - **Thuế TNCN chỉ lấy TK 333524**; **333522 = Thuế withholding khấu trừ từ cá nhân, tổ chức trong nước** (trước đây quy tắc "3335 → TNCN" đứng trước nên 333522 bị tính vào TNCN). Bỏ quy tắc 3335 → TNCN (kể cả trong quy tắc đã lưu); TK 3335x khác vào "Thuế khác".
+  - Quy tắc phân loại (7.1, 7.2, 7.3, 7.7): TK có **tiền tố dài nhất** được ưu tiên, không phụ thuộc thứ tự dòng.
+
 ## 5.28.1
 - Sửa lỗi Excel báo **"We found a problem with some content… Do you want us to try to recover…"** khi mở file xuất (sao kê ngân hàng và mọi file Excel có định dạng chuẩn từ 5.12.2): phần thiết lập in (lề, khổ giấy, co 1 trang) bị chèn SAU thẻ bỏ qua cảnh báo "số lưu dạng chữ" (ignoredErrors) – sai thứ tự phần tử theo chuẩn OOXML. Giờ chèn đúng vị trí (trước headerFooter / ignoredErrors / drawing…). Đã kiểm tra thứ tự toàn bộ phần tử sheet trên các loại file xuất (bảng, biểu mẫu, sổ, sao kê).
 
