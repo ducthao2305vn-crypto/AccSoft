@@ -847,9 +847,11 @@ ${g.rows.map((x, i) => `<tr><td style="${td}">${i + 1}</td><td style="${td}"><b>
     const BS = require('./engine/bankstmt'), ok = [], err = [];
     for (const f of filePaths) { try { ok.push({ ...BS.parse(fs.readFileSync(f), path.basename(f), XLSX), file: path.basename(f) }); } catch (e) { err.push(path.basename(f) + ': ' + e.message); } }
     return { res: ok.length ? await qa('bsImport', ok) : [], err }; });
-  handle('bs:xlsxEn', async (_e, from, to, banks) => saveXlsx(`Bank_Statement_${(banks && banks.length ? banks.join('-') : 'All')}_${from}_${to}.xlsx`, require('./engine/bankstmt').bookEn(await qa('bsReport', from, to, banks || [], []), XLSX)));
+  const bsTag = (banks, accs, all) => accs && accs.length ? (accs.length <= 3 ? accs.join('-') : accs.length + (all === 'All' ? 'Accounts' : 'TK')) : banks && banks.length ? banks.join('-') : all;
+  handle('bs:xlsxEn', async (_e, from, to, banks, accs) => saveXlsx(`Bank_Statement_${bsTag(banks, accs, 'All')}_${from}_${to}.xlsx`, require('./engine/bankstmt').bookEn(await qa('bsReport', from, to, banks || [], accs || []), XLSX)));
   handle('bs:xlsx', async (_e, from, to, banks, accs, tol) => { const r = await qa('bsReport', from, to, banks || [], accs || []), rc = await qa('bsRecon', from, to, banks || [], tol || 5);
-    return saveXlsx(`SaoKe_${(banks && banks.length ? banks.join('-') : 'TatCa')}_${from}_${to}.xlsx`, require('./engine/bankstmt').book(r, XLSX, rc)); });
+    if (accs && accs.length) rc.groups = rc.groups.filter(g => (g.accs || []).some(a => accs.includes(a.acc))); /* đối chiếu chỉ các nhóm TK kế toán có tài khoản đã chọn */
+    return saveXlsx(`SaoKe_${bsTag(banks, accs, 'TatCa')}_${from}_${to}.xlsx`, require('./engine/bankstmt').book(r, XLSX, rc)); });
   handle('bp:import', async (_e, year, mode) => { const { canceled, filePaths } = await dialog.showOpenDialog(win, { filters: [{ name: 'Excel', extensions: ['xlsx', 'xls', 'xlsb'] }], properties: ['openFile'] }); if (canceled || !filePaths[0]) return null;
     const wb = XLSX.read(fs.readFileSync(filePaths[0]), { type: 'buffer' }), ws = wb.Sheets[wb.SheetNames.find(n => !wb.Sheets[n]['!hidden']) || wb.SheetNames[0]];
     const r = { ...(await qa('bpImport', XLSX.utils.sheet_to_json(ws, { header: 1, defval: '', raw: true }), year, mode)), file: path.basename(filePaths[0]) };

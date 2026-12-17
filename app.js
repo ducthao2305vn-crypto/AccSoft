@@ -2272,23 +2272,27 @@ async function vDT(){const H=$('#dtBody');ls.set('dtPick',DTF);H.innerHTML='<div
 const BPF=lsF('bpPick',{tab:'cmp',year:new Date().getFullYear(),from:1,to:Math.max(1,new Date().getMonth()),view:'co',dept:'',mon:false,q:'',over:false});
 
 const prevM=ym=>{let [y,m]=ym.split('-').map(Number);m--;if(!m){m=12;y--}return `${y}-${String(m).padStart(2,'0')}`};
-const BSF=lsF('bsPick',{ym:'',banks:[],accs:[],q:'',acc:'',tab:'sk',tol:5,st:'none'});
+const BSF=lsF('bsPick',{ym:'',banks:[],accs:[],q:'',acc:'',tab:'sk',tol:5,st:'none',xa:[],xf:'',xt:''});
 async function vBS(){const H=$('#bsBody');H.innerHTML='<div class="card"><span class="spin"></span></div>';
   const [A,M]=await Promise.all([aq('bsAccounts'),aq('bsMonths')]);
   if(!BSF.ym||!M.includes(BSF.ym))BSF.ym=M[0]||new Date().toISOString().slice(0,7);ls.set('bsPick',BSF);
   const last=d=>{const [y,m]=d.split('-').map(Number);return `${d}-${String(new Date(y,m,0).getDate()).padStart(2,'0')}`},from=BSF.ym+'-01',to=last(BSF.ym);
   const BK=['BNCTL','BNU','MANDIRI','MOSAN'],r=await aq('bsReport',from,to,BSF.banks,BSF.accs);
+  // xuất Excel: tài khoản đã tích (không chọn = tất cả đang hiện) và kỳ từ tháng – đến tháng (mặc định tháng đang xem)
+  if(!Array.isArray(BSF.xa))BSF.xa=[];const xf=BSF.xf&&M.includes(BSF.xf)?BSF.xf:BSF.ym,xt=BSF.xt&&M.includes(BSF.xt)&&BSF.xt>=xf?BSF.xt:(BSF.ym>=xf?BSF.ym:xf);
+  const xaSel=()=>{const vis=new Set(r.accs.map(a=>a.acc));return BSF.xa.filter(a=>vis.has(a))},xaN=()=>{const n=xaSel().length;return n?`Xuất ${n} / ${r.accs.length} TK đã chọn`:`Xuất tất cả ${r.accs.length} TK`};
   const card=(t,h,b,act='')=>`<div class="card"><div class="card-h"><div><h3>${t}</h3>${h?`<div class="hint">${h}</div>`:''}</div>${act}</div>${b}</div>`;
   const tot=k=>r.accs.reduce((s,a)=>s+(a[k]||0),0);
   const bar=`<div class="card" style="padding:12px 16px"><div class="row" style="flex-wrap:wrap;gap:10px">
     <button class="btn primary" id="bsImp">${ic('upload')}Nạp sao kê (chọn nhiều file)</button>
     <label>Tháng <select id="bsYm">${(M.length?M:[BSF.ym]).map(m=>`<option ${m===BSF.ym?'selected':''} value="${m}">${ymLbl(m)}</option>`).join('')}</select></label>
     <span class="mut">Ngân hàng:</span>${BK.map(b=>`<label class="chip"><input type="checkbox" data-bsb="${b}" ${BSF.banks.includes(b)?'checked':''}> ${b}</label>`).join('')}<span class="mut s">(không chọn = tất cả)</span>
-    <div style="flex:1"></div><button class="btn" id="bsXlsEn" title="Chỉ sao kê, tiếng Anh: Summary + All Transactions + mỗi tài khoản 1 sheet">${ic('download')}Xuất sao kê (English)</button><button class="btn" id="bsXls" title="Kèm cột và sheet đối chiếu hạch toán">${ic('download')}Xuất kèm đối chiếu</button></div></div>`;
+    <div style="flex:1"></div><div class="row" style="gap:6px;flex-wrap:nowrap;align-items:center"><span class="mut s" style="white-space:nowrap">Xuất từ</span><select id="bsXf">${(M.length?M:[BSF.ym]).slice().sort().map(m=>`<option ${m===xf?'selected':''} value="${m}">${ymLbl(m)}</option>`).join('')}</select><span class="mut s" style="white-space:nowrap">đến</span><select id="bsXt">${(M.length?M:[BSF.ym]).slice().sort().map(m=>`<option ${m===xt?'selected':''} value="${m}">${ymLbl(m)}</option>`).join('')}</select>
+    <span class="badge" id="bsXN" title="Tích chọn tài khoản ở bảng Tổng hợp theo tài khoản; không chọn = xuất mọi tài khoản đang hiện">${xaN()}</span><button class="btn" id="bsXlsEn" title="Chỉ sao kê, tiếng Anh: Summary + All Transactions + mỗi tài khoản 1 sheet">${ic('download')}Xuất sao kê (English)</button><button class="btn" id="bsXls" title="Kèm cột và sheet đối chiếu hạch toán">${ic('download')}Xuất kèm đối chiếu</button></div></div></div>`;
   const kp=`<div class="kpis">${kpi('','wallet','Số dư đầu tháng',fmt(tot('open')),`${num(r.accs.length)} tài khoản`)}${kpi('blue','coins','Tổng thu',fmt(tot('cr')))}${kpi('','file','Tổng chi',fmt(tot('dr')))}${kpi('','wallet','Số dư cuối',fmt(tot('close')),`${num(r.accs.reduce((s,a)=>s+a.rows.length,0))} giao dịch`)}</div>`;
   const chk=a=>a.bad?`<span class="badge b-H">${a.bad} dòng lệch số dư</span>`:a.gap?`<span class="badge b-M" title="Số dư đầu tháng khác số dư cuối dữ liệu trước – thiếu ngày">Thiếu dữ liệu ${fmt2(a.gap)}</span>`:a.rows.length?'<span class="badge s-fixed">Khớp</span>':'<span class="mut">Chưa có GD</span>';
   const sum=card('Tổng hợp theo tài khoản','Số dư đầu = số dư trước giao dịch đầu tiên của tháng. Kiểm tra: số dư chạy (đầu + thu − chi) so với số dư ngân hàng từng dòng. Bấm dòng để xem chi tiết; sửa "Tên gọi / TK kế toán" trực tiếp.',
-    tbl(['Ngân hàng','Số tài khoản','Tên gọi','TK kế toán','#Đầu tháng','#Thu','#Chi','#Cuối tháng','#Số GD','Dữ liệu đến','Kiểm tra',''],r.accs.map(a=>`<tr class="dbl ${BSF.acc===a.acc?'sel':''}" data-bsa="${esc(a.acc)}"><td><b>${a.bank}</b></td><td>${esc(a.acc)}</td>
+    tbl([`<input type="checkbox" id="bsXA" title="Chọn / bỏ chọn tất cả tài khoản để xuất Excel" ${r.accs.length&&xaSel().length===r.accs.length?'checked':''}>`,'Ngân hàng','Số tài khoản','Tên gọi','TK kế toán','#Đầu tháng','#Thu','#Chi','#Cuối tháng','#Số GD','Dữ liệu đến','Kiểm tra',''],r.accs.map(a=>`<tr class="dbl ${BSF.acc===a.acc?'sel':''}" data-bsa="${esc(a.acc)}"><td><input type="checkbox" data-bsx="${esc(a.acc)}" ${BSF.xa.includes(a.acc)?'checked':''} title="Chọn để xuất Excel"></td><td><b>${a.bank}</b></td><td>${esc(a.acc)}</td>
       <td><input class="inp s" data-bsal="${esc(a.acc)}" value="${esc(a.alias||'')}" placeholder="${esc((a.name||'').slice(0,30))}" style="width:150px"></td><td><input class="inp s" data-bsgl="${esc(a.acc)}" value="${esc(a.gl||'')}" placeholder="112…" style="width:80px"></td>
       <td class=n>${a.open==null?'':fmt2(a.open)}</td><td class=n>${fmt2(a.cr)}</td><td class=n>${fmt2(a.dr)}</td><td class=n><b>${a.close==null?'':fmt2(a.close)}</b></td><td class=n>${num(a.rows.length)}</td><td>${a.last?vn(a.last):''}</td><td>${chk(a)}</td>
       <td><button class="btn sm ghost" data-bsdel="${esc(a.acc)}" title="Xoá tài khoản và toàn bộ sao kê đã nạp">✕</button></td></tr>`),'Chưa có sao kê. Bấm "Nạp sao kê" để chọn file.'));
@@ -2324,12 +2328,17 @@ async function vBS(){const H=$('#bsBody');H.innerHTML='<div class="card"><span c
     H.innerHTML=bar+tabs+body.replace('<div class="card"><div class="card-h"><div><h3>Dòng sao kê',balAcc+'<div class="card"><div class="card-h"><div><h3>Dòng sao kê');window.__bsAll=all;}
   else H.innerHTML=bar+tabs+kp+sum+det;
   $('#bsImp').onclick=async()=>{try{const x=await api.bsImport();if(!x)return;const L=x.res.map(o=>`${o.bank} ${o.acc}: ${num(o.n)} GD ${o.d1?vn(o.d1)+' → '+vn(o.d2):''}${o.removed?` (thay ${num(o.removed)} dòng cũ)`:''}`);alert((L.length?'Đã nạp:\n'+L.join('\n'):'')+(x.err.length?'\n\nKhông đọc được:\n'+x.err.join('\n'):''));vBS()}catch(e){alert(e.message)}};
-  $('#bsXls').onclick=async()=>{try{const f=await api.bsXlsx(from,to,BSF.banks,[],+BSF.tol||5);if(f)alert('Đã xuất: '+f)}catch(e){alert(e.message)}};
-  $('#bsXlsEn').onclick=async()=>{try{const f=await api.bsXlsxEn(from,to,BSF.banks);if(f)alert('Đã xuất: '+f)}catch(e){alert(e.message)}};
+  const xr=()=>{const f=$('#bsXf').value,t=$('#bsXt').value;return [f<=t?f:t,f<=t?t:f]};
+  $('#bsXf').onchange=$('#bsXt').onchange=()=>{const [f,t]=xr();BSF.xf=f;BSF.xt=t;ls.set('bsPick',BSF)};
+  const xp=()=>{const [f,t]=xr();return [f+'-01',last(t),BSF.banks,xaSel()]};
+  $('#bsXls').onclick=async()=>{try{const [f0,t0,b,a]=xp();const f=await api.bsXlsx(f0,t0,b,a,+BSF.tol||5);if(f)alert('Đã xuất: '+f)}catch(e){alert(e.message)}};
+  $('#bsXlsEn').onclick=async()=>{try{const [f0,t0,b,a]=xp();const f=await api.bsXlsxEn(f0,t0,b,a);if(f)alert('Đã xuất: '+f)}catch(e){alert(e.message)}};
   $('#bsYm').onchange=e=>{BSF.ym=e.target.value;vBS()};
   if($('#bsQ'))$('#bsQ').oninput=deb(()=>{BSF.q=$('#bsQ').value;vBS().then(()=>{const e=$('#bsQ');if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length)}})},400);
   if($('#bsAll'))$('#bsAll').onclick=()=>{BSF.acc='';vBS()};
-  H.onchange=async e=>{if(e.target.id==='bsSt'){BSF.st=e.target.value;vBS();return}if(e.target.id==='bsTol'){BSF.tol=Math.max(0,+e.target.value||0);vBS();return}const b=e.target.dataset.bsb;if(b){BSF.banks=e.target.checked?[...BSF.banks,b]:BSF.banks.filter(x=>x!==b);BSF.acc='';vBS();return}
+  H.onchange=async e=>{if(e.target.id==='bsXA'){BSF.xa=e.target.checked?r.accs.map(a=>a.acc):[];ls.set('bsPick',BSF);H.querySelectorAll('[data-bsx]').forEach(c=>c.checked=e.target.checked);$('#bsXN').textContent=xaN();return}
+    const xa=e.target.dataset.bsx;if(xa!=null){BSF.xa=e.target.checked?[...new Set([...BSF.xa,xa])]:BSF.xa.filter(x=>x!==xa);ls.set('bsPick',BSF);$('#bsXN').textContent=xaN();const all=$('#bsXA');if(all)all.checked=xaSel().length===r.accs.length;return}
+    if(e.target.id==='bsSt'){BSF.st=e.target.value;vBS();return}if(e.target.id==='bsTol'){BSF.tol=Math.max(0,+e.target.value||0);vBS();return}const b=e.target.dataset.bsb;if(b){BSF.banks=e.target.checked?[...BSF.banks,b]:BSF.banks.filter(x=>x!==b);BSF.acc='';vBS();return}
     const al=e.target.dataset.bsal,gl=e.target.dataset.bsgl;if(al!=null){await aq('bsSetAcc',al,{alias:e.target.value.trim()})}if(gl!=null){await aq('bsSetAcc',gl,{gl:e.target.value.trim()})}};
   H.onclick=async e=>{const tb=e.target.closest('[data-bstab]');if(tb){BSF.tab=tb.dataset.bstab;vBS();return}
     const mk=e.target.closest('[data-bsmk],[data-bsun]');if(mk){const t=window.__bsAll[+(mk.dataset.bsmk??mk.dataset.bsun)];if(mk.dataset.bsun!=null){await aq('bsMark',t.a.acc,t.x,null);vBS();return}

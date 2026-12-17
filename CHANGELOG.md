@@ -1,5 +1,8 @@
 # Lịch sử phiên bản
 
+## 5.30.1
+- Quản lý sao kê ngân hàng: **chọn tài khoản ngân hàng để xuất Excel** – cột tích chọn ở bảng "Tổng hợp theo tài khoản" (ô đầu cột chọn / bỏ tất cả), nhãn "Xuất n / m TK đã chọn" (không chọn = xuất mọi TK đang hiện); thêm **kỳ xuất từ tháng – đến tháng**. Áp dụng cho cả "Xuất sao kê (English)" và "Xuất kèm đối chiếu" (đối chiếu chỉ các nhóm TK kế toán có TK đã chọn). Lựa chọn được nhớ.
+
 ## 5.30.0
 - Trang mới **Sổ cái (Ledger)** (nhóm Sổ sách & phân tích): chọn tài khoản (tiền tố / nhiều TK / đúng mã), kỳ từ – đến, lọc đối tượng, tìm kiếm.
   - Cột mặc định: Ngày chứng từ, Số chứng từ, Diễn giải, TK đối ứng, Số tiền Nợ, Số tiền Có; dòng số dư đầu kỳ, cộng phát sinh, số dư cuối kỳ.

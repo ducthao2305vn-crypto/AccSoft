@@ -734,3 +734,4 @@ await p.evaluate(()=>window.api.q('stats'));
 - 5.29.2: taxm EXCL = 'Không tính (loại khỏi tờ khai)' – override giá trị Tax Type (taxm_ov) → không khớp SUMIFS nên tự loại; form trả excluded {n,a}, EXCL. DM thêm EXCL cuối danh sách (data validation A2:A{TYPES+2}).
 - 5.29.3: taxm ghi chú dòng ở settings `taxm_note` {sig: text≤500}; taxmSetOv nhận [{sig, type?, note?}] – chỉ cập nhật trường có mặt ('type' in x / 'note' in x). lines[].note. UI nháp TMN song song TMD.
 - 5.30.0: trang `gl` Sổ cái (engine/glbook.js book{acc,exact,from,to,bp,q,merge,limit}; glbookx.js; main 'gl:export', preload glExport; READ glBook). Đầu kỳ = account_date < from (gồm OPENING_BALANCE); contract/location = coalesce(field_adj, entries); merge theo date|doc; UI limit 5000, Excel limit 0 (đủ).
+- 5.30.1: bank (vBS) BSF.xa (TK chọn xuất, ∩ TK đang hiện), BSF.xf/xt (kỳ xuất tháng). bs:xlsxEn nhận accs (preload bsXlsxEn(f,t,b,a)); bs:xlsx lọc rc.groups theo accs; tên file bsTag.
