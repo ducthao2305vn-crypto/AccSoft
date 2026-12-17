@@ -1,5 +1,12 @@
 # Lịch sử phiên bản
 
+## 5.30.0
+- Trang mới **Sổ cái (Ledger)** (nhóm Sổ sách & phân tích): chọn tài khoản (tiền tố / nhiều TK / đúng mã), kỳ từ – đến, lọc đối tượng, tìm kiếm.
+  - Cột mặc định: Ngày chứng từ, Số chứng từ, Diễn giải, TK đối ứng, Số tiền Nợ, Số tiền Có; dòng số dư đầu kỳ, cộng phát sinh, số dư cuối kỳ.
+  - Tích chọn thêm cột: Hợp đồng, Mã vị trí (dùng giá trị đã điều chỉnh), Đề nghị tạm ứng, Đối tượng (vế của TK sổ cái), Số dư luỹ kế.
+  - 2 chế độ: **Không gộp** (từng dòng hạch toán) / **Gộp theo số chứng từ** (mỗi chứng từ + ngày một dòng, Nợ / Có cộng riêng, TK đối ứng và các trường nối giá trị khác nhau, cột Số dòng).
+  - Xuất Excel đủ dòng theo các cột đã chọn, tổng và số dư bằng công thức.
+
 ## 5.29.3
 - Tờ khai thuế tháng – Chi tiết & Tax Type: thêm cột **Ghi chú / lý do không tính** cho từng dòng (nháp → Lưu cùng Tax Type, giữ khi nạp lại dữ liệu). Dòng chọn "Không tính" chưa có lý do được tô đỏ và nhắc khi lưu; tìm kiếm theo ghi chú. Excel: ghi chú ra cột "Note / lý do không tính" của sheet chi tiết.
 
