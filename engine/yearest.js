@@ -159,10 +159,13 @@ function make(plMonths, getJ, putJ, verFn, bsFn) {
       const useDrv = !want && DRV[c] && DRV[c].some(k => manK.has(k)) && ok('drv');
       const meth = cut >= 12 ? null : want && ok(want) ? want : useDrv ? 'drv' : BSAUTO.filter(m => bt[m] != null && ok(m)).sort((a, b) => bt[a] - bt[b])[0] || 'flat';
       info[c] = { method: meth, chosen: want ? 'tay' : useDrv ? 'auto-b02' : 'auto', bt, e: meth ? bsEst(S, HS, cut, c, meth, mkDv(Y, c)) : [], drv: DRV[c] ? DRV[c].map(k => DRVN[k]).join(' + ') : null, fit: (() => { const f = drvFit(S, cut, c, mkDv(Y, c)); if (!f) return null; const dv = mkDv(Y, c), a = (dv(cut) + dv(cut - 1) + dv(cut - 2)) / 3; return { ...f, days: Math.abs(a) > 1e-6 ? Math.round(S[cut][c] / a * 30) : null }; })() }; }
-    const man = {};
+    const man = {}, NAT = getJ('ye_nat', {}), nat = (k, m) => NAT[`${Y}|${k}|${m}`], natUse = {};
     for (let m = cut + 1; m <= 12; m++) { const prev = V[m - 1], cur = {};
       for (const l of leaves) { const c = l.code; if (c === '110') continue;
         let v = c === '421b' ? prev[c] + (pat[m - 1] || 0) : c === '421' ? prev[c] : prev[c] + ((info[c] && info[c].e[m - cut - 1]) || 0);
+        // khấu hao / dự phòng từ file KQKD ước: hao mòn luỹ kế (229b, số âm) và dự phòng phải thu (138, số âm) tăng đúng bằng chi phí trong tháng
+        if (c === '229b' && nat('dep', m) != null) { v = prev[c] - nat('dep', m); natUse[c] = 'khấu hao theo file KQKD ước'; }
+        if (c === '138' && nat('prov', m) != null) { v = prev[c] - nat('prov', m); natUse[c] = 'dự phòng theo file KQKD ước'; }
         const ov = OV[`${Y}|${c}|${m}`]; if (ov != null) { man[c + '|' + m] = v; v = +ov; } cur[c] = v; }
       // tiền = khoản cân đối: Δtiền = Δnguồn vốn − Δtài sản khác (chênh lệch sẵn có giữ nguyên)
       const sumKids = (code, X) => { const l = byCode[code]; return l.kids ? l.kids.reduce((a, k) => a + sumKids(k, X), 0) : (X[code] || 0); };
@@ -172,7 +175,7 @@ function make(plMonths, getJ, putJ, verFn, bsFn) {
     // dòng B01
     const prevDec = HS.length && HY[0] === Y - 1 ? HS[0][12] : null;
     const lines = base.map(l => ({ code: l.code, name: l.name, lvl: l.lvl, leaf: !l.kids, open: S[0][l.code] || 0, mo: V.slice(1).map((x, i) => ({ m: i + 1, v: x ? x[l.code] || 0 : null, kind: i + 1 <= cut ? 'act' : man[l.code + '|' + (i + 1)] != null ? 'man' : 'est', auto: man[l.code + '|' + (i + 1)], act: i + 1 > cut && S[i + 1] ? S[i + 1][l.code] : null })),
-      end: V[12] ? V[12][l.code] || 0 : null, prevDec: prevDec ? prevDec[l.code] || 0 : null, ...(info[l.code] || {}), e: undefined, special: l.code === '110' ? 'cân đối' : l.code === '421b' ? 'cộng LNST ước (B02)' : l.code === '421' ? 'giữ nguyên' : null }));
+      end: V[12] ? V[12][l.code] || 0 : null, prevDec: prevDec ? prevDec[l.code] || 0 : null, ...(info[l.code] || {}), e: undefined, natSrc: natUse[l.code] || null, special: l.code === '110' ? 'cân đối' : l.code === '421b' ? 'cộng LNST ước (B02)' : l.code === '421' ? 'giữ nguyên' : null }));
     // B03 gián tiếp cả năm: đầu năm → cuối năm ước
     const d = c => (V[12][c] || 0) - (S[0][c] || 0), pbt = P.lines.find(l => l.k === 'pbt').full, tax = P.lines.find(l => l.k === 'tax').full, patY = P.lines.find(l => l.k === 'pat').full;
     const CF = [['01', 'Lợi nhuận trước thuế', pbt], ['02', 'Khấu hao TSCĐ (tăng hao mòn luỹ kế)', -d('229b')], ['03', 'Các khoản dự phòng', -d('138') - d('149')],
@@ -183,16 +186,64 @@ function make(plMonths, getJ, putJ, verFn, bsFn) {
     const INV = [['21', 'Mua sắm, xây dựng TSCĐ, XDCB dở dang (tăng nguyên giá)', -(d('221') + d('227') + d('240'))], ['23', 'Đầu tư tài chính ngắn hạn (tăng −)', -d('120')], ['25', 'Đầu tư tài chính dài hạn (tăng −)', -d('250')]];
     const inv = INV.reduce((a, x) => a + x[2], 0);
     const eq = ['421', '421b', '418', 'OB'].reduce((a, c) => a + d(c), 0) - patY;
-    const FINL = [['31', 'Nhận vốn góp của chủ sở hữu', d('411')], ['33', 'Tiền vay nhận (+) / trả nợ gốc (−) thuần', d('320') + d('338b')], ['36', 'Lợi nhuận đã chia, trích quỹ và biến động vốn chủ khác', eq]];
+    const FINL = [['31', 'Nhận vốn góp của chủ sở hữu', d('411')], ['33', 'Tiền vay nhận (+) / trả nợ gốc (−) thuần', d('320') + d('338b')], ['36', 'Lợi nhuận đã chia / chuyển về chủ sở hữu, trích quỹ, biến động vốn chủ khác (= biến động LNCPP, quỹ − LNST trong năm)', eq]];
     const fin = FINL.reduce((a, x) => a + x[2], 0), open = S[0]['110'] || 0, close = V[12]['110'] || 0, resid = (close - open) - (op + inv + fin);
-    const cf = [{ code: 'I', name: 'I. LƯU CHUYỂN TIỀN TỪ HOẠT ĐỘNG KINH DOANH', h: 1 }, ...CF.map(([code, name, v]) => ({ code, name, v })), { code: '20', name: 'Lưu chuyển tiền thuần từ hoạt động kinh doanh', v: op, b: 1 },
-      { code: 'II', name: 'II. LƯU CHUYỂN TIỀN TỪ HOẠT ĐỘNG ĐẦU TƯ', h: 1 }, ...INV.map(([code, name, v]) => ({ code, name, v })), { code: '30', name: 'Lưu chuyển tiền thuần từ hoạt động đầu tư', v: inv, b: 1 },
-      { code: 'III', name: 'III. LƯU CHUYỂN TIỀN TỪ HOẠT ĐỘNG TÀI CHÍNH', h: 1 }, ...FINL.map(([code, name, v]) => ({ code, name, v })), { code: '40', name: 'Lưu chuyển tiền thuần từ hoạt động tài chính', v: fin, b: 1 },
+    const cf = [{ code: 'I', name: 'I. LƯU CHUYỂN TIỀN TỪ HOẠT ĐỘNG KINH DOANH', h: 1 }, ...CF.map(([code, name, v]) => ({ code, name, v })), { code: '20', name: 'Lưu chuyển tiền thuần từ hoạt động kinh doanh (20 = 01 → 15)', v: op, b: 1 },
+      { code: 'II', name: 'II. LƯU CHUYỂN TIỀN TỪ HOẠT ĐỘNG ĐẦU TƯ', h: 1 }, ...INV.map(([code, name, v]) => ({ code, name, v })), { code: '30', name: 'Lưu chuyển tiền thuần từ hoạt động đầu tư (30 = 21 + 23 + 25)', v: inv, b: 1 },
+      { code: 'III', name: 'III. LƯU CHUYỂN TIỀN TỪ HOẠT ĐỘNG TÀI CHÍNH', h: 1 }, ...FINL.map(([code, name, v]) => ({ code, name, v })), { code: '40', name: 'Lưu chuyển tiền thuần từ hoạt động tài chính (40 = 31 + 33 + 36)', v: fin, b: 1 },
       ...(Math.abs(resid) > 0.5 ? [{ code: '—', name: 'Chênh lệch chưa phân loại (TK chưa vào chỉ tiêu B01 / chênh lệch cân đối sẵn có)', v: resid }] : []),
       { code: '50', name: 'Lưu chuyển tiền thuần trong năm (50 = 20 + 30 + 40)', v: close - open, b: 1 }, { code: '60', name: 'Tiền và tương đương tiền đầu năm', v: open, b: 1 }, { code: '70', name: 'Tiền và tương đương tiền cuối năm (ước)', v: close, b: 1 }];
     return { ...P, bs: { lines, methods: BSM, cf, diff: { open: (S[0]['270'] || 0) - (S[0]['440'] || 0), end: (V[12]['270'] || 0) - (V[12]['440'] || 0) } } };
   }
   const setBsOv = list => { const m = getJ('ye_bs_ov', {}); for (const x of [].concat(list || [])) { if (!x || !x.year || !x.code || !x.m) continue; const key = `${x.year}|${x.code}|${x.m}`; if (x.v == null || x.v === '') delete m[key]; else m[key] = +x.v; } putJ('ye_bs_ov', m); return { n: Object.keys(m).length }; };
-  return { compute, setOv, bs, setBsOv, METHODS, BSM };
+
+  /* ---------- Nạp file "Kết quả kinh doanh ước" (mẫu quản trị: doanh thu / tổng chi phí / khấu hao / opex / thuế TNDN … theo cột "Tháng N") ----------
+     Quy đổi sang B02: chi phí hoạt động (tổng chi phí − chi phí tài chính) phân bổ vào giá vốn / CP bán hàng / CP quản lý theo tỷ trọng thực tế luỹ kế năm
+     (chưa có → năm trước). Khấu hao, dự phòng ghi riêng (ye_nat) để ước trực tiếp hao mòn luỹ kế (229b) và dự phòng (138) trên B01. */
+  const nz = t => String(t == null ? '' : t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().replace(/\s+/g, ' ').trim();
+  const KQR = [['rev', /^doanh thu ban hang va cung cap dich vu$/], ['dedRaw', /khuyen mai va cac khoan giam tru doanh thu/], ['finInc', /^doanh thu hoat dong tai chinh$/], ['othInc', /^doanh thu khac$/],
+    ['totalCost', /^tong chi phi$/], ['dep', /^chi phi khau hao$/], ['finExp', /^chi phi hoat dong tai chinh$/], ['opex', /^chi phi opex$/], ['pay', /^chi phi nhan cong/], ['prov', /^cac khoan trich lap du phong$/],
+    ['taxCur', /^thue thu nhap doanh nghiep \(hien hanh\)/], ['taxDef', /^thue thu nhap doanh nghiep \(hoan lai\)/], ['pbt', /^ebt \(loi nhuan ke toan truoc thue/], ['pat', /^loi nhuan sau thue tndn/],
+    ['ebitda', /^ebitda$/], ['ocf', /^dong tien rong tu hoat dong sxkd/]];
+  const KQN = { rev: 'Doanh thu bán hàng và cung cấp dịch vụ', dedRaw: 'Doanh thu khuyến mại và các khoản giảm trừ doanh thu', finInc: 'Doanh thu hoạt động tài chính', othInc: 'Doanh thu khác', totalCost: 'Tổng chi phí',
+    dep: 'Chi phí khấu hao', finExp: 'Chi phí hoạt động tài chính', opex: 'Chi phí Opex', pay: 'Chi phí nhân công', prov: 'Các khoản trích lập dự phòng', taxCur: 'Thuế TNDN hiện hành', taxDef: 'Thuế TNDN hoãn lại',
+    pbt: 'EBT (lợi nhuận trước thuế)', pat: 'Lợi nhuận sau thuế', ebitda: 'EBITDA', ocf: 'Dòng tiền ròng từ HĐ SXKD' };
+  function kqPreview(aoa, year) {
+    const rows = (aoa || []).map(r => (r || []).map(c => c == null ? '' : c)), monRe = /^(thang|t|month)\s*(\d{1,2})$/;
+    let hr = -1, cols = []; for (let i = 0; i < rows.length && hr < 0; i++) { const cs = []; rows[i].forEach((c, j) => { const m = nz(c).match(monRe); if (m && +m[2] >= 1 && +m[2] <= 12) cs.push([j, +m[2]]); }); if (cs.length) { hr = i; cols = cs; } }
+    if (hr < 0) return { err: 'Không tìm thấy dòng tiêu đề có cột "Tháng N" (vd "Tháng 12").' };
+    const lc = (() => { const j = rows[hr].findIndex(c => /tieng viet/.test(nz(c))); return j >= 0 ? j : cols[0][0] - 1; })();
+    const val = {}, at = {}; // key → {m: v}
+    for (let i = hr + 1; i < rows.length; i++) { const r = rows[i]; if (r.some(c => monRe.test(nz(c)))) break; // khối chi tiết phía dưới
+      const lb = nz(r[lc]); if (!lb) continue; const hit = KQR.find(([k, re]) => !at[k] && re.test(lb)); if (!hit) continue; const k = hit[0]; at[k] = i + 1; val[k] = {};
+      for (const [j, m] of cols) { const v = typeof r[j] === 'number' ? r[j] : +String(r[j]).replace(/,/g, ''); val[k][m] = isFinite(v) ? v : 0; } }
+    if (!at.rev) return { err: 'Không thấy dòng "Doanh thu bán hàng và cung cấp dịch vụ" trong file.' };
+    // tỷ trọng phân bổ chi phí hoạt động: thực tế luỹ kế năm (các tháng đã có số) → năm trước
+    const D = monthData(), sh = (y, ms) => { const t = { cogs: 0, sell: 0, admin: 0 }; for (const m of ms) { const x = D[ym(y, m)]; if (x) for (const k in t) t[k] += x[k] || 0; } const s = t.cogs + t.sell + t.admin; return s > 0 ? { cogs: t.cogs / s, sell: t.sell / s, admin: t.admin / s } : null; };
+    const firstM = Math.min(...cols.map(c => c[1])), Y = +year;
+    let share = sh(Y, Array.from({ length: firstM - 1 }, (_, i) => i + 1)), shareSrc = `thực tế T1–T${firstM - 1}/${Y}`;
+    if (!share) { share = sh(Y - 1, Array.from({ length: 12 }, (_, i) => i + 1)); shareSrc = `cả năm ${Y - 1}`; }
+    if (!share) { share = { cogs: 1, sell: 0, admin: 0 }; shareSrc = 'chưa có số thực – đưa hết vào giá vốn'; }
+    const g = (k, m) => val[k] ? val[k][m] || 0 : 0;
+    const months = cols.map(([, m]) => {
+      const opCost = val.totalCost ? g('totalCost', m) - g('finExp', m) : g('dep', m) + g('opex', m);
+      const b02 = { rev: g('rev', m), ded: -g('dedRaw', m), finInc: g('finInc', m), othInc: g('othInc', m), finExp: g('finExp', m), othExp: 0,
+        cogs: opCost * share.cogs, sell: opCost * share.sell, admin: opCost * share.admin, tax: g('taxCur', m) + g('taxDef', m) };
+      const pbt = b02.rev - b02.ded + b02.finInc + b02.othInc - b02.cogs - b02.sell - b02.admin - b02.finExp - b02.othExp;
+      return { m, b02, nat: { dep: val.dep ? g('dep', m) : null, prov: val.prov ? g('prov', m) : null, pay: val.pay ? g('pay', m) : null },
+        ref: { pbt: val.pbt ? g('pbt', m) : null, pat: val.pat ? g('pat', m) : null, ebitda: val.ebitda ? g('ebitda', m) : null, ocf: val.ocf ? g('ocf', m) : null, opCost }, check: { pbt, pat: pbt - b02.tax } }; });
+    return { year: Y, months, share, shareSrc, found: Object.entries(KQN).map(([k, n]) => ({ k, n, row: at[k] || null })), headerRow: hr + 1 };
+  }
+  // lưu: B02 vào ye_ov (chỉnh tay), khấu hao / dự phòng vào ye_nat; months: [{m, b02, nat}] – b02 null → xoá
+  function kqApply(o) {
+    const Y = +o.year, ov = getJ('ye_ov', {}), nat = getJ('ye_nat', {}), meta = getJ('ye_kq_meta', {});
+    for (const x of o.months || []) { const m = +x.m; if (!(m >= 1 && m <= 12)) continue;
+      for (const [k] of BASE) { const key = `${Y}|${k}|${m}`; if (x.b02 && x.b02[k] != null && isFinite(+x.b02[k])) ov[key] = Math.round(+x.b02[k] * 100) / 100; else if (o.clear) delete ov[key]; }
+      for (const k of ['dep', 'prov', 'pay']) { const key = `${Y}|${k}|${m}`; if (x.nat && x.nat[k] != null && isFinite(+x.nat[k])) nat[key] = +x.nat[k]; else delete nat[key]; } }
+    if (o.clear) delete meta[Y]; else meta[Y] = { file: o.file || '', at: new Date().toISOString().slice(0, 16).replace('T', ' '), months: (o.months || []).map(x => +x.m), ref: Object.fromEntries((o.months || []).map(x => [x.m, x.ref || {}])) };
+    putJ('ye_ov', ov); putJ('ye_nat', nat); putJ('ye_kq_meta', meta); return { n: (o.months || []).length };
+  }
+  const kqMeta = y => (getJ('ye_kq_meta', {}) || {})[+y] || null;
+  return { compute, setOv, bs, setBsOv, kqPreview, kqApply, kqMeta, METHODS, BSM };
 }
 module.exports = { make, METHODS, BASE };

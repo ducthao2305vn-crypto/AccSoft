@@ -71,6 +71,7 @@ contextBridge.exposeInMainWorld('api', {
   mgImport: () => ipcRenderer.invoke('mg:import'),
   mgTpl: ent => ipcRenderer.invoke('mg:tpl', ent),
   mgImportEnt: ent => ipcRenderer.invoke('mg:importEnt', ent),
+  yePickKq: () => ipcRenderer.invoke('ye:pickKq'),
   mgExport: (name, o) => ipcRenderer.invoke('mg:export', name, o),
   fsExport: name => ipcRenderer.invoke('fs:export', name),
   fsPdf: (html, name) => ipcRenderer.invoke('fs:pdf', html, name),

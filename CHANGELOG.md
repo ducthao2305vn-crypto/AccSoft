@@ -1,5 +1,12 @@
 # Lịch sử phiên bản
 
+## 5.34.0
+- Ước báo cáo năm: nút **Nạp KQKD ước** – nạp file kết quả kinh doanh ước theo mẫu quản trị (cột "Tháng N", dòng Doanh thu bán hàng / khuyến mại – giảm trừ / DT tài chính / Tổng chi phí / Chi phí khấu hao / Opex / Dự phòng / Thuế TNDN / EBT…).
+  - Quy đổi sang B02: chi phí hoạt động (Tổng chi phí − CP tài chính) phân bổ vào giá vốn / CP bán hàng / CP quản lý theo tỷ trọng thực tế luỹ kế năm (chưa có → năm trước); kiểm tra LNTT quy đổi = EBT trong file.
+  - Xem trước → Lưu → xác nhận; chỉ ghi các tháng ước (sau tháng số thực). Số B02 ghi thành số chỉnh tay (giữ khi nạp lại dữ liệu); "Bỏ số đã nạp" để về ước tự động.
+  - B01: khấu hao trong file → hao mòn luỹ kế (229b), trích lập dự phòng → dự phòng phải thu (138) dùng trực tiếp; phải thu / phải trả / tồn kho theo driver B02 mới.
+- B03: ghi rõ công thức dòng tổng (20, 30, 40 = 31 + 33 + 36) để tránh hiểu nhầm 36 và 40 là 2 lần.
+
 ## 5.33.1
 - Ước báo cáo năm: sửa lỗi tab B01 "Cannot read properties of null (reading '131')" khi chọn "Số thực đến tháng" lớn hơn tháng có dữ liệu (vd T12 khi số liệu mới đến T11).
   - Tháng chưa có số hạch toán không chọn làm "số thực" được nữa (khoá trong danh sách, số cũ đã lưu tự về tháng cuối có dữ liệu) → tháng đó là tháng ước và nhập tay được ở tab "B02 theo tháng".
