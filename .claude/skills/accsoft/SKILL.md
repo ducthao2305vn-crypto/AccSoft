@@ -739,3 +739,4 @@ await p.evaluate(()=>window.api.q('stats'));
 
 - 5.32.0: yearest.bs(o) (query yeBs, WRITE yeSetBsOv, setting ye_bs_ov key year|code|m = số dư cuối tháng). bsFn = FIN.balanceSheet (lines có kids; lá = kids null). Tiền 110 = plug, 421b += PAT tháng ước, 421 giữ nguyên. CF gián tiếp map lá → mục 01..36. UI: tab bs/cf trong vYE, YEB cache, YEF.bsMethods.
 - 5.33.0: yearest DRV map (code → khoá B02), drvFit(S,cut,code,dv) LS 3 lag + ridge, dv.bal lấy số dư tháng năm trước qua bsAt; mkDv(yr,code) dùng pm (B02 tháng của năm ước) cho tháng > cut. chosen 'auto-b02' khi khoá driver có kind 'man'. Test t27.db (mkye2.js: thu tiền 131 trễ 1–2 tháng) → drv sai số 0,4% < season 1,1%.
+- 5.33.1: yearest.compute cut = min(o.cut, dataLast) (tháng chưa có số không là 'thực'); #yeC disable option > dataLast; bs() lấp S[m] trống = S[m-1].

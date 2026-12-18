@@ -56,7 +56,8 @@ function make(plMonths, getJ, putJ, verFn, bsFn) {
   function compute(o = {}) {
     const D = monthData(), yms = Object.keys(D).sort(); if (!yms.length) return { empty: true };
     const lastYm = yms.at(-1), year = +o.year || +lastYm.slice(0, 4), dataLast = yms.filter(x => x.startsWith(year + '-')).map(x => +x.slice(5)).sort((a, b) => a - b).at(-1) || 0;
-    const cut = Math.max(0, Math.min(12, o.cut === '' || o.cut == null ? dataLast : +o.cut));
+    // tháng chưa có dữ liệu không thể là "số thực" → giới hạn cut ≤ tháng cuối có dữ liệu (để các tháng sau được ước / nhập tay)
+    const cut = Math.max(0, Math.min(12, dataLast, o.cut === '' || o.cut == null ? dataLast : +o.cut));
     const FY = fullYears(D).filter(y => y < year), nH = Math.max(1, Math.min(10, +o.hist || 3)), H = FY.slice(0, nH);
     const OV = getJ('ye_ov', {}), M = o.methods || {}, sc = o.scen || {}, sRev = 1 + (+sc.rev || 0) / 100, sCost = 1 + (+sc.cost || 0) / 100;
     const lines = [], P = Array.from({ length: 12 }, () => ({})), PA = {}; // P: tháng → chỉ tiêu (số dùng: thực tế hoặc ước); PA: cả năm theo từng năm lịch sử
@@ -135,6 +136,7 @@ function make(plMonths, getJ, putJ, verFn, bsFn) {
   function bs(o = {}) {
     const P = compute(o); if (P.empty) return P; const D = monthData(), Y = P.year, cut = P.cut, OV = getJ('ye_bs_ov', {}), M = o.bsMethods || {};
     const S = bsSeries(D, Y, Math.max(cut, P.dataLast)); if (!S) return { ...P, bs: null, why: `Năm ${Y} chưa có dữ liệu tháng 1 – không dựng được số dư đầu năm.` };
+    for (let m = 1; m <= cut; m++) if (!S[m]) S[m] = S[m - 1]; // tháng trống giữa năm → giữ số dư tháng trước
     const HY = P.hist.filter(h => bsSeries(D, h, 12)), HS = HY.map(h => bsSeries(D, h, 12));
     const pm = Object.fromEntries(P.lines.filter(l => l.base).map(l => [l.k, l.mo.map(x => x.v)]));
     // driver: năm ước dùng số B02 (thực tế + ước + chỉnh tay); năm lịch sử dùng số thực

@@ -1,5 +1,10 @@
 # Lịch sử phiên bản
 
+## 5.33.1
+- Ước báo cáo năm: sửa lỗi tab B01 "Cannot read properties of null (reading '131')" khi chọn "Số thực đến tháng" lớn hơn tháng có dữ liệu (vd T12 khi số liệu mới đến T11).
+  - Tháng chưa có số hạch toán không chọn làm "số thực" được nữa (khoá trong danh sách, số cũ đã lưu tự về tháng cuối có dữ liệu) → tháng đó là tháng ước và nhập tay được ở tab "B02 theo tháng".
+  - Tháng trống giữa năm giữ số dư tháng trước.
+
 ## 5.33.0
 - Ước B01: thêm phương pháp **Theo driver B02** (vòng quay) cho phải thu KH (131 ← doanh thu), người mua trả trước (312 ← doanh thu), thuế phải nộp (313 ← doanh thu + thuế TNDN), trả trước người bán / tồn kho (132, 141 ← giá vốn), phải trả người bán / chi phí phải trả (311, 315 ← giá vốn + CP bán hàng + CP quản lý), phải trả người lao động (314 ← CP bán hàng + quản lý).
   - Số dư tháng t = w0·driver(t) + w1·driver(t−1) + w2·driver(t−2), hệ số học bằng bình phương tối thiểu trên 12 tháng thực tế gần nhất (hệ số âm / thiếu dữ liệu → hệ số vòng quay đơn). Hiện số ngày vòng quay ước tính.
