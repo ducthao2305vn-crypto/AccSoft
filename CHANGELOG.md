@@ -1,5 +1,12 @@
 # Lịch sử phiên bản
 
+## 5.31.0
+- Trang mới **Ước báo cáo năm** (nhóm cạnh Dự báo tài chính): ước thực hiện kết quả kinh doanh (B02) cả năm, linh động:
+  - Chọn năm và **"Số thực đến tháng"** bất kỳ (T1…T12) – các tháng sau được ước; chọn **1–5 năm lịch sử** (năm đủ 12 tháng).
+  - 7 phương pháp ước theo từng chỉ tiêu: mùa vụ (tỷ trọng tháng / luỹ kế các năm lịch sử), cùng kỳ × tăng trưởng 3 tháng gần nhất, bình quân 3 tháng, bình quân năm, tháng gần nhất, xu hướng, bằng 0. **Tự động** chọn phương pháp có sai số nhỏ nhất khi kiểm định lại trên các năm lịch sử (cùng tháng cắt); hiện sai số từng phương pháp.
+  - Tháng sau tháng cắt nhưng đã có số hạch toán → cột **ước / thực tế** để kiểm tra độ chính xác.
+  - Kịch bản ±% doanh thu / chi phí cho các tháng ước; bảng theo tháng chỉnh tay từng ô (nháp → Lưu, giữ khi nạp lại dữ liệu); so cùng kỳ và cả năm trước; xuất Excel.
+
 ## 5.30.1
 - Quản lý sao kê ngân hàng: **chọn tài khoản ngân hàng để xuất Excel** – cột tích chọn ở bảng "Tổng hợp theo tài khoản" (ô đầu cột chọn / bỏ tất cả), nhãn "Xuất n / m TK đã chọn" (không chọn = xuất mọi TK đang hiện); thêm **kỳ xuất từ tháng – đến tháng**. Áp dụng cho cả "Xuất sao kê (English)" và "Xuất kèm đối chiếu" (đối chiếu chỉ các nhóm TK kế toán có TK đã chọn). Lựa chọn được nhớ.
 
