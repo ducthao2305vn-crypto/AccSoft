@@ -1,5 +1,10 @@
 # Lịch sử phiên bản
 
+## 5.33.0
+- Ước B01: thêm phương pháp **Theo driver B02** (vòng quay) cho phải thu KH (131 ← doanh thu), người mua trả trước (312 ← doanh thu), thuế phải nộp (313 ← doanh thu + thuế TNDN), trả trước người bán / tồn kho (132, 141 ← giá vốn), phải trả người bán / chi phí phải trả (311, 315 ← giá vốn + CP bán hàng + CP quản lý), phải trả người lao động (314 ← CP bán hàng + quản lý).
+  - Số dư tháng t = w0·driver(t) + w1·driver(t−1) + w2·driver(t−2), hệ số học bằng bình phương tối thiểu trên 12 tháng thực tế gần nhất (hệ số âm / thiếu dữ liệu → hệ số vòng quay đơn). Hiện số ngày vòng quay ước tính.
+  - Driver tháng ước lấy từ B02 (gồm số chỉnh tay / kịch bản). Khi chỉ tiêu B02 có ô nhập tay, số dư liên quan tự chuyển sang driver (Tự động – có số B02 nhập tay).
+
 ## 5.32.0
 - Ước báo cáo năm: thêm tab **Cân đối kế toán (B01)** và **Lưu chuyển tiền tệ (B03)**.
   - B01: số dư thực tế đến tháng cắt, các tháng sau = tháng trước + biến động ước từng chỉ tiêu chi tiết (giữ nguyên / mùa vụ cùng tháng các năm lịch sử / bình quân 3 tháng / bình quân trong năm; tự động chọn theo sai số kiểm định số dư T12). 421b cộng LNST ước B02; 110 Tiền là khoản cân đối nên B01 luôn cân.

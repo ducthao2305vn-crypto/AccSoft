@@ -96,14 +96,35 @@ function make(plMonths, getJ, putJ, verFn, bsFn) {
   /* ---------- B01 cân đối kế toán & B03 lưu chuyển tiền tệ ước ----------
      Số dư cuối tháng từng chỉ tiêu B01 (bsFn(from, to).lines.cb); tháng sau cut: số dư = tháng trước + biến động ước (chỉ tiêu lá);
      LNST ước (B02) cộng vào 421b; Tiền (110) = khoản cân đối (biến động nguồn vốn − biến động tài sản khác, giữ nguyên chênh lệch sẵn có). */
-  const BSM = { flat: 'Giữ nguyên số dư', season: 'Biến động cùng tháng bình quân các năm lịch sử', avg3: 'Biến động bình quân 3 tháng gần nhất', avgYtd: 'Biến động bình quân các tháng trong năm' };
-  const BSAUTO = ['flat', 'season', 'avg3', 'avgYtd'], SPECIAL = new Set(['110', '421', '421b']);
+  // Ước theo driver (vòng quay): số dư = hệ số × bình quân 3 tháng của chỉ tiêu B02 dẫn dắt; hệ số = bình quân (số dư / driver) 3 tháng thực tế gần nhất
+  const DRV = { '131': ['rev'], '312': ['rev'], '313': ['rev', 'tax'], '132': ['cogs'], '141b': ['cogs'], '311': ['cogs', 'sell', 'admin'], '315': ['cogs', 'sell', 'admin'], '314': ['sell', 'admin'] };
+  const DRVN = { rev: 'doanh thu', tax: 'thuế TNDN', cogs: 'giá vốn', sell: 'CP bán hàng', admin: 'CP quản lý' };
+  const BSM = { drv: 'Theo driver B02 (vòng quay: số dư = hệ số × chỉ tiêu KQKD ước)', flat: 'Giữ nguyên số dư', season: 'Biến động cùng tháng bình quân các năm lịch sử', avg3: 'Biến động bình quân 3 tháng gần nhất', avgYtd: 'Biến động bình quân các tháng trong năm' };
+  const BSAUTO = ['drv', 'flat', 'season', 'avg3', 'avgYtd'], SPECIAL = new Set(['110', '421', '421b']);
   let BC = new Map();
   const bsAt = (y, m) => { const k = y + '|' + m + '|' + (verFn ? verFn() : ''); if (BC.has(k)) return BC.get(k); if (BC.size > 400) BC = new Map();
     const r = bsFn(`${y}-01`, ym(y, m)); const v = { cb: Object.fromEntries(r.lines.map(l => [l.code, l.cb || 0])), ob: Object.fromEntries(r.lines.map(l => [l.code, l.ob || 0])), lines: r.lines, diff: r.diff || 0 }; BC.set(k, v); return v; };
   // chuỗi số dư: [đầu năm, cuối T1, …, cuối T12] của năm y (null nếu chưa có dữ liệu tháng đó)
   function bsSeries(D, y, upto) { const b1 = D[ym(y, 1)] ? bsAt(y, 1) : null; if (!b1) return null; const S = [b1.ob]; for (let m = 1; m <= 12; m++) S.push(m <= upto && D[ym(y, m)] ? bsAt(y, m).cb : null); return S; }
-  function bsEst(S, H, cut, code, method) { // biến động ước tháng cut+1..12
+  /* Hệ số driver: số dư cuối tháng t ≈ w0·driver(t) + w1·driver(t−1) + w2·driver(t−2), ước bằng bình phương tối thiểu trên 12 tháng thực tế gần nhất
+     (gồm cả các tháng năm trước). Hệ số âm / thiếu dữ liệu → dùng hệ số đơn: số dư ÷ bình quân 3 tháng driver (vòng quay), bình quân 3 tháng gần nhất. */
+  function drvFit(S, cut, code, dv) {
+    if (!DRV[code] || !dv || !cut) return null; const bl = dv.bal, pts = [];
+    for (let t = cut - 11; t <= cut; t++) { const b = t >= 1 ? (S[t] ? S[t][code] : null) : bl(t); if (b == null) continue; pts.push([dv(t), dv(t - 1), dv(t - 2), b]); }
+    const simple = () => { const rs = pts.slice(-3).map(p => { const a = (p[0] + p[1] + p[2]) / 3; return Math.abs(a) > 1e-6 ? p[3] / a : null; }).filter(x => x != null); if (!rs.length) return null; const r = mean(rs) / 3; return { w: [r, r, r], kind: 'ratio' }; };
+    if (pts.length < 6) return simple();
+    const A = [[0, 0, 0], [0, 0, 0], [0, 0, 0]], y = [0, 0, 0], sc = mean(pts.map(p => Math.abs(p[0]))) || 1, lam = 1e-3 * pts.length * sc * sc;
+    for (const p of pts) for (let i = 0; i < 3; i++) { y[i] += p[i] * p[3]; for (let j = 0; j < 3; j++) A[i][j] += p[i] * p[j]; }
+    for (let i = 0; i < 3; i++) A[i][i] += lam;
+    const M = A.map((r, i) => [...r, y[i]]); for (let i = 0; i < 3; i++) { let k = i; for (let r = i + 1; r < 3; r++) if (Math.abs(M[r][i]) > Math.abs(M[k][i])) k = r; [M[i], M[k]] = [M[k], M[i]]; if (Math.abs(M[i][i]) < 1e-12) return simple();
+      for (let r = 0; r < 3; r++) if (r !== i) { const f = M[r][i] / M[i][i]; for (let c = i; c < 4; c++) M[r][c] -= f * M[i][c]; } }
+    const w = [0, 1, 2].map(i => M[i][3] / M[i][i]); if (w.some(x => x < -1e-9)) return simple();
+    const s1 = simple(), err = W => pts.reduce((a, p) => a + (p[3] - W[0] * p[0] - W[1] * p[1] - W[2] * p[2]) ** 2, 0);
+    return s1 && err(s1.w) <= err(w) ? s1 : { w, kind: 'fit' }; }
+  // dv(m): driver tháng m (m ≤ 0 → năm trước); dA(m) = bình quân 3 tháng m-2..m
+  function bsEst(S, H, cut, code, method, dv) { // biến động ước tháng cut+1..12
+    if (method === 'drv') { const f = drvFit(S, cut, code, dv); if (!f) return null; let prev = S[cut][code]; const out = [];
+      for (let m = cut + 1; m <= 12; m++) { const b = f.w.reduce((a, w, j) => a + w * dv(m - j), 0); out.push(b - prev); prev = b; } return out; }
     const d = m => S[m] != null && S[m - 1] != null ? S[m][code] - S[m - 1][code] : 0, rest = Array.from({ length: 12 - cut }, (_, i) => cut + 1 + i);
     if (method === 'flat') return rest.map(() => 0);
     if (method === 'avg3') { const w = Array.from({ length: Math.min(3, cut) }, (_, i) => d(cut - i)); return w.length ? rest.map(() => mean(w)) : null; }
@@ -114,20 +135,28 @@ function make(plMonths, getJ, putJ, verFn, bsFn) {
   function bs(o = {}) {
     const P = compute(o); if (P.empty) return P; const D = monthData(), Y = P.year, cut = P.cut, OV = getJ('ye_bs_ov', {}), M = o.bsMethods || {};
     const S = bsSeries(D, Y, Math.max(cut, P.dataLast)); if (!S) return { ...P, bs: null, why: `Năm ${Y} chưa có dữ liệu tháng 1 – không dựng được số dư đầu năm.` };
-    const HS = P.hist.map(h => bsSeries(D, h, 12)).filter(Boolean);
+    const HY = P.hist.filter(h => bsSeries(D, h, 12)), HS = HY.map(h => bsSeries(D, h, 12));
+    const pm = Object.fromEntries(P.lines.filter(l => l.base).map(l => [l.k, l.mo.map(x => x.v)]));
+    // driver: năm ước dùng số B02 (thực tế + ước + chỉnh tay); năm lịch sử dùng số thực
+    const mkDv = (yr, code) => { const ks = DRV[code]; if (!ks) return null;
+      const f = m => { let yy = yr, mm = m; while (mm <= 0) { yy--; mm += 12; } return ks.reduce((a, k) => a + (yy === Y && mm > cut ? (pm[k] ? pm[k][mm - 1] || 0 : 0) : ((D[ym(yy, mm)] || {})[k] || 0)), 0); };
+      f.bal = m => { let yy = yr, mm = m; while (mm <= 0) { yy--; mm += 12; } return D[ym(yy, mm)] && D[ym(yy, 1)] ? bsAt(yy, mm).cb[code] || 0 : null; }; return f; };
+    // chỉ tiêu B02 có ô chỉnh tay ở các tháng ước → số dư liên quan ưu tiên driver (người dùng có kết quả kinh doanh ước riêng)
+    const manK = new Set(P.lines.filter(l => l.base && l.mo.some(x => x.kind === 'man')).map(l => l.k));
     const base = (bsAt(Y, 1)).lines, leaves = base.filter(l => !l.kids), byCode = Object.fromEntries(base.map(l => [l.code, l]));
     const pat = P.lines.find(l => l.k === 'pat').mo.map(x => x.v);
     // giá trị từng tháng: thực tế đến cut, sau đó ước
     const V = Array.from({ length: 13 }, (_, m) => m <= cut ? { ...S[m] } : null), info = {};
     for (const l of leaves) { const c = l.code; if (SPECIAL.has(c)) continue;
       const bt = {}; for (const m of BSAUTO) { const errs = [];
-        for (let i = 0; i < HS.length; i++) { const hs = HS[i], others = HS.filter((_, j) => j !== i), e = bsEst(hs, others, cut, c, m); if (!e || !hs[12] || !hs[cut]) continue;
+        for (let i = 0; i < HS.length; i++) { const hs = HS[i], others = HS.filter((_, j) => j !== i), e = bsEst(hs, others, cut, c, m, mkDv(HY[i], c)); if (!e || !hs[12] || !hs[cut]) continue;
           const estDec = hs[cut][c] + e.reduce((a, x) => a + x, 0), act = hs[12][c], scale = Math.max(Math.abs(hs[12]['270'] || 0) * 0.01, Math.abs(act), 1e-6);
           errs.push(Math.abs(estDec - act) / scale); }
         bt[m] = errs.length ? mean(errs) : null; }
-      const want = M[c] && M[c] !== 'auto' ? M[c] : null, ok = m => !!bsEst(S, HS, cut, c, m);
-      const meth = cut >= 12 ? null : want && ok(want) ? want : BSAUTO.filter(m => bt[m] != null && ok(m)).sort((a, b) => bt[a] - bt[b])[0] || 'flat';
-      info[c] = { method: meth, chosen: want ? 'tay' : 'auto', bt, e: meth ? bsEst(S, HS, cut, c, meth) : [] }; }
+      const want = M[c] && M[c] !== 'auto' ? M[c] : null, ok = m => !!bsEst(S, HS, cut, c, m, mkDv(Y, c));
+      const useDrv = !want && DRV[c] && DRV[c].some(k => manK.has(k)) && ok('drv');
+      const meth = cut >= 12 ? null : want && ok(want) ? want : useDrv ? 'drv' : BSAUTO.filter(m => bt[m] != null && ok(m)).sort((a, b) => bt[a] - bt[b])[0] || 'flat';
+      info[c] = { method: meth, chosen: want ? 'tay' : useDrv ? 'auto-b02' : 'auto', bt, e: meth ? bsEst(S, HS, cut, c, meth, mkDv(Y, c)) : [], drv: DRV[c] ? DRV[c].map(k => DRVN[k]).join(' + ') : null, fit: (() => { const f = drvFit(S, cut, c, mkDv(Y, c)); if (!f) return null; const dv = mkDv(Y, c), a = (dv(cut) + dv(cut - 1) + dv(cut - 2)) / 3; return { ...f, days: Math.abs(a) > 1e-6 ? Math.round(S[cut][c] / a * 30) : null }; })() }; }
     const man = {};
     for (let m = cut + 1; m <= 12; m++) { const prev = V[m - 1], cur = {};
       for (const l of leaves) { const c = l.code; if (c === '110') continue;
@@ -139,7 +168,7 @@ function make(plMonths, getJ, putJ, verFn, bsFn) {
       cur['110'] = (prev['110'] || 0) + dN - dA; const ov = OV[`${Y}|110|${m}`]; if (ov != null) { man['110|' + m] = cur['110']; cur['110'] = +ov; }
       for (const l of base) if (l.kids) cur[l.code] = sumKids(l.code, cur); V[m] = cur; }
     // dòng B01
-    const prevDec = HS.length && P.hist[0] === Y - 1 ? HS[0][12] : null;
+    const prevDec = HS.length && HY[0] === Y - 1 ? HS[0][12] : null;
     const lines = base.map(l => ({ code: l.code, name: l.name, lvl: l.lvl, leaf: !l.kids, open: S[0][l.code] || 0, mo: V.slice(1).map((x, i) => ({ m: i + 1, v: x ? x[l.code] || 0 : null, kind: i + 1 <= cut ? 'act' : man[l.code + '|' + (i + 1)] != null ? 'man' : 'est', auto: man[l.code + '|' + (i + 1)], act: i + 1 > cut && S[i + 1] ? S[i + 1][l.code] : null })),
       end: V[12] ? V[12][l.code] || 0 : null, prevDec: prevDec ? prevDec[l.code] || 0 : null, ...(info[l.code] || {}), e: undefined, special: l.code === '110' ? 'cân đối' : l.code === '421b' ? 'cộng LNST ước (B02)' : l.code === '421' ? 'giữ nguyên' : null }));
     // B03 gián tiếp cả năm: đầu năm → cuối năm ước
