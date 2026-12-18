@@ -1,5 +1,11 @@
 # Lịch sử phiên bản
 
+## 5.32.0
+- Ước báo cáo năm: thêm tab **Cân đối kế toán (B01)** và **Lưu chuyển tiền tệ (B03)**.
+  - B01: số dư thực tế đến tháng cắt, các tháng sau = tháng trước + biến động ước từng chỉ tiêu chi tiết (giữ nguyên / mùa vụ cùng tháng các năm lịch sử / bình quân 3 tháng / bình quân trong năm; tự động chọn theo sai số kiểm định số dư T12). 421b cộng LNST ước B02; 110 Tiền là khoản cân đối nên B01 luôn cân.
+  - Sửa tay số dư cuối tháng từng chỉ tiêu (nháp → Lưu → xác nhận), giữ khi nạp lại dữ liệu.
+  - B03 gián tiếp cả năm từ biến động B01 + LNTT ước; xuất Excel thêm 2 sheet B01 / B03.
+
 ## 5.31.0
 - Trang mới **Ước báo cáo năm** (nhóm cạnh Dự báo tài chính): ước thực hiện kết quả kinh doanh (B02) cả năm, linh động:
   - Chọn năm và **"Số thực đến tháng"** bất kỳ (T1…T12) – các tháng sau được ước; chọn **1–5 năm lịch sử** (năm đủ 12 tháng).

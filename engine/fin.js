@@ -142,7 +142,7 @@ function make(all, okYm, INC, plRange, run) {
     ];
     const val = new Map(), out = [];
     const calc = (code, w) => { const k = code + w; if (val.has(k)) return val.get(k); const l = L.find(x => x[0] === code); const v = l[2] ? l[2](w) : l[4].reduce((s, c) => s + calc(c, w), 0); val.set(k, v); return v; };
-    for (const l of L) out.push({ code: l[0], name: l[1], lvl: l[3], cb: calc(l[0], 'cb'), ob: calc(l[0], 'ob') });
+    for (const l of L) out.push({ code: l[0], name: l[1], lvl: l[3], cb: calc(l[0], 'cb'), ob: calc(l[0], 'ob'), kids: l[4] || null });
     // tài khoản chưa được đưa vào chỉ tiêu nào → để kiểm tra
     const used = new Set(['111', '112', '113', '121', '128', '131', '331', '136', '336', '138', '338', '141', '244', '229', '151', '152', '153', '154', '155', '156', '157', '158', '133', '333', '211', '212', '213', '214', '241', '221', '222', '228', '242', '243', '334', '335', '344', '341', '343', '352', '353', '356', '347', '411', '419', '412', '413', '414', '418', '441', '421', 'OB']);
     const unmapped = tb.rows.filter(r => !used.has(r.a) && !'56789'.includes(r.a[0]) && Math.abs(r.bal) > 0.004).map(r => ({ a: r.a, n: r.n, bal: r.bal }));

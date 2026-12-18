@@ -24,7 +24,7 @@ const ym = (y, m) => `${y}-${String(m).padStart(2, '0')}`;
 const mean = a => a.length ? a.reduce((s, v) => s + v, 0) / a.length : 0;
 
 // plMonths(): [{k: 'YYYY-MM', rev, ded, cogs, …}] – kết quả kinh doanh từng tháng (cùng nguồn với B02)
-function make(plMonths, getJ, putJ, verFn) {
+function make(plMonths, getJ, putJ, verFn, bsFn) {
   let MC = null;
   // số liệu tháng các chỉ tiêu gốc: { 'YYYY-MM': {rev, ded, …} }
   function monthData() {
@@ -92,6 +92,76 @@ function make(plMonths, getJ, putJ, verFn) {
     return { year, cut, dataLast, hist: H, fullYears: FY, years: [...new Set(yms.map(x => +x.slice(0, 4)))].sort(), lines, PA, prevYtd, METHODS, AUTO, scen: { rev: +sc.rev || 0, cost: +sc.cost || 0 } };
   }
   const setOv = list => { const m = getJ('ye_ov', {}); for (const x of [].concat(list || [])) { if (!x || !x.year || !x.k || !x.m) continue; const key = `${x.year}|${x.k}|${x.m}`; if (x.v == null || x.v === '') delete m[key]; else m[key] = +x.v; } putJ('ye_ov', m); return { n: Object.keys(m).length }; };
-  return { compute, setOv, METHODS };
+
+  /* ---------- B01 cân đối kế toán & B03 lưu chuyển tiền tệ ước ----------
+     Số dư cuối tháng từng chỉ tiêu B01 (bsFn(from, to).lines.cb); tháng sau cut: số dư = tháng trước + biến động ước (chỉ tiêu lá);
+     LNST ước (B02) cộng vào 421b; Tiền (110) = khoản cân đối (biến động nguồn vốn − biến động tài sản khác, giữ nguyên chênh lệch sẵn có). */
+  const BSM = { flat: 'Giữ nguyên số dư', season: 'Biến động cùng tháng bình quân các năm lịch sử', avg3: 'Biến động bình quân 3 tháng gần nhất', avgYtd: 'Biến động bình quân các tháng trong năm' };
+  const BSAUTO = ['flat', 'season', 'avg3', 'avgYtd'], SPECIAL = new Set(['110', '421', '421b']);
+  let BC = new Map();
+  const bsAt = (y, m) => { const k = y + '|' + m + '|' + (verFn ? verFn() : ''); if (BC.has(k)) return BC.get(k); if (BC.size > 400) BC = new Map();
+    const r = bsFn(`${y}-01`, ym(y, m)); const v = { cb: Object.fromEntries(r.lines.map(l => [l.code, l.cb || 0])), ob: Object.fromEntries(r.lines.map(l => [l.code, l.ob || 0])), lines: r.lines, diff: r.diff || 0 }; BC.set(k, v); return v; };
+  // chuỗi số dư: [đầu năm, cuối T1, …, cuối T12] của năm y (null nếu chưa có dữ liệu tháng đó)
+  function bsSeries(D, y, upto) { const b1 = D[ym(y, 1)] ? bsAt(y, 1) : null; if (!b1) return null; const S = [b1.ob]; for (let m = 1; m <= 12; m++) S.push(m <= upto && D[ym(y, m)] ? bsAt(y, m).cb : null); return S; }
+  function bsEst(S, H, cut, code, method) { // biến động ước tháng cut+1..12
+    const d = m => S[m] != null && S[m - 1] != null ? S[m][code] - S[m - 1][code] : 0, rest = Array.from({ length: 12 - cut }, (_, i) => cut + 1 + i);
+    if (method === 'flat') return rest.map(() => 0);
+    if (method === 'avg3') { const w = Array.from({ length: Math.min(3, cut) }, (_, i) => d(cut - i)); return w.length ? rest.map(() => mean(w)) : null; }
+    if (method === 'avgYtd') { const w = Array.from({ length: cut }, (_, i) => d(i + 1)); return w.length ? rest.map(() => mean(w)) : null; }
+    if (method === 'season') { if (!H.length) return null; return rest.map(m => mean(H.map(HS => HS[m] && HS[m - 1] ? HS[m][code] - HS[m - 1][code] : 0))); }
+    return null;
+  }
+  function bs(o = {}) {
+    const P = compute(o); if (P.empty) return P; const D = monthData(), Y = P.year, cut = P.cut, OV = getJ('ye_bs_ov', {}), M = o.bsMethods || {};
+    const S = bsSeries(D, Y, Math.max(cut, P.dataLast)); if (!S) return { ...P, bs: null, why: `Năm ${Y} chưa có dữ liệu tháng 1 – không dựng được số dư đầu năm.` };
+    const HS = P.hist.map(h => bsSeries(D, h, 12)).filter(Boolean);
+    const base = (bsAt(Y, 1)).lines, leaves = base.filter(l => !l.kids), byCode = Object.fromEntries(base.map(l => [l.code, l]));
+    const pat = P.lines.find(l => l.k === 'pat').mo.map(x => x.v);
+    // giá trị từng tháng: thực tế đến cut, sau đó ước
+    const V = Array.from({ length: 13 }, (_, m) => m <= cut ? { ...S[m] } : null), info = {};
+    for (const l of leaves) { const c = l.code; if (SPECIAL.has(c)) continue;
+      const bt = {}; for (const m of BSAUTO) { const errs = [];
+        for (let i = 0; i < HS.length; i++) { const hs = HS[i], others = HS.filter((_, j) => j !== i), e = bsEst(hs, others, cut, c, m); if (!e || !hs[12] || !hs[cut]) continue;
+          const estDec = hs[cut][c] + e.reduce((a, x) => a + x, 0), act = hs[12][c], scale = Math.max(Math.abs(hs[12]['270'] || 0) * 0.01, Math.abs(act), 1e-6);
+          errs.push(Math.abs(estDec - act) / scale); }
+        bt[m] = errs.length ? mean(errs) : null; }
+      const want = M[c] && M[c] !== 'auto' ? M[c] : null, ok = m => !!bsEst(S, HS, cut, c, m);
+      const meth = cut >= 12 ? null : want && ok(want) ? want : BSAUTO.filter(m => bt[m] != null && ok(m)).sort((a, b) => bt[a] - bt[b])[0] || 'flat';
+      info[c] = { method: meth, chosen: want ? 'tay' : 'auto', bt, e: meth ? bsEst(S, HS, cut, c, meth) : [] }; }
+    const man = {};
+    for (let m = cut + 1; m <= 12; m++) { const prev = V[m - 1], cur = {};
+      for (const l of leaves) { const c = l.code; if (c === '110') continue;
+        let v = c === '421b' ? prev[c] + (pat[m - 1] || 0) : c === '421' ? prev[c] : prev[c] + ((info[c] && info[c].e[m - cut - 1]) || 0);
+        const ov = OV[`${Y}|${c}|${m}`]; if (ov != null) { man[c + '|' + m] = v; v = +ov; } cur[c] = v; }
+      // tiền = khoản cân đối: Δtiền = Δnguồn vốn − Δtài sản khác (chênh lệch sẵn có giữ nguyên)
+      const sumKids = (code, X) => { const l = byCode[code]; return l.kids ? l.kids.reduce((a, k) => a + sumKids(k, X), 0) : (X[code] || 0); };
+      const tmp = { ...cur, 110: 0 }, dN = sumKids('440', tmp) - sumKids('440', prev), dA = sumKids('270', tmp) - (sumKids('270', prev) - (prev['110'] || 0));
+      cur['110'] = (prev['110'] || 0) + dN - dA; const ov = OV[`${Y}|110|${m}`]; if (ov != null) { man['110|' + m] = cur['110']; cur['110'] = +ov; }
+      for (const l of base) if (l.kids) cur[l.code] = sumKids(l.code, cur); V[m] = cur; }
+    // dòng B01
+    const prevDec = HS.length && P.hist[0] === Y - 1 ? HS[0][12] : null;
+    const lines = base.map(l => ({ code: l.code, name: l.name, lvl: l.lvl, leaf: !l.kids, open: S[0][l.code] || 0, mo: V.slice(1).map((x, i) => ({ m: i + 1, v: x ? x[l.code] || 0 : null, kind: i + 1 <= cut ? 'act' : man[l.code + '|' + (i + 1)] != null ? 'man' : 'est', auto: man[l.code + '|' + (i + 1)], act: i + 1 > cut && S[i + 1] ? S[i + 1][l.code] : null })),
+      end: V[12] ? V[12][l.code] || 0 : null, prevDec: prevDec ? prevDec[l.code] || 0 : null, ...(info[l.code] || {}), e: undefined, special: l.code === '110' ? 'cân đối' : l.code === '421b' ? 'cộng LNST ước (B02)' : l.code === '421' ? 'giữ nguyên' : null }));
+    // B03 gián tiếp cả năm: đầu năm → cuối năm ước
+    const d = c => (V[12][c] || 0) - (S[0][c] || 0), pbt = P.lines.find(l => l.k === 'pbt').full, tax = P.lines.find(l => l.k === 'tax').full, patY = P.lines.find(l => l.k === 'pat').full;
+    const CF = [['01', 'Lợi nhuận trước thuế', pbt], ['02', 'Khấu hao TSCĐ (tăng hao mòn luỹ kế)', -d('229b')], ['03', 'Các khoản dự phòng', -d('138') - d('149')],
+      ['09', 'Tăng (−) / giảm (+) các khoản phải thu', -(d('131') + d('132') + d('133b') + d('136') + d('152b') + d('153b'))], ['10', 'Tăng (−) / giảm (+) hàng tồn kho', -d('141b')],
+      ['11', 'Tăng (+) / giảm (−) các khoản phải trả (không kể vay, thuế TNDN tính riêng)', ['311', '312', '313', '314', '315', '316', '319', '322', '331b', '337b', '341b', '416'].reduce((a, c) => a + d(c), 0)],
+      ['12', 'Tăng (−) / giảm (+) chi phí trả trước', -(d('151b') + d('260'))], ['15', 'Chi phí thuế TNDN trong năm (phần đã nộp / còn nợ nằm trong mục 11)', -tax]];
+    const op = CF.reduce((a, x) => a + x[2], 0);
+    const INV = [['21', 'Mua sắm, xây dựng TSCĐ, XDCB dở dang (tăng nguyên giá)', -(d('221') + d('227') + d('240'))], ['23', 'Đầu tư tài chính ngắn hạn (tăng −)', -d('120')], ['25', 'Đầu tư tài chính dài hạn (tăng −)', -d('250')]];
+    const inv = INV.reduce((a, x) => a + x[2], 0);
+    const eq = ['421', '421b', '418', 'OB'].reduce((a, c) => a + d(c), 0) - patY;
+    const FINL = [['31', 'Nhận vốn góp của chủ sở hữu', d('411')], ['33', 'Tiền vay nhận (+) / trả nợ gốc (−) thuần', d('320') + d('338b')], ['36', 'Lợi nhuận đã chia, trích quỹ và biến động vốn chủ khác', eq]];
+    const fin = FINL.reduce((a, x) => a + x[2], 0), open = S[0]['110'] || 0, close = V[12]['110'] || 0, resid = (close - open) - (op + inv + fin);
+    const cf = [{ code: 'I', name: 'I. LƯU CHUYỂN TIỀN TỪ HOẠT ĐỘNG KINH DOANH', h: 1 }, ...CF.map(([code, name, v]) => ({ code, name, v })), { code: '20', name: 'Lưu chuyển tiền thuần từ hoạt động kinh doanh', v: op, b: 1 },
+      { code: 'II', name: 'II. LƯU CHUYỂN TIỀN TỪ HOẠT ĐỘNG ĐẦU TƯ', h: 1 }, ...INV.map(([code, name, v]) => ({ code, name, v })), { code: '30', name: 'Lưu chuyển tiền thuần từ hoạt động đầu tư', v: inv, b: 1 },
+      { code: 'III', name: 'III. LƯU CHUYỂN TIỀN TỪ HOẠT ĐỘNG TÀI CHÍNH', h: 1 }, ...FINL.map(([code, name, v]) => ({ code, name, v })), { code: '40', name: 'Lưu chuyển tiền thuần từ hoạt động tài chính', v: fin, b: 1 },
+      ...(Math.abs(resid) > 0.5 ? [{ code: '—', name: 'Chênh lệch chưa phân loại (TK chưa vào chỉ tiêu B01 / chênh lệch cân đối sẵn có)', v: resid }] : []),
+      { code: '50', name: 'Lưu chuyển tiền thuần trong năm (50 = 20 + 30 + 40)', v: close - open, b: 1 }, { code: '60', name: 'Tiền và tương đương tiền đầu năm', v: open, b: 1 }, { code: '70', name: 'Tiền và tương đương tiền cuối năm (ước)', v: close, b: 1 }];
+    return { ...P, bs: { lines, methods: BSM, cf, diff: { open: (S[0]['270'] || 0) - (S[0]['440'] || 0), end: (V[12]['270'] || 0) - (V[12]['440'] || 0) } } };
+  }
+  const setBsOv = list => { const m = getJ('ye_bs_ov', {}); for (const x of [].concat(list || [])) { if (!x || !x.year || !x.code || !x.m) continue; const key = `${x.year}|${x.code}|${x.m}`; if (x.v == null || x.v === '') delete m[key]; else m[key] = +x.v; } putJ('ye_bs_ov', m); return { n: Object.keys(m).length }; };
+  return { compute, setOv, bs, setBsOv, METHODS, BSM };
 }
 module.exports = { make, METHODS, BASE };
