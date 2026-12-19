@@ -1,5 +1,12 @@
 # Lịch sử phiên bản
 
+## 5.35.0
+- Tờ khai thuế tháng: **Xuất bộ kê khai (bản mềm)** – chọn thư mục, ghi các file theo mẫu nộp hằng tháng: `YYYY_MM_FORM` (tờ khai tổng hợp: Ln 5/10 lương, Ln 45–130 withholding, Ln 15–40 services, Ln 10/20 installment, payment advice), `PITR`, `PITNR`, `LIST_WHTD` (thuê nhà 10%), `LIST_WHTC` (xây dựng 2%), `LIST_WHTO` (nước ngoài 10%), các loại WHT khác nếu phát sinh (WHTCS tư vấn xây dựng…), `SERVICE_TAX`, `CIT`.
+  - WHT: mỗi dòng thuế 1 dòng; Taxable Income = thuế ÷ thuế suất, Exemption = Taxable − thuế, Withholdings Date = ngày 15 tháng sau (cấu hình được).
+  - **Đối tác gốc cho thuế nhà thầu**: dòng thuế ghi đối tượng là cơ quan thuế → lấy đối tác ở dòng công nợ 331 của chứng từ gốc (cùng số chứng từ hoặc số chứng từ nhắc trong diễn giải); nhiều đối tác → chọn dòng có nền × thuế suất khớp số thuế; sửa tay được (giữ khi nạp lại dữ liệu). Ô đỏ = chưa tìm thấy / nhiều đối tác.
+  - PIT: gộp theo mã nhân viên HOEMP… trong diễn giải; cư trú: lương = thuế ÷ 10% + 500, không cư trú: lương = thuế ÷ 10%; tự nhận không cư trú theo TK đối ứng 33412 / từ khoá (expert, foreign…), chỉnh tay từng dòng. Nhập Tổng lương chi trả (Ln 5) → phần lương không phát sinh thuế thành 1 dòng thuế 0 trên PITR.
+  - Tab mới **Bảng kê đính kèm (bản mềm)** xem trước các file; cột **Đối tác kê khai (WHT)** ở tab Chi tiết; Cấu hình thêm TIN, tên người nộp thuế, nhận diện cơ quan thuế, quy tắc PIT.
+
 ## 5.34.0
 - Ước báo cáo năm: nút **Nạp KQKD ước** – nạp file kết quả kinh doanh ước theo mẫu quản trị (cột "Tháng N", dòng Doanh thu bán hàng / khuyến mại – giảm trừ / DT tài chính / Tổng chi phí / Chi phí khấu hao / Opex / Dự phòng / Thuế TNDN / EBT…).
   - Quy đổi sang B02: chi phí hoạt động (Tổng chi phí − CP tài chính) phân bổ vào giá vốn / CP bán hàng / CP quản lý theo tỷ trọng thực tế luỹ kế năm (chưa có → năm trước); kiểm tra LNTT quy đổi = EBT trong file.
