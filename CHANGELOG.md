@@ -1,5 +1,11 @@
 # Lịch sử phiên bản
 
+## 5.36.0
+- Kê khai thuế – tab **Bộ kê khai (bản mềm)** thiết kế lại: danh sách file bên trái (FORM, PITR, PITNR, LIST_WHT…, SERVICE_TAX, CIT – số dòng, số thuế, lỗi / cảnh báo, số chỉnh tay); bên phải xem trước đúng như file Excel sẽ xuất (cột A–H, số dòng, tiêu đề, Total, dòng ký) và tờ khai FORM dạng trang giấy.
+- Sửa trực tiếp trên ô: TIN, ngày khấu trừ, Taxable / Amount / Exemption, Partner, tiêu đề; thêm dòng tay, loại dòng khỏi file (vẫn giữ trên sổ), khôi phục số tự động từng dòng / cả file. Enter / Tab sang ô kế. Tờ khai: TIN, tên người nộp thuế, tổng lương (Ln 5), "Name & Address of other party" từng loại WHT. Bản nháp tính lại tổng và kiểm tra ngay; Lưu → giữ theo kỳ khi nạp lại dữ liệu.
+- Kiểm tra trước khi xuất: thiếu Partner / Partner là cơ quan thuế / nhiều đối tác, thiếu TIN, Exemption ≠ Taxable − thuế, thuế ≠ Taxable × thuế suất, tổng bảng kê khác số theo sổ; bấm cảnh báo để tới dòng. Ô nguồn hiển thị chứng từ, diễn giải, cách tìm đối tác.
+- Xuất cả bộ hoặc riêng file đang xem; file xuất dùng số đã chỉnh, FORM lấy tổng từ các bảng kê. Excel trình bày lại: font Arial, nền tiêu đề cột, cố định dòng tiêu đề, Total viền đôi, in vừa trang, chân trang tên file / số trang (giữ bố cục cột như mẫu).
+
 ## 5.35.1
 - Kê khai thuế: TK 333522 / 333521 luôn là thuế nhà thầu nội địa (mục 2), 33381 luôn là nhà thầu nước ngoài (2.8) – không còn đưa vào thuế TNCN theo từ khoá (salary / HOEMP…). Bỏ loại "Wages" khỏi bảng từ khoá (cấu hình cũ có từ khoá wage tự bị bỏ qua).
 - Dòng 333522/333521 không khớp từ khoá và không suy được thuế suất → loại mặc định cấu hình được (mặc định 2.3 thuê nhà 10%), cách xác định "mặc định nội địa". Tax Type chỉnh tay trước đó giữ nguyên.

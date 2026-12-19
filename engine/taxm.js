@@ -114,8 +114,9 @@ function make(db, all, get) {
      WHT: mỗi dòng thuế 1 dòng – Taxable Income = thuế ÷ thuế suất, Exemption = Taxable − thuế, ngày khấu trừ = ngày whtDay tháng sau, Partner = đối tác gốc.
      PIT: gộp theo nhân viên (mã HOEMP… trong diễn giải, không có → từng dòng); cư trú: lương = thuế ÷ 10% + 500, không cư trú: lương = thuế ÷ 10%;
      lương không phát sinh thuế = Tổng lương (nhập tay) − phần lương suy ra → 1 dòng thuế 0 trên PITR. */
-  function lists(ym, F) {
-    F = F || form(ym); const C = F.cfg, r2 = v => Math.round((v + Number.EPSILON) * 100) / 100, PT = getJ('taxm_pit', {}), G = getJ('taxm_gw', {});
+  function lists(ym, F, gwOv) {
+    F = F || form(ym); const C = F.cfg, r2 = v => Math.round((v + Number.EPSILON) * 100) / 100, PT = getJ('taxm_pit', {}), G = { ...getJ('taxm_gw', {}) };
+    if (gwOv !== undefined) { if (gwOv == null || gwOv === '' || !isFinite(+gwOv)) delete G[ym]; else G[ym] = +gwOv; }
     const [yy, mm] = ym.split('-').map(Number), due = new Date(Date.UTC(mm === 12 ? yy + 1 : yy, mm === 12 ? 0 : mm, +C.whtDay || 15)).toISOString().slice(0, 10), mon = `${MONTHS[mm - 1]} ${yy}`;
     const act = F.lines.filter(x => !x.paid && x.type && x.type !== EXCL);
     const wht = LISTS.map(([k, file, sheet, title]) => { const w = WHT.find(z => z[0] === k), rt = (+C.rates[k] || 0) / 100;
@@ -161,6 +162,93 @@ function make(db, all, get) {
       total: r2(wage + whtT + svc + inst), book: bk, tb, SEC, unclassified: { n: un.length, a: r2(un.reduce((a, x) => a + x.v, 0)) }, excluded: { n: ex.length, a: r2(ex.reduce((a, x) => a + x.v, 0)) }, EXCL,
       lines: (NT => R.lines.map(x => ({ sig: x.sig, id: x.id, d: x.d, doc: x.doc, line: x.line, tax: x.tax, ctr: x.ctr, side: x.side, a: x.a, v: x.v, paid: x.paid, ds: x.ds, dp: x.dp, tc: x.tc, ct: x.ct, bp: x.bp || x.bpCr, bpReal: x.bpReal || '', bpHow: x.bpHow || '', type: x.type, how: x.how, note: NT[x.sig] || '' })))(notes()), TYPES };
   }
-  return { form, lists, setGross, cfg, setCfg, resetCfg, setOv, TYPES, WHT };
+  /* Bộ kê khai bản mềm (xem trước + chỉnh sửa trước khi xuất): mỗi file 1 "doc" gồm cột, dòng, tổng, cảnh báo.
+     Chỉnh tay lưu theo kỳ ở setting taxm_pk = { ym: { DOC: { t: tiêu đề, r: { key: { field: giá trị } }, del: [key], add: [dòng thêm tay] }, FORM: { v: { tin, company, other: { k: text } } } } }
+     – giữ khi nạp lại dữ liệu (key = chữ ký bút toán / mã nhân viên). Exemption Amount tự = Taxable − thuế trừ khi sửa tay. Tờ khai FORM lấy tổng từ các bảng kê đã chỉnh. */
+  const PK_COLS = {
+    wht: [['tin', 'Withholdee TIN', 'text', 14], ['no', 'ID (NOT APPLICABLE)', 'int', 12], ['date', 'Withholdings Date (DD/MM/YYYY)', 'date', 16], ['base', 'Taxable Income', 'num', 16], ['tax', 'Amount Withhed', 'num', 15], ['code', 'Exemption Code', 'text', 12], ['ex', 'Exemption Amount', 'num', 16], ['bp', 'Partner', 'text', 46]],
+    pit: [['tin', 'Withholdee TIN', 'text', 16], ['no', 'ID (NOT APPLICABLE)', 'int', 12], ['base', 'Monthly Salary', 'num', 18], ['tax', 'Amount Withheld', 'num', 16], ['code', 'Exemption Code', 'text', 12], ['ex', 'Exemption Amount', 'num', 18], ['bp', 'Partner', 'text', 36]],
+    svc: [['tin', 'Withholdee TIN', 'text', 16], ['no', 'ID (NOT APPLICABLE)', 'int', 12], ['base', 'Monthly Service Tax', 'num', 18], ['tax', 'Amount Withheld', 'num', 16], ['code', 'Exemption Code', 'text', 12], ['ex', 'Exemption Amount', 'num', 18], ['bp', 'Partner', 'text', 36]] };
+  PK_COLS.cit = PK_COLS.svc;
+  const PK_F = new Set(['tin', 'date', 'base', 'tax', 'code', 'ex', 'bp']), PK_N = new Set(['base', 'tax', 'ex']);
+  const FLN = { '2.1': [45, 50, 'Prizes and Lotteries'], '2.2': [55, 60, 'Royalties'], '2.3': [65, 70, 'Rent-land and buildings'], '2.4': [75, 80, 'Construction and building activities'], '2.5': [85, 90, 'Construction consulting services'],
+    '2.6': [95, 100, 'Mining and mining support services'], '2.7': [105, 110, 'Transportation - air and sea'], '2.8': [115, 120, 'Non-residents without permanent establishment (all payment types)'] };
+  const pkAll = () => getJ('taxm_pk', {});
+  // D = bản nháp chưa lưu (xem trước): ghép lên chỉnh sửa đã lưu, cùng quy tắc chuẩn hoá với setPack
+  function pack(ym, D) {
+    const E = pkMerge(pkAll()[ym] || {}, D), gwOv = D && D.FORM && 'gw' in D.FORM ? D.FORM.gw : undefined;
+    const F = form(ym), L = lists(ym, F, gwOv), C = F.cfg, r2 = v => Math.round((v + Number.EPSILON) * 100) / 100, pre = `${L.year}_${String(L.month).padStart(2, '0')}_`;
+    const H = (E.FORM && E.FORM.v) || {}, tin = H.tin != null ? s(H.tin) : s(C.tin), company = H.company != null ? s(H.company) : s(C.company);
+    let TA = null; try { TA = new RegExp(C.taxAuth, 'i'); } catch { TA = null; }
+    const docs = [];
+    const mk = (id, file, sheet, title, kind, rows, o = {}) => {
+      const e = E[id] || {}, R = e.r || {}, del = new Set(e.del || []);
+      const src = rows.map(x => ({ ...x, auto: { ...x } })).concat((e.add || []).map(a => ({ tin: '', date: kind === 'wht' ? L.due : '', base: 0, tax: 0, code: '', ex: 0, bp: '', ...a, man: true, auto: {} })));
+      const out = src.map(x => { const ov = R[x.key] || {}, ed = {};
+        for (const f of Object.keys(ov)) if (PK_F.has(f) && ov[f] != null) { x[f] = PK_N.has(f) ? r2(+ov[f] || 0) : s(ov[f]); ed[f] = 1; }
+        if (!ed.ex && (ed.base || ed.tax || x.man)) x.ex = r2((+x.base || 0) - (+x.tax || 0));
+        return { ...x, ed, del: del.has(x.key) }; });
+      let n = 0; for (const x of out) x.no = x.del ? null : ++n;
+      const live = out.filter(x => !x.del), tot = f => r2(live.reduce((a, x) => a + (+x[f] || 0), 0));
+      const iss = [];
+      for (const x of live) { const at = `Dòng ${x.no}`;
+        if (Math.abs((+x.base || 0) - (+x.tax || 0) - (+x.ex || 0)) > 0.011) iss.push({ lv: 'warn', key: x.key, t: `${at}: Exemption ≠ Taxable − thuế (${r2(x.base - x.tax - x.ex)})` });
+        if (kind === 'wht') { if (!s(x.bp)) iss.push({ lv: 'err', key: x.key, t: `${at}: thiếu Partner` }); else if (TA && TA.test(s(x.bp))) iss.push({ lv: 'err', key: x.key, t: `${at}: Partner đang là cơ quan thuế – cần đối tác gốc` });
+          if (!x.ed.bp && /kiểm tra/.test(s(x.how))) iss.push({ lv: 'warn', key: x.key, t: `${at}: chứng từ gốc có nhiều đối tác – kiểm tra Partner` });
+          if (!s(x.date)) iss.push({ lv: 'warn', key: x.key, t: `${at}: thiếu ngày khấu trừ` });
+          if (o.rate && Math.abs(x.base * o.rate - x.tax) > 0.02) iss.push({ lv: 'info', key: x.key, t: `${at}: thuế ≠ Taxable × ${r2(o.rate * 100)}%` }); }
+        if (kind !== 'wht' && !s(x.tin)) iss.push({ lv: 'err', key: x.key, t: `${at}: thiếu Withholdee TIN` });
+        if ((+x.tax || 0) < 0) iss.push({ lv: 'warn', key: x.key, t: `${at}: số thuế âm` }); }
+      if (o.book != null && Math.abs(tot('tax') - o.book) > 0.01) iss.push({ lv: 'warn', t: `Tổng thuế ${tot('tax')} khác tờ khai theo sổ ${o.book} (chênh ${r2(tot('tax') - o.book)})` });
+      const edited = out.filter(x => x.man || x.del || Object.keys(x.ed).length).length + (e.t ? 1 : 0);
+      docs.push({ id, file: pre + file + '.xlsx', sheet, kind, title: e.t || title, autoTitle: title, cols: PK_COLS[kind], rows: out, base: tot('base'), tax: tot('tax'), ex: tot('ex'), rate: o.rate || 0, k: o.k || null,
+        grp: o.grp, label: o.label, out: o.always || live.length > 0, iss, edited }); };
+    const dflt = x => ({ ...x, tin: x.tin || '', code: '' });
+    mk('PITR', 'PITR', 'PITR', L.pitR.title, 'pit', L.pitR.rows.map(x => dflt({ key: x.key, tin, base: x.sal, tax: x.tax, ex: x.ex, bp: company, src: x.zero ? 'Phần lương không phát sinh thuế (Tổng lương − phần suy ra)' : x.name, docs: [...new Set(x.lines.map(z => z.doc))].join(', ') })), { grp: 'Thuế lương', label: 'Cư trú', always: true, book: null });
+    mk('PITNR', 'PITNR', 'PITNR', L.pitN.title, 'pit', L.pitN.rows.map(x => dflt({ key: x.key, tin, base: x.sal, tax: x.tax, ex: x.ex, bp: company, src: x.name, docs: [...new Set(x.lines.map(z => z.doc))].join(', ') })), { grp: 'Thuế lương', label: 'Không cư trú', always: true });
+    for (const w of L.wht) { const fw = F.wht.find(z => z.k === w.k), lb = (WHT.find(z => z[0] === w.k) || [])[1] || w.k;
+      mk(w.sheet, w.file, w.sheet, w.title, 'wht', w.rows.map(x => dflt({ key: x.sig, date: x.date, base: x.base, tax: x.tax, ex: x.ex, bp: x.bp, how: x.how, src: x.ds, docs: x.doc })),
+        { grp: 'Withholding', label: lb.replace(/^\d\.\d\s*-\s*/, '') + ' ' + (+C.rates[w.k] || 0) + '%', always: ['2.3', '2.4', '2.8'].includes(w.k), rate: w.rate, k: w.k, book: fw ? fw.tax : null }); }
+    mk('SERVICE_TAX', 'SERVICE_TAX', 'Service Tax', L.svc.title, 'svc', L.svc.rows.map(x => dflt({ key: '1', tin, base: x.base, tax: x.tax, ex: x.ex, bp: company, src: 'Doanh thu dịch vụ = thuế ÷ ' + C.svcRate + '%' })), { grp: 'Khác', label: 'Thuế dịch vụ ' + C.svcRate + '%', always: true, book: F.svc });
+    mk('CIT', 'CIT', 'CIT', L.cit.title, 'cit', L.cit.rows.map(x => dflt({ key: '1', tin, base: x.base, tax: x.tax, ex: x.ex, bp: company, src: 'Doanh thu = thuế ÷ ' + C.instRate + '%' })), { grp: 'Khác', label: 'Tạm nộp TNDN ' + C.instRate + '%', always: true, book: F.inst });
+    // PIT: đối chiếu tổng 2 bảng với tờ khai theo sổ
+    const pitT = r2(docs.filter(d => d.kind === 'pit').reduce((a, d) => a + d.tax, 0));
+    if (Math.abs(pitT - F.wage) > 0.01) docs[0].iss.push({ lv: 'warn', t: `Tổng PITR + PITNR ${pitT} khác thuế lương theo sổ ${F.wage}` });
+    // tờ khai tổng hợp
+    const DC = id => docs.find(d => d.id === id), other = H.other || {}, gw = L.gw != null ? L.gw : r2(DC('PITR').base + DC('PITNR').base);
+    const wl = ['2.1', '2.2', '2.3', '2.4', '2.5', '2.6', '2.7', '2.8'].map(k => { const d = docs.find(z => z.k === k), [l1, l2, nm] = FLN[k], has = d.rows.some(x => !x.del);
+      return { k, nm, l1, l2, id: d.id, base: has ? d.base : null, rate: d.rate, tax: has ? d.tax : null, other: other[k] != null ? s(other[k]) : has ? 'All name in the list attached' : '', otherEd: other[k] != null }; });
+    const whtT = r2(wl.reduce((a, x) => a + (x.tax || 0), 0)), wage = pitT, svc = DC('SERVICE_TAX'), cit = DC('CIT');
+    const pay = [['WAGES TAX (label 10)', wage, C.bank.wage], ['WITHHOLDING TAX (label 130)', whtT, C.bank.wht], ['SERVICES TAX (label 40)', svc.tax, C.bank.svc], ['INCOME TAX INSTALMENT (' + C.instRate + '%)', cit.tax, C.bank.inst]];
+    const fIss = []; if (!tin) fIss.push({ lv: 'err', t: 'Chưa có TIN người nộp thuế' }); if (!company) fIss.push({ lv: 'err', t: 'Chưa có tên người nộp thuế' });
+    if (Math.abs(whtT - F.whtT) > 0.01) fIss.push({ lv: 'warn', t: `Tổng WHT ${whtT} khác tờ khai theo sổ ${F.whtT}` });
+    if (F.unclassified.n) fIss.push({ lv: 'warn', t: `${F.unclassified.n} dòng thuế chưa phân loại (${F.unclassified.a}) – không có trong bộ kê khai` });
+    const fm = { mon: L.mon.split(' ')[0], year: L.year, tin, company, tinEd: H.tin != null, companyEd: H.company != null, gw, gwEd: L.gw != null, gwDerived: L.derived, wage, wht: wl, whtT, svc: { base: svc.base, tax: svc.tax, rate: C.svcRate },
+      cit: { base: cit.base, tax: cit.tax, rate: C.instRate }, pay, total: r2(pay.reduce((a, x) => a + x[1], 0)), book: { wage: F.wage, whtT: F.whtT, svc: F.svc, inst: F.inst, total: F.total } };
+    docs.unshift({ id: 'FORM', file: pre + 'FORM.xlsx', sheet: 'FORM', kind: 'form', title: 'CONSOLIDATED MONTHLY TAXES FORM', grp: 'Tờ khai', label: 'Tờ khai tổng hợp', out: true, form: fm, iss: fIss, tax: fm.total,
+      edited: (H.tin != null) + (H.company != null) + Object.keys(other).length });
+    return { ym, month: L.month, year: L.year, mon: L.mon, due: L.due, docs, edits: E, pitLines: L.pitLines, cfg: { pitRate: C.pitRate, pitFree: C.pitFree, whtDay: C.whtDay } };
+  }
+  // chuẩn hoá & ghép chỉnh sửa: D = { DOC: { t, r, del, add } | null (bỏ hết chỉnh tay của file), FORM: { v: { tin, company, other }, gw } }
+  function pkMerge(E0, D) {
+    const E = { ...E0 };
+    for (const [id, e] of Object.entries(D || {})) {
+      if (e == null) { delete E[id]; continue; }
+      if (id === 'FORM') { const v = e.v || {}, o = {};
+        for (const k of ['tin', 'company']) if (v[k] != null) o[k] = s(v[k]).slice(0, 200);
+        const ot = {}; for (const [k, t] of Object.entries(v.other || {})) if (FLN[k] && t != null) ot[k] = s(t).slice(0, 300); if (Object.keys(ot).length) o.other = ot;
+        if (Object.keys(o).length) E.FORM = { v: o }; else delete E.FORM; continue; }
+      const r = {}; for (const [k, ov] of Object.entries(e.r || {})) { const c = {}; for (const [f, v] of Object.entries(ov || {})) if (PK_F.has(f) && v != null) c[f] = PK_N.has(f) ? +v || 0 : s(v).slice(0, 300); if (Object.keys(c).length) r[k] = c; }
+      const add = (e.add || []).filter(a => a && a.key).slice(0, 500).map(a => ({ key: s(a.key) }));
+      const o = { ...(s(e.t) ? { t: s(e.t).slice(0, 300) } : {}), ...(Object.keys(r).length ? { r } : {}), ...((e.del || []).length ? { del: [...new Set(e.del.map(s))] } : {}), ...(add.length ? { add } : {}) };
+      if (Object.keys(o).length) E[id] = o; else delete E[id]; }
+    return E;
+  }
+  function setPack(ym, D) {
+    const A = pkAll(), E = pkMerge(A[ym] || {}, D);
+    if (D && D.FORM && 'gw' in D.FORM) setGross(ym, D.FORM.gw);
+    if (Object.keys(E).length) A[ym] = E; else delete A[ym]; putJ('taxm_pk', A); return pack(ym);
+  }
+  return { form, lists, pack, setPack, setGross, cfg, setCfg, resetCfg, setOv, TYPES, WHT };
 }
 module.exports = { make, TYPES, WHT, WAGE, SVC, INST, EXCL, LISTS };
