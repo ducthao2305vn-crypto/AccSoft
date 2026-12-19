@@ -24,7 +24,7 @@ const DEF = {
     ['2.2', 'royalt|bản quyền|ban quyen|licen[cs]e fee'], ['2.1', 'prize|lotter|giải thưởng|giai thuong'], ['2.6', 'mining|khai khoáng|khai khoang']],
   bank: { wage: 'A/C 286442.10.001', wht: 'A/C 286830.10.001', svc: 'A/C 286636.10.001', inst: 'A/C 286539.10.001' },
   // bảng kê đính kèm: thông tin người nộp, nhận diện cơ quan thuế (đối tượng trên bút toán thuế không phải đối tác thật), PIT cư trú / không cư trú
-  whtDdef: '2.3', tin: '', company: '', whtDay: 15,
+  whtDdef: '2.3', tin: '', company: '', address: '', whtDay: 15,
   taxAuth: '(^|[^A-Z])TAX([^A-Z]|$)|IMPOSTO|AUTORIDADE TRIBUT|RECEITA|CỤC THUẾ|CUC THUE|THUẾ|THUE ',
   pitRate: 10, pitFree: 500, nrAccs: '33412', nrKw: 'expert|foreign|non[- ]?resident|nước ngoài|nuoc ngoai|chuyên gia|chuyen gia',
 };
@@ -41,7 +41,7 @@ function make(db, all, get) {
   const putJ = (k, v) => db.prepare(`INSERT OR REPLACE INTO settings(k, v) VALUES(?, ?)`).run(k, JSON.stringify(v));
   const cfg = () => { const c = getJ('taxm_cfg', {}); return { ...DEF, ...c, taxAuth: c.taxAuth || DEF.taxAuth, nrKw: c.nrKw || DEF.nrKw, accs: { ...DEF.accs, ...(c.accs || {}) }, rates: { ...DEF.rates, ...(c.rates || {}) }, bank: { ...DEF.bank, ...(c.bank || {}) }, kw: (k => k.length ? k : DEF.kw)(Array.isArray(c.kw) ? c.kw.filter(x => x && x[0] !== 'wage') : []) }; };
   const setCfg = o => { const c = cfg(); for (const k of ['svcRate', 'instRate', 'whtDay', 'pitRate', 'pitFree']) if (o[k] != null && o[k] !== '') c[k] = +o[k];
-    for (const k of ['tin', 'company', 'taxAuth', 'nrAccs', 'nrKw', 'whtDdef']) if (o[k] != null) c[k] = s(o[k]); for (const k of ['accs', 'rates', 'bank']) if (o[k]) c[k] = { ...c[k], ...o[k] };
+    for (const k of ['tin', 'company', 'address', 'taxAuth', 'nrAccs', 'nrKw', 'whtDdef']) if (o[k] != null) c[k] = s(o[k]); for (const k of ['accs', 'rates', 'bank']) if (o[k]) c[k] = { ...c[k], ...o[k] };
     if (Array.isArray(o.kw)) c.kw = o.kw.filter(x => x && x[0] && x[1]).map(x => [s(x[0]), s(x[1])]); putJ('taxm_cfg', c); return c; };
   const resetCfg = () => { putJ('taxm_cfg', {}); return cfg(); };
   const ovs = () => getJ('taxm_ov', {});
@@ -249,6 +249,38 @@ function make(db, all, get) {
     if (D && D.FORM && 'gw' in D.FORM) setGross(ym, D.FORM.gw);
     if (Object.keys(E).length) A[ym] = E; else delete A[ym]; putJ('taxm_pk', A); return pack(ym);
   }
-  return { form, lists, pack, setPack, setGross, cfg, setCfg, resetCfg, setOv, TYPES, WHT };
+  /* Giấy xác nhận khấu trừ thuế nhà thầu theo đối tác, giai đoạn tuỳ chọn [from..to] (YYYY-MM): lấy dòng bảng kê WHT đã chỉnh (pack) từng tháng,
+     gộp theo đối tác + loại (split = tách thêm theo tháng). Thông tin in trên form: chỉnh tay (taxm_bpinfo, giữ khi nạp lại) → danh mục thông tin đối tác (ap331_partner) → danh mục đối tượng. */
+  function certs(o = {}) {
+    const C = cfg(), ok = v => /^\d{4}-\d\d$/.test(v), from = s(o.from), to = s(o.to) || from;
+    if (!ok(from) || !ok(to) || to < from) throw new Error('Giai đoạn không hợp lệ (từ tháng ≤ đến tháng)');
+    const months = []; for (let [y, m] = from.split('-').map(Number); ; m === 12 ? (y++, m = 1) : m++) { const k = `${y}-${String(m).padStart(2, '0')}`; if (k > to) break; months.push(k); if (months.length > 36) throw new Error('Tối đa 36 tháng mỗi lần'); }
+    const split = !!o.split, G = new Map(), r2 = v => Math.round((v + Number.EPSILON) * 100) / 100;
+    for (const ym of months) { const P = pack(ym); for (const d of P.docs) if (d.kind === 'wht') for (const x of d.rows) if (!x.del && Math.abs(+x.tax || 0) > 0.004) {
+      const bp = s(x.bp) || '(chưa có đối tác)', key = [bp, d.k, split ? ym : ''].join('|');
+      const g = G.get(key) || { key, bp, k: d.k, ym: split ? ym : '', months: new Set(), base: 0, tax: 0, n: 0, dates: new Set(), rate: d.rate, docs: new Set(), tins: new Set() };
+      g.base += +x.base || 0; g.tax += +x.tax || 0; g.n++; g.months.add(ym); if (x.date) g.dates.add(x.date); for (const z of s(x.docs).split(/,\s*/)) if (z) g.docs.add(z); if (s(x.tin)) g.tins.add(s(x.tin)); G.set(key, g); } }
+    const bps = [...new Set([...G.values()].map(g => g.bp))], AP = new Map(), PC = new Map(), IO = getJ('taxm_bpinfo', {});
+    for (let i = 0; i < bps.length; i += 400) { const c = bps.slice(i, i + 400), q = c.map(() => '?').join(',');
+      try { for (const r of all(`SELECT bp, name, tin, address FROM ap331_partner WHERE bp IN (${q})`, ...c)) AP.set(r.bp, r); } catch { }
+      try { for (const r of all(`SELECT code_name, name FROM partners_cat WHERE code_name IN (${q})`, ...c)) PC.set(r.code_name, r); } catch { } }
+    const dd = d => d ? `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}` : '';
+    const list = [...G.values()].map(g => { const io = IO[g.bp] || {}, ap = AP.get(g.bp) || {}, pc = PC.get(g.bp) || {}, ds = [...g.dates].sort();
+      const pick = (f, ...alts) => { if (io[f] != null) return [io[f], 'chỉnh tay']; for (const [v, src] of alts) if (s(v)) return [s(v), src]; return ['', '']; };
+      const [name, nameSrc] = pick('name', [ap.name, 'danh mục đối tác'], [pc.name, 'danh mục đối tượng'], [g.bp.startsWith('(') ? '' : g.bp, 'mã đối tượng']);
+      const [tin, tinSrc] = pick('tin', [g.tins.size === 1 ? [...g.tins][0] : '', 'bảng kê'], [ap.tin, 'danh mục đối tác']);
+      const [address, addrSrc] = pick('address', [ap.address, 'danh mục đối tác']);
+      return { key: g.key, bp: g.bp, k: g.k, ym: g.ym, months: [...g.months].sort(), base: r2(g.base), tax: r2(g.tax), rate: g.rate, n: g.n, docs: [...g.docs].slice(0, 30), name, nameSrc, tin, tinSrc, address, addrSrc,
+        date: ds.length ? (ds.length === 1 ? dd(ds[0]) : `${dd(ds[0])} – ${dd(ds[ds.length - 1])}`) : '', typeName: (WHT.find(w => w[0] === g.k) || [])[1] || g.k }; })
+      .sort((a, b) => a.bp.localeCompare(b.bp) || a.k.localeCompare(b.k) || a.ym.localeCompare(b.ym));
+    return { from, to, months, split, list, payer: { name: s(C.company), tin: s(C.tin), address: s(C.address) } };
+  }
+  // thông tin đối tác in trên giấy xác nhận: L = [{ bp, name?, tin?, address? }] – '' = bỏ chỉnh tay trường đó
+  function setBpInfo(L) { const IO = getJ('taxm_bpinfo', {}); let n = 0;
+    for (const x of [].concat(L || [])) { if (!x || !s(x.bp)) continue; const o = IO[x.bp] || {};
+      for (const f of ['name', 'tin', 'address']) if (x[f] !== undefined) { const t = s(x[f]).slice(0, 300); if (t) o[f] = t; else delete o[f]; }
+      if (Object.keys(o).length) IO[x.bp] = o; else delete IO[x.bp]; n++; }
+    putJ('taxm_bpinfo', IO); return { n }; }
+  return { form, lists, pack, setPack, certs, setBpInfo, setGross, cfg, setCfg, resetCfg, setOv, TYPES, WHT };
 }
 module.exports = { make, TYPES, WHT, WAGE, SVC, INST, EXCL, LISTS };

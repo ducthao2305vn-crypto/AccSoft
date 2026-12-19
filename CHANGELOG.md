@@ -1,5 +1,12 @@
 # Lịch sử phiên bản
 
+## 5.38.0
+- Kê khai thuế – tab mới **Xác nhận khấu trừ (đối tác)**: xuất giấy xác nhận đã khấu trừ thuế nhà thầu (WITHHOLDING TAX NOTICE – Attachment I) theo mẫu RENT (2.3 thuê nhà), CON (2.4 xây dựng), OVER (2.8 nước ngoài); các loại WHT khác dùng cùng khuôn.
+- Chọn giai đoạn tuỳ ý (từ tháng – đến tháng, nút nhanh: tháng, quý, 6 tháng, lũy kế năm, cả năm trước); gộp theo đối tác + loại, hoặc tách từng tháng. Lọc loại, tìm đối tác, chọn từng giấy để xuất.
+- Số liệu lấy từ bảng kê WHT đã chỉnh (tab Bộ kê khai) nên khớp số đã kê khai; Partner = đối tác gốc.
+- Tên / TIN / địa chỉ đối tác in trên form: lấy từ danh mục thông tin đối tác, sửa trực tiếp trên bảng → Lưu (theo đối tác, dùng cho các lần sau). Ô Date sửa được từng giấy. Bên khấu trừ lấy tên / TIN / địa chỉ công ty ở Cấu hình (thêm ô Địa chỉ).
+- Xem trước giấy xác nhận ngay trên màn hình; xuất mỗi đối tác 1 file (nhiều sheet theo loại) hoặc gộp 1 file. Bố cục, phông Times New Roman, khung, độ cao dòng giữ như mẫu; sửa các chỗ mẫu chép sai (CON / OVER ghi "rent of land and buildings", "Povider", OVER ghi "Tenant's Signature").
+
 ## 5.37.0
 - Quỹ khen thưởng – phúc lợi: tab mới **Chi tiêu theo tháng** – tính theo ngày chứng từ chi thực tế (Nợ TK 353), không theo năm quỹ được gán. Chọn năm chi, lọc Tất cả / Khen thưởng / Phúc lợi.
 - Thẻ số liệu: tổng chi năm (so cùng kỳ năm trước đến cùng tháng), KT, PL, bình quân tháng & tháng cao nhất, trích lập / tăng quỹ trong năm, chi từ quỹ năm trước.
