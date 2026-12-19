@@ -1,5 +1,10 @@
 # Lịch sử phiên bản
 
+## 5.38.1
+- Quỹ khen thưởng – phúc lợi, tab Chi tiêu theo tháng: thêm nút **Theo năm chi / Theo năm quỹ**.
+  - Theo năm chi: như trước – chi phát sinh T1–T12 của năm (ngày chứng từ), bất kể gán cho quỹ năm nào.
+  - Theo năm quỹ: quỹ năm X được trích bao nhiêu, đã chi bao nhiêu (trong năm X / chi sang năm sau / chi trước), còn lại bao nhiêu và tỷ lệ đã dùng; trục tháng kéo dài sang các tháng năm sau nếu có chi cho quỹ X (vd T1/27), có dòng "Còn lại quỹ (lũy kế)" từng tháng; so với quỹ năm trước cùng vị trí tháng; bảng "Quỹ X được chi trong năm nào". Bấm số / cột mở chứng từ lọc theo năm quỹ + tháng.
+
 ## 5.38.0
 - Kê khai thuế – tab mới **Xác nhận khấu trừ (đối tác)**: xuất giấy xác nhận đã khấu trừ thuế nhà thầu (WITHHOLDING TAX NOTICE – Attachment I) theo mẫu RENT (2.3 thuê nhà), CON (2.4 xây dựng), OVER (2.8 nước ngoài); các loại WHT khác dùng cùng khuôn.
 - Chọn giai đoạn tuỳ ý (từ tháng – đến tháng, nút nhanh: tháng, quý, 6 tháng, lũy kế năm, cả năm trước); gộp theo đối tác + loại, hoặc tách từng tháng. Lọc loại, tìm đối tác, chọn từng giấy để xuất.
