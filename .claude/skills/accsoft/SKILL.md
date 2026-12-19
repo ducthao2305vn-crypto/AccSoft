@@ -746,3 +746,5 @@ await p.evaluate(()=>window.api.q('stats'));
 - 5.35.1 taxm: TK whtD (333522/333521) không bao giờ vào WAGE; kw 'wage' bị lọc ở cfg()/classify; dòng whtD không khớp → C.whtDdef (mặc định '2.3', 'mặc định nội địa'); whtF 33381 → 2.8 theo TK.
 
 - 5.36.0 taxm bộ kê khai: taxm.pack(ym, D?) → {docs:[{id,file,kind form|pit|wht|svc|cit,cols,rows(key,auto,ed,del,man),iss,edited,out}], edits}; setPack(ym,D) / pkMerge chuẩn hoá; setting taxm_pk[ym][DOC]={t,r:{key:{f:v}},del,add:[{key}]}, FORM={v:{tin,company,other}} + gw→taxm_gw. Queries taxmPk / taxmSetPk (WOPS). taxmpack.build(P, ids). UI app.js txmAtt/pkDraw/pkSheet/pkFormHtml (PKD nháp, xem trước qua taxmPk {ym,D}); CSS .pk-*, .xlt, .pkf trong index.html. draftBar có tham số hint.
+
+- 5.37.0 fund353 UI: tab 'time' (FQF.ty năm, FQF.tk kt|pl) tính client từ R.docs side dr, tháng = d1; FQC/fqCat nhóm nội dung theo regex diễn giải; tab docs thêm lọc FQF.m (YYYY-MM) & FQF.cat. CSS biến --fq-* (KT #257de0, PL #f47230).

@@ -1,5 +1,12 @@
 # Lịch sử phiên bản
 
+## 5.37.0
+- Quỹ khen thưởng – phúc lợi: tab mới **Chi tiêu theo tháng** – tính theo ngày chứng từ chi thực tế (Nợ TK 353), không theo năm quỹ được gán. Chọn năm chi, lọc Tất cả / Khen thưởng / Phúc lợi.
+- Thẻ số liệu: tổng chi năm (so cùng kỳ năm trước đến cùng tháng), KT, PL, bình quân tháng & tháng cao nhất, trích lập / tăng quỹ trong năm, chi từ quỹ năm trước.
+- Biểu đồ cột chồng theo tháng (KT / PL / chưa phân loại) + đường cùng kỳ năm trước, rê chuột xem chi tiết, bấm cột mở chứng từ của tháng.
+- Bảng tháng (T1–T12, lũy kế, cùng kỳ, chênh lệch, tăng quỹ); theo nội dung chi (thưởng, quà lễ tết, du lịch / team building, sức khoẻ / bảo hiểm, hiếu hỷ, sinh nhật, tiệc, thể thao, từ thiện – nhận theo diễn giải); chi năm lấy từ quỹ năm nào; theo phòng ban; 10 khoản chi lớn nhất. Bấm số bất kỳ để mở danh sách chứng từ tương ứng (lọc thêm theo tháng / nội dung).
+- Xuất Excel thêm sheet "Chi theo thang" và "Chi theo noi dung".
+
 ## 5.36.0
 - Kê khai thuế – tab **Bộ kê khai (bản mềm)** thiết kế lại: danh sách file bên trái (FORM, PITR, PITNR, LIST_WHT…, SERVICE_TAX, CIT – số dòng, số thuế, lỗi / cảnh báo, số chỉnh tay); bên phải xem trước đúng như file Excel sẽ xuất (cột A–H, số dòng, tiêu đề, Total, dòng ký) và tờ khai FORM dạng trang giấy.
 - Sửa trực tiếp trên ô: TIN, ngày khấu trừ, Taxable / Amount / Exemption, Partner, tiêu đề; thêm dòng tay, loại dòng khỏi file (vẫn giữ trên sổ), khôi phục số tự động từng dòng / cả file. Enter / Tab sang ô kế. Tờ khai: TIN, tên người nộp thuế, tổng lương (Ln 5), "Name & Address of other party" từng loại WHT. Bản nháp tính lại tổng và kiểm tra ngay; Lưu → giữ theo kỳ khi nạp lại dữ liệu.
