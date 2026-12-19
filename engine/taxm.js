@@ -1,6 +1,6 @@
 'use strict';
 // Tờ khai thuế tháng Timor-Leste (CONSOLIDATED MONTHLY TAXES FORM) dựng từ dữ liệu hạch toán – theo mẫu FORM_CHECK_TAX_MONTHLY:
-//   1 Wage income tax (333524 + 333522 loại lương), 2 Withholding tax 2.1–2.8 (333522 + 33381; gross = thuế / thuế suất),
+//   1 Wage income tax (chỉ 333524), 2 Withholding tax 2.1–2.8 (333522/333521 = nhà thầu nội địa, 33381 = 2.8 nước ngoài; gross = thuế / thuế suất),
 //   3 Services tax (33385; doanh thu = thuế / 5%), 4 Installment thuế thu nhập (33342; doanh thu = thuế / 0,5%), 5 Payment advice.
 // Mỗi dòng phát sinh TK thuế (ghi Có = phát sinh thuế; ghi Nợ đối ứng không phải tiền = điều chỉnh giảm) được gắn "Tax Type":
 //   chỉnh tay (lưu theo chữ ký bút toán, giữ khi nạp lại dữ liệu) → mặc định theo TK → từ khoá (diễn giải, khoản mục, hợp đồng, TK đối ứng)
@@ -18,12 +18,13 @@ const DEF = {
   svcRate: 5, instRate: 0.5,
   rates: Object.fromEntries(WHT.map(w => [w[0], w[2]])),
   // từ khoá → loại (áp cho withholding trong nước; dòng đầu khớp được dùng)
-  kw: [['wage', 'salary|wage|lương|luong|expert fee|personal income|thu nhập cá nhân|thu nhap ca nhan|pit\\b|_EMP|HOEMP'], ['2.3', 'rent|rental|thuê|thue |lease|arrend|machine room|cell site|E17\\.1\\.7\\.2'],
+  // TK withholding không bao giờ vào thuế TNCN; không khớp từ khoá / thuế suất → loại mặc định whtDdef
+  kw: [['2.3', 'rent|rental|thuê|thue |lease|arrend|machine room|cell site|E17\\.1\\.7\\.2'],
     ['2.5', 'consult|design|supervis|tư vấn|tu van|giám sát|giam sat'], ['2.4', 'construct|xây dựng|xay dung|civil work|installation|A391|^241'], ['2.7', 'transport|freight|shipping|air cargo|sea|vận chuyển|van chuyen'],
     ['2.2', 'royalt|bản quyền|ban quyen|licen[cs]e fee'], ['2.1', 'prize|lotter|giải thưởng|giai thuong'], ['2.6', 'mining|khai khoáng|khai khoang']],
   bank: { wage: 'A/C 286442.10.001', wht: 'A/C 286830.10.001', svc: 'A/C 286636.10.001', inst: 'A/C 286539.10.001' },
   // bảng kê đính kèm: thông tin người nộp, nhận diện cơ quan thuế (đối tượng trên bút toán thuế không phải đối tác thật), PIT cư trú / không cư trú
-  tin: '', company: '', whtDay: 15,
+  whtDdef: '2.3', tin: '', company: '', whtDay: 15,
   taxAuth: '(^|[^A-Z])TAX([^A-Z]|$)|IMPOSTO|AUTORIDADE TRIBUT|RECEITA|CỤC THUẾ|CUC THUE|THUẾ|THUE ',
   pitRate: 10, pitFree: 500, nrAccs: '33412', nrKw: 'expert|foreign|non[- ]?resident|nước ngoài|nuoc ngoai|chuyên gia|chuyen gia',
 };
@@ -38,9 +39,9 @@ const sig = r => [r.doc, r.line, r.dr, r.cr, Math.round((+r.a || 0) * 100), r.d]
 function make(db, all, get) {
   const getJ = (k, d) => { const r = get(`SELECT v FROM settings WHERE k=?`, k); try { return r && r.v ? JSON.parse(r.v) : d; } catch { return d; } };
   const putJ = (k, v) => db.prepare(`INSERT OR REPLACE INTO settings(k, v) VALUES(?, ?)`).run(k, JSON.stringify(v));
-  const cfg = () => { const c = getJ('taxm_cfg', {}); return { ...DEF, ...c, taxAuth: c.taxAuth || DEF.taxAuth, nrKw: c.nrKw || DEF.nrKw, accs: { ...DEF.accs, ...(c.accs || {}) }, rates: { ...DEF.rates, ...(c.rates || {}) }, bank: { ...DEF.bank, ...(c.bank || {}) }, kw: Array.isArray(c.kw) && c.kw.length ? c.kw : DEF.kw }; };
+  const cfg = () => { const c = getJ('taxm_cfg', {}); return { ...DEF, ...c, taxAuth: c.taxAuth || DEF.taxAuth, nrKw: c.nrKw || DEF.nrKw, accs: { ...DEF.accs, ...(c.accs || {}) }, rates: { ...DEF.rates, ...(c.rates || {}) }, bank: { ...DEF.bank, ...(c.bank || {}) }, kw: (k => k.length ? k : DEF.kw)(Array.isArray(c.kw) ? c.kw.filter(x => x && x[0] !== 'wage') : []) }; };
   const setCfg = o => { const c = cfg(); for (const k of ['svcRate', 'instRate', 'whtDay', 'pitRate', 'pitFree']) if (o[k] != null && o[k] !== '') c[k] = +o[k];
-    for (const k of ['tin', 'company', 'taxAuth', 'nrAccs', 'nrKw']) if (o[k] != null) c[k] = s(o[k]); for (const k of ['accs', 'rates', 'bank']) if (o[k]) c[k] = { ...c[k], ...o[k] };
+    for (const k of ['tin', 'company', 'taxAuth', 'nrAccs', 'nrKw', 'whtDdef']) if (o[k] != null) c[k] = s(o[k]); for (const k of ['accs', 'rates', 'bank']) if (o[k]) c[k] = { ...c[k], ...o[k] };
     if (Array.isArray(o.kw)) c.kw = o.kw.filter(x => x && x[0] && x[1]).map(x => [s(x[0]), s(x[1])]); putJ('taxm_cfg', c); return c; };
   const resetCfg = () => { putJ('taxm_cfg', {}); return cfg(); };
   const ovs = () => getJ('taxm_ov', {});
@@ -72,7 +73,7 @@ function make(db, all, get) {
   }
   function classify(ym, o = {}) {
     const C = cfg(), OV = ovs(), L = lines(ym, C), grp = k => pres(C.accs[k]);
-    const isA = (acc, k) => grp(k).some(p => s(acc).startsWith(p)), KW = C.kw.map(([t, re]) => { try { return [t, new RegExp(re, 'i')]; } catch { return null; } }).filter(Boolean);
+    const isA = (acc, k) => grp(k).some(p => s(acc).startsWith(p)), KW = C.kw.filter(([t]) => t !== 'wage').map(([t, re]) => { try { return [t, new RegExp(re, 'i')]; } catch { return null; } }).filter(Boolean);
     const T = k => k === 'wage' ? WAGE : (WHT.find(w => w[0] === k) || [])[1] || NONE;
     // thuế suất suy từ các dòng cùng chứng từ (thuế / nền hoặc thuế / (nền + thuế))
     // chứng từ liên quan: cùng số chứng từ + số chứng từ gốc nhắc trong diễn giải (dùng để suy thuế suất và tìm đối tác gốc)
@@ -88,6 +89,7 @@ function make(db, all, get) {
       const txt = [x.ds, x.tc, x.ct, x.drName, x.crName, x.ctr, x.bp, x.bpCr].map(s).join(' '); const hit = KW.find(([, re]) => re.test(txt));
       if (hit) { x.type = T(hit[0]); x.how = 'từ khoá'; continue; }
       const rk = rateOf(x); if (rk) { x.type = T(rk); x.how = 'suy thuế suất ' + C.rates[rk] + '%'; continue; }
+      if (isA(x.tax, 'whtD') && WHT.some(w => w[0] === C.whtDdef)) { x.type = T(C.whtDdef); x.how = 'mặc định nội địa'; continue; }
       x.type = NONE; x.how = 'chưa phân loại'; }
     // đối tác kê khai: chỉnh tay → đối tượng trên dòng thuế (nếu không phải cơ quan thuế) → đối tác ở dòng công nợ 331 của chứng từ gốc
     //   (cùng số chứng từ hoặc số chứng từ nhắc trong diễn giải; nhiều đối tác → chọn dòng có nền × thuế suất khớp số thuế nhất, rồi số tiền lớn nhất)

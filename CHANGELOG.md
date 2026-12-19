@@ -1,5 +1,9 @@
 # Lịch sử phiên bản
 
+## 5.35.1
+- Kê khai thuế: TK 333522 / 333521 luôn là thuế nhà thầu nội địa (mục 2), 33381 luôn là nhà thầu nước ngoài (2.8) – không còn đưa vào thuế TNCN theo từ khoá (salary / HOEMP…). Bỏ loại "Wages" khỏi bảng từ khoá (cấu hình cũ có từ khoá wage tự bị bỏ qua).
+- Dòng 333522/333521 không khớp từ khoá và không suy được thuế suất → loại mặc định cấu hình được (mặc định 2.3 thuê nhà 10%), cách xác định "mặc định nội địa". Tax Type chỉnh tay trước đó giữ nguyên.
+
 ## 5.35.0
 - Tờ khai thuế tháng: **Xuất bộ kê khai (bản mềm)** – chọn thư mục, ghi các file theo mẫu nộp hằng tháng: `YYYY_MM_FORM` (tờ khai tổng hợp: Ln 5/10 lương, Ln 45–130 withholding, Ln 15–40 services, Ln 10/20 installment, payment advice), `PITR`, `PITNR`, `LIST_WHTD` (thuê nhà 10%), `LIST_WHTC` (xây dựng 2%), `LIST_WHTO` (nước ngoài 10%), các loại WHT khác nếu phát sinh (WHTCS tư vấn xây dựng…), `SERVICE_TAX`, `CIT`.
   - WHT: mỗi dòng thuế 1 dòng; Taxable Income = thuế ÷ thuế suất, Exemption = Taxable − thuế, Withholdings Date = ngày 15 tháng sau (cấu hình được).
