@@ -1,5 +1,10 @@
 # Lịch sử phiên bản
 
+## 5.38.2
+- Quỹ khen thưởng – phúc lợi: **năm quỹ tự động = năm chứng từ** – quỹ năm nào chi trong năm đó (chứng từ chi năm 2026 không còn tự tính vào quỹ 2025 chỉ vì diễn giải ghi "2025"). Năm khác nhắc trong diễn giải chỉ hiện gợi ý "Diễn giải nhắc 2025" để kiểm tra; muốn tính cho quỹ khác thì sửa tay cột Năm quỹ.
+- Huy hiệu cảnh báo: số chứng từ có năm quỹ ≠ năm chứng từ (thường do sửa tay) và số chứng từ diễn giải nhắc năm khác – bấm để mở danh sách; lọc "Nguồn" thêm 2 lựa chọn tương ứng.
+- Tuỳ chọn "Năm quỹ theo năm trong diễn giải" (mặc định tắt) để dùng lại cách gán cũ nếu cần. Năm quỹ đã sửa tay giữ nguyên.
+
 ## 5.38.1
 - Quỹ khen thưởng – phúc lợi, tab Chi tiêu theo tháng: thêm nút **Theo năm chi / Theo năm quỹ**.
   - Theo năm chi: như trước – chi phát sinh T1–T12 của năm (ngày chứng từ), bất kể gán cho quỹ năm nào.

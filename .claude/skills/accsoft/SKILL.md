@@ -752,3 +752,5 @@ await p.evaluate(()=>window.api.q('stats'));
 - 5.38.0 giấy xác nhận khấu trừ WHT: taxm.certs({from,to,split}) gom rows wht của pack(ym) theo bp+k(+ym); thông tin in: taxm_bpinfo (setBpInfo) → ap331_partner → partners_cat; cfg.address. engine/whtcert.js + whtcert_layout.json (bố cục trích từ mẫu, không dữ liệu khách hàng; ô gộp: gán style object mới từng ô). IPC taxm:certs (api.taxmCertX). UI txmCert/tcDraw (TCF, TCB nháp thông tin đối tác, TCD ngày, TCS chọn).
 
 - 5.38.1 fund353 tab time: FQF.bs 'y'|'fy'; trục AX = tháng YYYY-MM (năm quỹ: mở rộng theo d1 của chứng từ gán quỹ), PRV = kỳ trước dịch +12 tháng; drill-down base {y}|{fy} + m.
+
+- 5.38.2 fund353: autoFy = năm CT (cfg.crossYear=false mặc định); hintFy = năm trong diễn giải khác năm CT; report nCross/nHint; UI lọc only 'xfy'|'hint', checkbox #fqCross.
