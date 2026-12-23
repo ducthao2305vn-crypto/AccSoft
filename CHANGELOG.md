@@ -1,5 +1,12 @@
 # Lịch sử phiên bản
 
+## 5.39.0
+- **Chi phí theo vị trí / theo xe – cấu hình "Khoản mục hiển thị"** (nút ⚙ trên thanh lọc, thay cho "Khoản mục theo dõi"):
+  - 2 chế độ: **Chỉ hiển thị khoản mục đã chọn** (khoản mục mới phát sinh không tự hiện) hoặc **Hiển thị tất cả, trừ khoản mục bỏ chọn**.
+  - Mỗi khoản mục có số phát sinh và số bút toán trong kỳ đang xem, nhãn nhóm chuẩn; tìm, lọc "chỉ có phát sinh", sắp xếp theo số tiền.
+  - Nút "Chỉ khoản mục chuẩn" (thuê trạm / VP / nhà nghỉ, điện, xăng dầu máy phát…), chọn / bỏ hết theo danh sách đang lọc.
+  - Sửa ở dạng nháp → Lưu (xác nhận) / Huỷ; đóng khi chưa lưu sẽ hỏi lại. Lưu trong dữ liệu, không mất khi nạp lại.
+
 ## 5.38.2
 - Quỹ khen thưởng – phúc lợi: **năm quỹ tự động = năm chứng từ** – quỹ năm nào chi trong năm đó (chứng từ chi năm 2026 không còn tự tính vào quỹ 2025 chỉ vì diễn giải ghi "2025"). Năm khác nhắc trong diễn giải chỉ hiện gợi ý "Diễn giải nhắc 2025" để kiểm tra; muốn tính cho quỹ khác thì sửa tay cột Năm quỹ.
 - Huy hiệu cảnh báo: số chứng từ có năm quỹ ≠ năm chứng từ (thường do sửa tay) và số chứng từ diễn giải nhắc năm khác – bấm để mở danh sách; lọc "Nguồn" thêm 2 lựa chọn tương ứng.

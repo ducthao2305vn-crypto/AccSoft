@@ -754,3 +754,5 @@ await p.evaluate(()=>window.api.q('stats'));
 - 5.38.1 fund353 tab time: FQF.bs 'y'|'fy'; trục AX = tháng YYYY-MM (năm quỹ: mở rộng theo d1 của chứng từ gán quỹ), PRV = kỳ trước dịch +12 tháng; drill-down base {y}|{fy} + m.
 
 - 5.38.2 fund353: autoFy = năm CT (cfg.crossYear=false mặc định); hintFy = năm trong diễn giải khác năm CT; report nCross/nHint; UI lọc only 'xfy'|'hint', checkbox #fqCross.
+
+- 5.39.0 locc/vehc: cấu hình khoản mục hiển thị – engine/loccost.js `setPick(d,{mode:'pick'|'all',codes})`: pick → settings `grp_incl_<d>` (whitelist, mã mới không tự hiện); all → xoá grp_incl, ghi `grp_excl_<d>`. `groups(d,withExcl,from,to)` trả thêm std (tên nhóm chuẩn GROUPS), a/cnt phát sinh kỳ. queries `locGroups(d,from,to)` → {groups,mode}; `locSetPick` trong WRITE + WOPS. UI `dimExcl(d)` (drawer full, nháp + draftBar, bảng data-ts=1 tắt ô tìm tự động).
