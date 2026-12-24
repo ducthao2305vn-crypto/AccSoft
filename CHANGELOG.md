@@ -1,5 +1,12 @@
 # Lịch sử phiên bản
 
+## 5.40.0
+- **Kỳ làm việc chung** (nút 📅 trên thanh đầu trang): chọn Tháng / Quý / Năm / Luỹ kế từ đầu năm / Khoảng tháng, nút ◀ ▶ chuyển kỳ.
+  - 30 trang có chọn kỳ tự chuyển sang kỳ chung khi mở (sổ cái, TB, công nợ, thuế tháng, BCTC, KH – TH, chi phí theo vị trí / xe, dự phòng, tạm ứng, tài sản, giám sát tài chính…). Trang theo ngày dùng ngày đầu / cuối tháng; trang "đến ngày" dùng cuối kỳ; trang theo năm dùng năm của tháng cuối.
+  - Vẫn đổi kỳ riêng trong trang được; khi đó hiện nhãn **≠ kỳ chung**, bấm để về kỳ chung.
+  - Ngày đã chọn không còn bị tự đưa về mặc định khi ô ngày nằm ở tab khác.
+  - Kỳ rà soát lỗi (menu trái) vẫn chọn riêng.
+
 ## 5.39.0
 - **Chi phí theo vị trí / theo xe – cấu hình "Khoản mục hiển thị"** (nút ⚙ trên thanh lọc, thay cho "Khoản mục theo dõi"):
   - 2 chế độ: **Chỉ hiển thị khoản mục đã chọn** (khoản mục mới phát sinh không tự hiện) hoặc **Hiển thị tất cả, trừ khoản mục bỏ chọn**.

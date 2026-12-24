@@ -99,7 +99,7 @@ const fDiff=(r,k)=>{const v=r.o[k],d=r.def[k];return k in r.def&&!FKEEP.has(k)&&
 function staleFix(){const S=document.querySelector('.content>section:not(.hide)');if(!S)return false;
   const seen=new Set();S.querySelectorAll('option').forEach(o=>seen.add(o.value));S.querySelectorAll('input,textarea').forEach(i=>seen.add(i.value));
   S.querySelectorAll('*').forEach(el=>{for(const a of el.attributes)if(a.name.startsWith('data-'))seen.add(a.value)});
-  let ch=false;for(const r of FREG){if(!r.pages.has(PAGE))continue;for(const k of Object.keys(r.o))if(fDiff(r,k)&&!seen.has(String(r.o[k]))){r.o[k]=r.def[k];ch=true}if(ch)ls.set(r.key,r.o)}
+  let ch=false;for(const r of FREG){if(!r.pages.has(PAGE))continue;for(const k of Object.keys(r.o))if(fDiff(r,k)&&!FDATE.has(k)&&!seen.has(String(r.o[k]))){r.o[k]=r.def[k];ch=true}if(ch)ls.set(r.key,r.o)}
   return ch}
 function fltBtn(){let b=document.getElementById('fltClr');if(!b){b=document.createElement('button');b.id='fltClr';b.className='btn sm ghost';b.title='Đưa mọi bộ lọc của trang này về mặc định';b.textContent='↺ Bỏ lọc';
     b.onclick=async()=>{for(const r of FREG)if(r.pages.has(PAGE)){for(const k of Object.keys(r.def))if(!FKEEP.has(k)&&!FDATE.has(k))r.o[k]=JSON.parse(JSON.stringify(r.def[k]));ls.set(r.key,r.o)}await VIEWS[PAGE]();fltBtn()};
@@ -159,8 +159,10 @@ async function go(p){{const _b=document.getElementById('lgSelBar');if(_b)_b.remo
   try{if(p!=='overview')ls.set('navRecent',[p,...NAVX.rec().filter(x=>x!==p)].slice(0,8));navExtra()}catch{}
   $$('.content>section').forEach(s=>s.classList.toggle('hide',s.id!==p));
   $('#pTitle').textContent=TITLES[p][0];$('#pSub').textContent=TITLES[p][1];$('#pSub').title=TITLES[p][1];$('#content').scrollTop=0;
+  try{gpApply(p)}catch{}
   await loadWith(p,$('#'+p),VIEWS[p]);
   try{if(staleFix())await VIEWS[p]();fltBtn()}catch{}
+  try{gpBar()}catch{}
 }
 $('#sideRv').onclick=()=>go('errors');
 document.addEventListener('click',e=>{const k=e.target.closest('[data-gg]');if(k){FIL={group:k.dataset.gg,status:k.closest('#ovKpi')?'open':undefined};OFF=0;go('errors')}});
@@ -5965,3 +5967,56 @@ async function cxDeptView(){const X=$('#cxX'),R=await aq('cxDept',{year:CXD.year
 /* ===== v5.1.6: mỗi khu vực chỉ 1 nút chính – hàng có ≥ 3 nút cam đặc: giữ nút đầu, các nút sau đổi kiểu viền (chỉ hiển thị) ===== */
 (function(){let T=0;const run=()=>{document.querySelectorAll('.row,.filterrow,.card-h,.subbar').forEach(r=>{const P=[...r.children].filter(c=>c.matches&&c.matches('.btn.primary:not(.demoted)'));if(P.length>=3)P.slice(1).forEach(b=>b.classList.add('demoted'))})};
   new MutationObserver(()=>{clearTimeout(T);T=setTimeout(run,150)}).observe(document.body,{childList:true,subtree:true})})();
+
+/* ===== v5.40: KỲ LÀM VIỆC CHUNG – 1 kỳ cho mọi trang; trang tự theo kỳ chung khi kỳ chung đổi, vẫn đổi riêng được trong trang ===== */
+const GPM={m:'Tháng',q:'Quý',y:'Năm',ytd:'Luỹ kế từ đầu năm',r:'Khoảng tháng'};
+const gpEnd=m=>{const [y,mo]=m.split('-').map(Number);return new Date(Date.UTC(y,mo,0)).toISOString().slice(0,10)};
+const gpLbl=g=>!g||!g.to?'Chưa chọn':g.mode==='m'?`Tháng ${g.to.slice(5)}/${g.to.slice(0,4)}`:g.mode==='q'?`Quý ${Math.floor((+g.to.slice(5)-1)/3)+1}/${g.to.slice(0,4)}`:g.mode==='y'?`Năm ${g.to.slice(0,4)}`:g.mode==='ytd'?`Luỹ kế T01 → T${g.to.slice(5)}/${g.to.slice(0,4)}`:`${g.from.slice(5)}/${g.from.slice(0,4)} → ${g.to.slice(5)}/${g.to.slice(0,4)}`;
+// chuẩn hoá theo chế độ từ tháng neo (to)
+function gpNorm(mode,to,from){const y=to.slice(0,4),m=+to.slice(5);
+  if(mode==='m')return {mode,from:to,to};if(mode==='q'){const f=`${y}-${String(Math.floor((m-1)/3)*3+1).padStart(2,'0')}`;return {mode,from:f,to:addM(f,2)}}
+  if(mode==='y')return {mode,from:y+'-01',to:y+'-12'};if(mode==='ytd')return {mode,from:y+'-01',to};const f=from&&from<=to?from:y+'-01';return {mode:'r',from:f,to}}
+let GP=ls.get('gPer',null);const GPSEEN=ls.get('gPerSeen',{});
+// bộ chuyển kỳ chung → trạng thái kỳ riêng của từng trang. set: ghi; get: kỳ trang đang xem {from?,to,y?} để so khác kỳ chung
+const gpS=(o,k)=>{try{ls.set(k,o)}catch{}};
+const gpDR=(S,k)=>({set:g=>{const o=S();o.from=g.from+'-01';o.to=gpEnd(g.to);gpS(o,k)},get:()=>{const o=S();return {from:String(o.from||'').slice(0,7),to:String(o.to||'').slice(0,7)}}});
+const gpMR=(S,k)=>({set:g=>{const o=S();o.from=g.from;o.to=g.to;gpS(o,k)},get:()=>{const o=S();return {from:o.from||'',to:o.to||''}}});
+const gpAS=(S,k,withFrom)=>({set:g=>{const o=S();o.asOf=gpEnd(g.to);if(withFrom)o.from=g.from+'-01';gpS(o,k)},get:()=>({to:String(S().asOf||'').slice(0,7)})});
+const gpYM=(S,k)=>({set:g=>{const o=S();o.ym=g.to;gpS(o,k)},get:()=>({to:S().ym||''})});
+const gpYR=(S,k,str)=>({set:g=>{const o=S();o.year=str?g.to.slice(0,4):+g.to.slice(0,4);gpS(o,k)},get:()=>({y:String(S().year||'')})});
+const GPA={
+  gl:gpDR(()=>GLF,'glPick'),tbal:gpDR(()=>TBF,'tbPick'),cproc:gpDR(()=>CPF,'cpPick'),payf:gpDR(()=>PFF,'pfPick'),grec:gpDR(()=>GRF,'grPick'),lgr:gpDR(()=>LGF,'lgPick'),ap331:gpDR(()=>APF,'apPick'),taxa:gpDR(()=>TXF,'txPick'),
+  opres:gpMR(()=>ORF,'orPick'),inv88:gpMR(()=>IVF,'inv88Pick'),fadj:gpMR(()=>FAF,'faPick'),asset:gpMR(()=>ASF,'asPick'),gstc:gpMR(()=>GSF,'gsPick'),khnam:gpMR(()=>KHF,'khPick'),
+  locc:gpMR(()=>DIMF.location,'dimPick_location'),vehc:gpMR(()=>DIMF.plate,'dimPick_plate'),
+  ecl:gpAS(()=>ECF,'eclPick'),slease:gpAS(()=>SLF,'slPick'),p242:gpAS(()=>P2F,'p2Pick'),r88:gpAS(()=>R8F,'r88Pick',true),adv:gpAS(()=>ADF,'advPick',true),
+  taxm:gpYM(()=>TMF,'taxmPick'),bank:gpYM(()=>BSF,'bsPick'),
+  yest:gpYR(()=>YEF,'yePick',true),dtax:gpYR(()=>DTF,'dtPick'),ifrs:gpYR(()=>IFF,'ifPick'),
+  mgkq:{set:g=>{MGF.to=g.to;gpS(MGF,'mgPick')},get:()=>({to:MGF.to||''})},fkpi:{set:g=>{FKF.to=g.to;gpS(FKF,'fkPick')},get:()=>({to:FKF.to||''})},
+  budc:{set:g=>{BPF.year=+g.to.slice(0,4);BPF.from=g.from.slice(0,4)===g.to.slice(0,4)?+g.from.slice(5):1;BPF.to=+g.to.slice(5);gpS(BPF,'bpPick')},
+    get:()=>({from:`${BPF.year}-${String(BPF.from).padStart(2,'0')}`,to:`${BPF.year}-${String(BPF.to).padStart(2,'0')}`})},
+  fin:{set:g=>{FP.mode=g.mode;FP.pm=g.to;FP.pq=`${g.to.slice(0,4)}-Q${Math.floor((+g.to.slice(5)-1)/3)+1}`;FP.py=g.to.slice(0,4);FP.from=g.from;FP.to=g.to;gpS(FP,'finPick')},get:()=>({from:FP.from||'',to:FP.to||''})},
+};
+function gpApply(p){if(!GP||!GP.to||!GPA[p]||GPSEEN[p]===GP.v)return;try{GPA[p].set(GP);GPSEEN[p]=GP.v;ls.set('gPerSeen',GPSEEN)}catch(e){console.warn('gpApply',p,e)}}
+function gpDiff(p){if(!GP||!GP.to||!GPA[p])return false;try{const r=GPA[p].get();if(r.y!=null)return r.y!==GP.to.slice(0,4);if(r.from!=null&&r.from!==''&&r.from!==GP.from)return true;return !!r.to&&r.to!==GP.to}catch{return false}}
+let GPMS=[];
+function gpBar(){let w=document.getElementById('gpW');const t=document.getElementById('btnColAll');if(!t)return;
+  if(!w){w=document.createElement('div');w.id='gpW';w.style.cssText='position:relative;display:flex;gap:6px;align-items:center';t.parentNode.insertBefore(w,t)}
+  const has=!!GPA[PAGE],df=has&&gpDiff(PAGE);
+  w.innerHTML=`<button class="btn light" id="gpBtn" style="white-space:nowrap" title="Kỳ làm việc chung: các trang tự theo kỳ này; đổi kỳ riêng trong trang vẫn được">📅 <b>${esc(gpLbl(GP).replace(/^Tháng /,"T").replace("Luỹ kế T01 → ","LK→"))}</b> ▾</button>${df?`<button class="btn sm ghost" id="gpBack" style="color:#B54708;border:1px dashed #F79009" title="Trang này đang xem kỳ khác kỳ chung – bấm để về kỳ chung">≠ kỳ chung</button>`:''}`;
+  $('#gpBtn').onclick=e=>{e.stopPropagation();gpPop()};if($('#gpBack'))$('#gpBack').onclick=async()=>{GPA[PAGE].set(GP);GPSEEN[PAGE]=GP.v;ls.set('gPerSeen',GPSEEN);await go(PAGE)}}
+async function gpPop(){let P=document.getElementById('gpPop');if(P){P.remove();return}try{GPMS=(await aq('months')).map(m=>m.ym)}catch{}const W=document.getElementById('gpW');P=document.createElement('div');P.id='gpPop';P.className='card';
+  P.style.cssText='position:absolute;top:44px;right:0;z-index:60;width:380px;padding:14px;box-shadow:0 12px 32px rgba(16,24,40,.18)';P.onclick=e=>e.stopPropagation();W.appendChild(P);
+  const ms=[...GPMS].sort(),last=ms.at(-1)||new Date().toISOString().slice(0,7);let g={...(GP||gpNorm('m',last))};
+  const opt=(v,l,s)=>`<option value="${v}" ${s?'selected':''}>${l}</option>`,mopt=cur=>[...ms].reverse().map(m=>opt(m,`${m.slice(5)}/${m.slice(0,4)}`,m===cur)).join('')||opt(cur,cur,true);
+  const draw=()=>{P.innerHTML=`<div style="font-weight:600;margin-bottom:8px">Kỳ làm việc chung</div>
+    <div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:10px">${Object.entries(GPM).map(([k,l])=>`<button class="btn sm ${g.mode===k?'primary':''}" data-gm="${k}">${l}</button>`).join('')}</div>
+    <div class="row" style="gap:8px;align-items:center;margin-bottom:10px">${g.mode==='r'?`Từ <select id="gpF">${mopt(g.from)}</select> đến <select id="gpT">${mopt(g.to)}</select>`:`<button class="btn sm" id="gpPrev" title="Kỳ trước">◀</button><select id="gpT" style="flex:1">${mopt(g.to)}</select><button class="btn sm" id="gpNext" title="Kỳ sau">▶</button>`}</div>
+    <div class="mut" style="font-size:12px;margin-bottom:10px">→ <b>${esc(gpLbl(g))}</b> (${g.from} → ${g.to}). Mọi trang có chọn kỳ sẽ tự chuyển sang kỳ này khi mở; đổi kỳ riêng trong trang vẫn được, trang đó hiện nhãn "≠ kỳ chung". Trang theo ngày dùng ngày đầu / cuối tháng; trang theo năm dùng năm của tháng cuối. Kỳ rà soát lỗi vẫn chọn riêng ở menu trái.</div>
+    <div class="row" style="gap:8px;justify-content:flex-end"><button class="btn sm ghost" id="gpX">Đóng</button><button class="btn sm primary" id="gpOk">Áp dụng</button></div>`;
+    P.querySelectorAll('[data-gm]').forEach(b=>b.onclick=()=>{g=gpNorm(b.dataset.gm,g.to,g.from);draw()});
+    $('#gpT').onchange=e=>{g=gpNorm(g.mode,e.target.value,$('#gpF')?$('#gpF').value:g.from);draw()};if($('#gpF'))$('#gpF').onchange=e=>{g=gpNorm('r',g.to,e.target.value);draw()};
+    const step=n=>{const k=g.mode==='q'?3:g.mode==='y'?12:1;g=gpNorm(g.mode,addM(g.to,n*k),g.from);draw()};if($('#gpPrev')){$('#gpPrev').onclick=()=>step(-1);$('#gpNext').onclick=()=>step(1)}
+    $('#gpX').onclick=()=>P.remove();$('#gpOk').onclick=async()=>{GP={...g,v:(GP&&GP.v||0)+1};ls.set('gPer',GP);P.remove();await go(PAGE)}};
+  draw();setTimeout(()=>document.addEventListener('click',function h(){const x=document.getElementById('gpPop');if(x)x.remove();document.removeEventListener('click',h)}),0)}
+(async()=>{try{GPMS=(await aq('months')).map(m=>m.ym);if(!GP&&GPMS.length){GP={...gpNorm('m',[...GPMS].sort().at(-1)),v:1};ls.set('gPer',GP)}}catch{}gpBar()})();
+document.addEventListener('change',e=>{if(e.target.closest&&e.target.closest('#gpPop'))return;clearTimeout(window.__gpT);window.__gpT=setTimeout(()=>{try{gpBar()}catch{}},900)},true);
