@@ -1,5 +1,12 @@
 # Lịch sử phiên bản
 
+## 5.41.0
+- **Trang mới "Việc tháng này"** (đầu menu): checklist khoá sổ tháng gồm 16 bước: nạp dữ liệu, sao kê, lỗi nhập liệu, đối chiếu 131 / 1388 / 138812 / 141 / 331, trích chi phí, 242, Trial balance, thuế tháng, xác nhận WHT, quỹ 353, chi phí theo vị trí, BCTC, báo cáo cấp trên.
+  - Mỗi bước có **số liệu tự kiểm tra** từ dữ liệu: số dòng đã nạp, lỗi chưa xử lý, sao kê đã nạp chưa, phát sinh Nợ / Có, ⚠ dòng thiếu đối tượng, thuế phát sinh, dòng WHT, thuê trạm / điện trạm thiếu mã vị trí.
+  - Tự đánh giá Đã xong / Không áp dụng khi rõ ràng (đã nạp dữ liệu, hết lỗi, không phát sinh); còn lại người dùng đánh dấu Đang làm / Đã xong / Không áp dụng + ghi chú – nháp → Lưu (xác nhận).
+  - Nút **Mở →** tới đúng trang (xác nhận WHT mở thẳng tab). Thanh tiến độ, chuyển tháng, ô các tháng gần đây; "Tuỳ chỉnh bước" để ẩn bước không làm.
+  - Số bước còn lại của kỳ làm việc hiện trên menu. Tháng mặc định theo kỳ làm việc chung.
+
 ## 5.40.0
 - **Kỳ làm việc chung** (nút 📅 trên thanh đầu trang): chọn Tháng / Quý / Năm / Luỹ kế từ đầu năm / Khoảng tháng, nút ◀ ▶ chuyển kỳ.
   - 30 trang có chọn kỳ tự chuyển sang kỳ chung khi mở (sổ cái, TB, công nợ, thuế tháng, BCTC, KH – TH, chi phí theo vị trí / xe, dự phòng, tạm ứng, tài sản, giám sát tài chính…). Trang theo ngày dùng ngày đầu / cuối tháng; trang "đến ngày" dùng cuối kỳ; trang theo năm dùng năm của tháng cuối.

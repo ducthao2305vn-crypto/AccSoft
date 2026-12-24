@@ -116,6 +116,8 @@ th.sort{cursor:pointer;user-select:none}th.sort:hover{color:var(--gray-900)}th.s
 .badge{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:500;border-radius:999px;padding:2px 8px;border:1px solid;white-space:nowrap}
 .badge::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
 .b-H{color:var(--err-700);background:var(--err-50);border-color:var(--err-200)}
+.mc-st{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;font-weight:700;font-size:13px;border:2px solid var(--gray-300,#D0D5DD);color:var(--gray-500,#667085);flex:none}.mc-st.done{background:#ECFDF3;border-color:#12B76A;color:#067647}.mc-st.wip{background:#FFFAEB;border-color:#F79009;color:#B54708}.mc-st.na{background:#F2F4F7;border-color:#D0D5DD;color:#98A2B3}
+.mc-row{display:grid;grid-template-columns:34px minmax(220px,1.3fr) minmax(220px,1.6fr) 190px minmax(140px,1fr) 70px;gap:12px;align-items:center;padding:10px 4px;border-bottom:1px solid var(--gray-100,#F2F4F7)}.mc-row.off{opacity:.45}.mc-row.dirty{background:#FFFAEB}
 .b-M{color:var(--warn-700);background:var(--warn-50);border-color:#FEEE95}
 .b-L{color:var(--blue-700);background:var(--blue-50);border-color:#D1E0FF}
 .s-open{color:var(--gray-700);background:var(--gray-50);border-color:var(--gray-200)}
@@ -545,6 +547,7 @@ tr.oi2on td{background:#FFF1EB!important;font-weight:600}[data-theme=dark] tr.oi
   <nav id="nav">
     <div class="sec" data-g="0">Tổng quan</div>
     <div class="grp" data-g="0">
+    <button data-p="mclose"><svg class="icon"><use href="#i-check"/></svg>Việc tháng này<span class="count hide" id="navMc"></span></button>
     <button data-p="overview" class="on"><svg class="icon"><use href="#i-home"/></svg>Tổng quan</button>
     <button data-p="errors"><svg class="icon"><use href="#i-alert"/></svg>Lỗi nhập liệu<span class="count hide" id="navErr"></span></button>
     </div>
@@ -852,6 +855,7 @@ Bộ phận Kế toán – Kiểm soát nội bộ</textarea></label>
   <section id="asset" class="hide"><div id="asBody" style="display:flex;flex-direction:column;gap:16px"></div></section>
   <section id="gstc" class="hide"><div id="gsBody" style="display:flex;flex-direction:column;gap:16px"></div></section>
   <section id="jv" class="hide"><div id="jvBody" style="display:flex;flex-direction:column;gap:16px"></div></section>
+  <section id="mclose" class="hide"><div id="mcBody" style="display:flex;flex-direction:column;gap:16px"></div></section>
   <section id="fund353" class="hide"><div id="fqBody" style="display:flex;flex-direction:column;gap:16px"></div></section>
   <section id="taxa" class="hide"><div id="txBody" style="display:flex;flex-direction:column;gap:16px"></div></section>
   <section id="ifrs" class="hide"><div id="ifBody" style="display:flex;flex-direction:column;gap:16px"></div></section>
