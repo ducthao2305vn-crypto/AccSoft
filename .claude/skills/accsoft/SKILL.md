@@ -762,3 +762,5 @@ await p.evaluate(()=>window.api.q('stats'));
 - 5.41.0 Việc tháng này (page mclose, #mcBody): engine/monthclose.js STEPS {k,t,p,tab?,d}; metrics(ym) tự tính {auto:'done'|'todo'|'na'|'', m, warn}; settings 'mclose' {ym:{k:{st,note,at}}}, 'mclose_off' [k]. queries mcStatus/mcSummary (READ), mcSet(ym,items,off) (WRITE+WOPS). UI vMC() cuối app.js, MCF lsF 'mcPick', GPA.mclose, mcNav() đếm #navMc. Thêm bước: thêm vào STEPS + metrics.
 
 - 5.42.0 Gộp menu: HUBS (cuối app.js) {k,n,ic,pages}; hubBuild() thêm nút [data-hub] trước trang con đầu, trang con thêm class hubm (ẩn trong .grp:not(.navx), vẫn còn trong DOM cho ghim / gần đây); #hubBar (đầu #content) thanh tab; ls 'hubLast', 'navCfg' {hub, hidden[]} (class navoff). go() gọi hubRemember + hubBuild. navCfgOpen() = Tuỳ chỉnh menu (#ncBtn).
+
+- 5.43.0 Cấu hình chung (page cfgc, #cfgBody): CFGL [nhóm,[{t,d,p,pre,click,scroll,run}]] – thêm cấu hình mới vào đây; cfgGo(). engine/cfgbackup.js: TABLES danh mục, SKIP regex khoá cache; queries cfgExport/cfgPreview (READ), cfgRestore(o,{settings,tables}) (WRITE+WOPS); main IPC cfg:export / cfg:pick; preload cfgExport/cfgPick. CFGK(k) = nhãn nhóm cho khoá settings.

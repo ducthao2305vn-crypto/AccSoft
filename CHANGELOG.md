@@ -1,5 +1,12 @@
 # Lịch sử phiên bản
 
+## 5.43.0
+- **Trang mới "Cấu hình"** (nhóm Danh mục & dữ liệu): 19 nơi cấu hình của ứng dụng ở một chỗ, chia 4 nhóm: Chung, Rà soát & dữ liệu, Thuế & báo cáo, Quản trị chi phí. Nút **Mở →** đưa thẳng tới đúng trang, tab, ô cấu hình.
+- **Sao lưu cấu hình** ra file JSON và **nạp lại** trên máy khác:
+  - Gồm các thiết lập, quy tắc, danh mục phòng ban / khoản mục / tài khoản ngân hàng; không kèm dữ liệu hạch toán, sao kê, nhân viên.
+  - Khi nạp: xem từng mục Mới / Khác hiện tại / Giống, tự chọn sẵn các mục khác, bỏ chọn tuỳ ý.
+  - Trước khi ghi, ứng dụng tự sao lưu toàn bộ CSDL; có xác nhận.
+
 ## 5.42.0
 - **Gọn menu**: 21 trang liên quan gộp thành 6 mục; menu từ 51 còn 35 mục:
   - **Sổ sách**: Trial balance, Sổ cái, Phân tích sổ chi tiết, Phân tích TK theo kỳ.

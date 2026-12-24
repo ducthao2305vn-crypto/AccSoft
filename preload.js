@@ -69,6 +69,8 @@ contextBridge.exposeInMainWorld('api', {
   taxmCertX: o => ipcRenderer.invoke('taxm:certs', o),
   tbLedgerX: o => ipcRenderer.invoke('tb:ledgerX', o),
   cpImportTexts: () => ipcRenderer.invoke('cp:importTexts'),
+  cfgExport: () => ipcRenderer.invoke('cfg:export'),
+  cfgPick: () => ipcRenderer.invoke('cfg:pick'),
   cpExport: o => ipcRenderer.invoke('cp:export', o),
   mgImport: () => ipcRenderer.invoke('mg:import'),
   mgTpl: ent => ipcRenderer.invoke('mg:tpl', ent),
