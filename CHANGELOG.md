@@ -1,5 +1,16 @@
 # Lịch sử phiên bản
 
+## 5.42.0
+- **Gọn menu**: 21 trang liên quan gộp thành 6 mục; menu từ 51 còn 35 mục:
+  - **Sổ sách**: Trial balance, Sổ cái, Phân tích sổ chi tiết, Phân tích TK theo kỳ.
+  - **Báo cáo tài chính**: BCTC VAS, BCTC IFRS, IFRS qua các năm.
+  - **Kết quả kinh doanh**: KQKD, Doanh thu & chi phí, Kết quả hoạt động, KQKD quản trị theo đơn vị.
+  - **Kế hoạch & dự báo**: Kế hoạch năm, KH – TH phòng ban, Ước báo cáo năm, Dự báo.
+  - **Báo cáo cấp trên**: Giám sát tài chính, Đầu tư ra nước ngoài, Chỉ tiêu tài chính dự án.
+  - **Thuê trạm**: Hợp đồng thuê trạm, Chủ nhà trạm, Chi phí trả trước 242.
+  - Mở mục gộp → vào trang con dùng gần nhất; thanh tab đầu trang để chuyển trang con. Chức năng từng trang giữ nguyên.
+- **⚙ Tuỳ chỉnh menu** (cuối menu trái): tắt / bật gộp; ẩn trang không dùng (vẫn mở được bằng Ctrl+P). Lưu theo máy.
+
 ## 5.41.0
 - **Trang mới "Việc tháng này"** (đầu menu): checklist khoá sổ tháng gồm 16 bước: nạp dữ liệu, sao kê, lỗi nhập liệu, đối chiếu 131 / 1388 / 138812 / 141 / 331, trích chi phí, 242, Trial balance, thuế tháng, xác nhận WHT, quỹ 353, chi phí theo vị trí, BCTC, báo cáo cấp trên.
   - Mỗi bước có **số liệu tự kiểm tra** từ dữ liệu: số dòng đã nạp, lỗi chưa xử lý, sao kê đã nạp chưa, phát sinh Nợ / Có, ⚠ dòng thiếu đối tượng, thuế phát sinh, dòng WHT, thuê trạm / điện trạm thiếu mã vị trí.

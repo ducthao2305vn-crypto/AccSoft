@@ -760,3 +760,5 @@ await p.evaluate(()=>window.api.q('stats'));
 - 5.40.0 Kỳ làm việc chung: cuối app.js – GP=ls 'gPer' {mode m|q|y|ytd|r, from, to (YYYY-MM), v}; GPSEEN ls 'gPerSeen'{page:v}; GPA[page]={set(g),get()} chuyển sang state riêng (helpers gpDR ngày, gpMR tháng, gpAS asOf, gpYM, gpYR). go(): gpApply(p) trước loadWith (chỉ khi GP.v mới với trang đó), gpBar() sau. Trang mới có kỳ → thêm vào GPA. staleFix không reset khoá FDATE nữa.
 
 - 5.41.0 Việc tháng này (page mclose, #mcBody): engine/monthclose.js STEPS {k,t,p,tab?,d}; metrics(ym) tự tính {auto:'done'|'todo'|'na'|'', m, warn}; settings 'mclose' {ym:{k:{st,note,at}}}, 'mclose_off' [k]. queries mcStatus/mcSummary (READ), mcSet(ym,items,off) (WRITE+WOPS). UI vMC() cuối app.js, MCF lsF 'mcPick', GPA.mclose, mcNav() đếm #navMc. Thêm bước: thêm vào STEPS + metrics.
+
+- 5.42.0 Gộp menu: HUBS (cuối app.js) {k,n,ic,pages}; hubBuild() thêm nút [data-hub] trước trang con đầu, trang con thêm class hubm (ẩn trong .grp:not(.navx), vẫn còn trong DOM cho ghim / gần đây); #hubBar (đầu #content) thanh tab; ls 'hubLast', 'navCfg' {hub, hidden[]} (class navoff). go() gọi hubRemember + hubBuild. navCfgOpen() = Tuỳ chỉnh menu (#ncBtn).

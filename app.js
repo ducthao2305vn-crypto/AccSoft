@@ -163,6 +163,7 @@ async function go(p){{const _b=document.getElementById('lgSelBar');if(_b)_b.remo
   await loadWith(p,$('#'+p),VIEWS[p]);
   try{if(staleFix())await VIEWS[p]();fltBtn()}catch{}
   try{gpBar()}catch{}
+  try{hubRemember(p);hubBuild()}catch{}
 }
 $('#sideRv').onclick=()=>go('errors');
 document.addEventListener('click',e=>{const k=e.target.closest('[data-gg]');if(k){FIL={group:k.dataset.gg,status:k.closest('#ovKpi')?'open':undefined};OFF=0;go('errors')}});
@@ -6059,3 +6060,48 @@ async function vMC(){const H=$('#mcBody'),yms=(await aq('months')).map(m=>m.ym).
 // số bước chưa xong của tháng làm việc trên menu
 async function mcNav(){try{const ym=(GP&&GP.to)||MCF.ym;if(!ym)return;const R=await aq('mcStatus',ym),b=$('#navMc');if(!b)return;const n=R.n-R.done;b.textContent=n;b.classList.toggle('hide',!n);b.title=`Tháng ${ym.slice(5)}/${ym.slice(0,4)}: còn ${n} bước`}catch{}}
 setTimeout(mcNav,2500);
+
+/* ===== v5.42: GỘP MENU – trang liên quan gộp thành 1 mục menu + thanh tab chuyển trang con; tuỳ chỉnh menu (ẩn trang không dùng, tắt gộp) ===== */
+const HUBS=[
+  {k:'books',n:'Sổ sách',ic:'db',pages:['tbal','gl','lgr','taxa']},
+  {k:'bctc',n:'Báo cáo tài chính',ic:'file',pages:['fin','ifrs','fshist']},
+  {k:'kqkd',n:'Kết quả kinh doanh',ic:'trend',pages:['pl','cost','opres','mgkq']},
+  {k:'plan',n:'Kế hoạch & dự báo',ic:'chart',pages:['khnam','budc','yest','fcst']},
+  {k:'boss',n:'Báo cáo cấp trên',ic:'send',pages:['gstc','oinv','fkpi']},
+  {k:'site',n:'Thuê trạm',ic:'home',pages:['slease','landl','p242']},
+];
+const HUBLBL={fin:'BCTC (VAS)',ifrs:'BCTC IFRS',fshist:'IFRS qua các năm',pl:'KQKD',cost:'Doanh thu & chi phí',opres:'Kết quả hoạt động',mgkq:'KQKD quản trị theo đơn vị',khnam:'Kế hoạch năm (PL01 / PL06)',budc:'KH – TH & chi phí phòng ban',yest:'Ước báo cáo năm',fcst:'Dự báo nhiều năm',gstc:'Giám sát tài chính',oinv:'Đầu tư ra nước ngoài',fkpi:'Chỉ tiêu tài chính dự án',slease:'Hợp đồng thuê trạm',landl:'Chủ nhà trạm',p242:'Chi phí trả trước 242',tbal:'Trial balance',gl:'Sổ cái',lgr:'Phân tích sổ chi tiết',taxa:'Phân tích TK theo kỳ'};
+const NAVC=()=>Object.assign({hub:true,hidden:[]},ls.get('navCfg',{}));
+const hubOf=p=>NAVC().hub?HUBS.find(h=>h.pages.includes(p)):null;
+const navBtn=p=>document.querySelector(`#nav .grp:not(.navx) button[data-p="${p}"]`);
+function hubBuild(){const nav=$('#nav');if(!nav)return;const C=NAVC(),H=new Set(C.hidden);
+  nav.querySelectorAll('[data-hub]').forEach(b=>b.remove());nav.querySelectorAll('.grp:not(.navx) button[data-p]').forEach(b=>{b.classList.remove('hubm');b.classList.toggle('navoff',H.has(b.dataset.p)&&b.dataset.p!==PAGE)});
+  if(C.hub)for(const h of HUBS){const bs=h.pages.map(navBtn).filter(Boolean);if(!bs.length)continue;const vis=h.pages.filter(p=>!H.has(p));
+    const b=document.createElement('button');b.dataset.hub=h.k;b.type='button';b.innerHTML=`<svg class="icon"><use href="#i-${h.ic}"/></svg>${esc(h.n)}<span class="mut" style="margin-left:6px;font-size:11px">${vis.length}</span>`;b.title=h.pages.map(p=>HUBLBL[p]||TITLES[p][0]).join(' · ');
+    bs[0].parentNode.insertBefore(b,bs[0]);bs.forEach(x=>x.classList.add('hubm'));if(!vis.length)b.classList.add('navoff')}
+  // nhóm menu không còn mục nào hiện → ẩn tiêu đề nhóm
+  nav.querySelectorAll('.grp:not(.navx)').forEach(g=>{const any=[...g.children].some(c=>!c.classList.contains('hubm')&&!c.classList.contains('navoff'));const s=nav.querySelector(`.sec[data-g="${g.dataset.g}"]`);g.style.display=any?'':'none';if(s)s.style.display=any?'':'none'});
+  hubMark()}
+function hubMark(){const h=hubOf(PAGE);document.querySelectorAll('#nav [data-hub]').forEach(b=>b.classList.toggle('on',!!h&&b.dataset.hub===h.k));
+  let B=document.getElementById('hubBar');const C=$('#content');if(!C)return;if(!B){B=document.createElement('div');B.id='hubBar';C.insertBefore(B,C.firstChild)}
+  if(!h){B.style.display='none';return}const Hd=new Set(NAVC().hidden),L=h.pages.filter(p=>!Hd.has(p)||p===PAGE);
+  B.style.display='';B.innerHTML=`<div class="card" data-ck="1" style="padding:8px 16px 0;margin-bottom:16px"><div class="navlbl">${esc(h.n)}</div><div class="navtabs">${L.map(p=>`<button data-hp="${p}" class="${p===PAGE?'on':''}" title="${esc(TITLES[p][1]||'')}">${esc(HUBLBL[p]||TITLES[p][0])}</button>`).join('')}</div></div>`;
+  B.querySelectorAll('[data-hp]').forEach(b=>b.onclick=()=>go(b.dataset.hp))}
+document.addEventListener('click',e=>{const b=e.target.closest('#nav [data-hub]');if(!b)return;e.stopPropagation();const h=HUBS.find(x=>x.k===b.dataset.hub),Hd=new Set(NAVC().hidden),last=ls.get('hubLast',{})[h.k];
+  go(h.pages.includes(last)&&!Hd.has(last)?last:(h.pages.find(p=>!Hd.has(p))||h.pages[0]))},true);
+// nhớ trang con mở gần nhất của mỗi nhóm
+function hubRemember(p){const h=HUBS.find(x=>x.pages.includes(p));if(!h)return;const o=ls.get('hubLast',{});o[h.k]=p;ls.set('hubLast',o)}
+// Tuỳ chỉnh menu: tắt / bật gộp, ẩn trang không dùng (vẫn mở được bằng tìm chức năng Ctrl+P)
+function navCfgOpen(){CUR=-1;const Dw=$('#drawer');Dw.classList.remove('full');Dw.classList.remove('hide');const C=NAVC(),H=new Set(C.hidden);let hub=C.hub;
+  const groups=[...document.querySelectorAll('#nav .grp:not(.navx)')].map(g=>({t:(document.querySelector(`#nav .sec[data-g="${g.dataset.g}"]`)||{}).textContent||'',ps:[...g.querySelectorAll('button[data-p]')].map(b=>b.dataset.p)}));
+  const draw=()=>{$('#dPane').innerHTML=`<div class="ph"><div><h2 style="font-size:20px">Tuỳ chỉnh menu</h2><div class=mut>Chỉ ảnh hưởng hiển thị trên máy này. Trang ẩn vẫn mở được bằng ô tìm chức năng (Ctrl+P).</div></div><div style="flex:1"></div><button class="btn sm ghost" id="dClose">${ic('x')}Đóng</button></div>
+    <div class="pb"><div class="card"><label style="display:flex;gap:8px;font-size:13px"><input type="checkbox" id="ncHub" ${hub?'checked':''}><span><b>Gộp trang liên quan</b> thành 1 mục menu (Sổ sách, Báo cáo tài chính, Kết quả kinh doanh, Kế hoạch & dự báo, Báo cáo cấp trên, Thuê trạm) – chuyển trang con bằng thanh tab đầu trang</span></label></div>
+    <div class="card"><div class="row" style="gap:8px;margin-bottom:6px"><b>Trang hiển thị trên menu</b><div style="flex:1"></div><button class="btn sm" id="ncAll">Hiện tất cả</button></div>
+    ${groups.map(g=>`<div style="margin-top:10px"><div class="navlbl">${esc(g.t)}</div>${g.ps.map(p=>`<label style="display:flex;gap:8px;padding:4px 0;font-size:13px;border-bottom:1px solid #F2F4F7"><input type="checkbox" data-nc="${p}" ${H.has(p)?'':'checked'}><span>${esc(TITLES[p][0])}${hubOf(p)&&hub?` <span class="mut" style="font-size:11px">· trong "${esc(HUBS.find(h=>h.pages.includes(p)).n)}"</span>`:''}</span></label>`).join('')}</div>`).join('')}</div></div>`;
+    const save=()=>{ls.set('navCfg',{hub,hidden:[...H]});hubBuild();navExtra()};
+    $('#ncHub').onchange=e=>{hub=e.target.checked;save();draw()};$('#ncAll').onclick=()=>{H.clear();save();draw()};
+    $('#dPane').querySelectorAll('[data-nc]').forEach(x=>x.onchange=()=>{x.checked?H.delete(x.dataset.nc):H.add(x.dataset.nc);save()});$('#dClose').onclick=()=>closeDetail()};
+  draw()}
+document.head.insertAdjacentHTML('beforeend','<style>#nav .grp:not(.navx) .hubm,#nav .grp:not(.navx) .navoff{display:none!important}#hubBar .navtabs button{font-size:13px;padding:8px 12px 7px}#ncBtn{margin:6px 12px 0;font-size:12px}</style>');
+(function(){const f=document.getElementById('sideFoot');if(f&&!document.getElementById('ncBtn')){const b=document.createElement('button');b.id='ncBtn';b.className='btn sm ghost';b.textContent='⚙ Tuỳ chỉnh menu';b.onclick=navCfgOpen;f.parentNode.insertBefore(b,f)}})();
+hubBuild();
