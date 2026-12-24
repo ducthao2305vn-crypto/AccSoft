@@ -1,5 +1,12 @@
 # Lịch sử phiên bản
 
+## 5.44.0
+- **Xuất bộ báo cáo tháng** (nút trên trang Việc tháng này; cũng có trong trang Cấu hình):
+  - Chọn trong 17 báo cáo (Trial balance, BCTC, tờ khai thuế tháng, bộ kê khai thuế, lỗi nhập liệu, tuổi nợ, 1388/131, tạm ứng, 242, dự phòng, quỹ 353, chi phí theo vị trí / xe, kết quả hoạt động, KH – TH phòng ban, quy trình thu – chi, giám sát tài chính). Lựa chọn được nhớ.
+  - Chọn 1 thư mục → ứng dụng tạo thư mục `BoBaoCao_<kỳ>`, xuất lần lượt theo kỳ làm việc chung, file đánh số 01_, 02_…, không hỏi lưu từng file.
+  - Bảng tiến độ ✅ / ⚠ từng báo cáo kèm lý do nếu không xuất được (vd chưa có dữ liệu); xong tự mở thư mục.
+  - Dùng đúng bộ xuất Excel sẵn có của từng trang nên nội dung file giống như xuất tay.
+
 ## 5.43.0
 - **Trang mới "Cấu hình"** (nhóm Danh mục & dữ liệu): 19 nơi cấu hình của ứng dụng ở một chỗ, chia 4 nhóm: Chung, Rà soát & dữ liệu, Thuế & báo cáo, Quản trị chi phí. Nút **Mở →** đưa thẳng tới đúng trang, tab, ô cấu hình.
 - **Sao lưu cấu hình** ra file JSON và **nạp lại** trên máy khác:

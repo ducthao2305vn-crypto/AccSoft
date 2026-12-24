@@ -6037,7 +6037,7 @@ async function vMC(){const H=$('#mcBody'),yms=(await aq('months')).map(m=>m.ym).
         <button class="btn sm" id="mcP" ${i0<=0?'disabled':''} title="Tháng trước">◀</button><select id="mcM" style="font-weight:600">${[...yms].reverse().map(m=>`<option value="${m}" ${m===ym?'selected':''}>Tháng ${m.slice(5)}/${m.slice(0,4)}</option>`).join('')}</select><button class="btn sm" id="mcN" ${i0>=yms.length-1?'disabled':''} title="Tháng sau">▶</button>
         <div style="flex:1;min-width:200px;max-width:420px"><div style="height:10px;background:#F2F4F7;border-radius:6px;overflow:hidden"><div style="height:100%;width:${pc}%;background:${pc===100?'#12B76A':'#F47230'}"></div></div><div class="mut" style="font-size:12px;margin-top:4px">Hoàn thành <b>${nd}/${on.length}</b> bước (${pc}%)${nw?` · ${nw} đang làm`:''}${nWarn?` · <span style="color:#B42318">⚠ ${nWarn} bước có cảnh báo</span>`:''}</div></div>
         <div style="flex:1"></div><span class="mut" style="font-size:12px">Các tháng:</span>${chips.map(c=>`<button class="btn sm ${c.ym===ym?'primary':''}" data-mcm="${c.ym}" title="Đã xác nhận ${c.done}/${c.n} bước">${c.ym.slice(5)}/${c.ym.slice(2,4)} <span style="font-size:11px;opacity:.75">${c.ym===ym?nd:c.done}/${c.ym===ym?on.length:c.n}</span></button>`).join('')}
-        <label style="font-size:12px"><input type="checkbox" id="mcE" ${MCF.edit?'checked':''}> Tuỳ chỉnh bước</label></div></div>
+        <label style="font-size:12px"><input type="checkbox" id="mcE" ${MCF.edit?'checked':''}> Tuỳ chỉnh bước</label><button class="btn sm" id="mcPack" title="Xuất nhiều báo cáo của kỳ làm việc vào 1 thư mục">${ic('download')}Xuất bộ báo cáo tháng</button></div></div>
       <div class="card" id="mcCard"><div class="mc-row" style="font-size:12px;font-weight:600;color:var(--gray-500,#667085);text-transform:uppercase"><span></span><span>Bước</span><span>Số liệu tự kiểm tra</span><span>Trạng thái</span><span>Ghi chú</span><span></span></div>
       ${R.steps.filter(s=>MCF.edit||!off.has(s.k)).map((s,i)=>{const e=effOf(s),st=stOf(s),c=MCS[e]?MCS[e][1]:'';return `<div class="mc-row ${off.has(s.k)?'off':''} ${D.has(s.k)?'dirty':''}" data-mk="${s.k}">
         <span class="mc-st ${c}" title="${esc((MCS[e]||MCS.todo)[0])}${!st&&s.auto?' (tự động)':''}">${e==='done'?'✓':e==='na'?'–':e==='wip'?'…':i+1}</span>
@@ -6049,6 +6049,7 @@ async function vMC(){const H=$('#mcBody'),yms=(await aq('months')).map(m=>m.ym).
     const card=$('#mcCard');draftBar(card,dirty(),'thay đổi',save,()=>{D.clear();off=new Set(OFF);draw()},'Trạng thái và ghi chú chỉ ghi khi Lưu.');
     $('#mcM').onchange=e=>{MCF.ym=e.target.value;ls.set('mcPick',MCF);vMC()};$('#mcP').onclick=()=>{MCF.ym=yms[i0-1];ls.set('mcPick',MCF);vMC()};$('#mcN').onclick=()=>{MCF.ym=yms[i0+1];ls.set('mcPick',MCF);vMC()};
     H.querySelectorAll('[data-mcm]').forEach(b=>b.onclick=()=>{MCF.ym=b.dataset.mcm;ls.set('mcPick',MCF);vMC()});
+    $('#mcPack').onclick=()=>packOpen();
     $('#mcE').onchange=e=>{MCF.edit=e.target.checked;ls.set('mcPick',MCF);draw()};
     const upd=k=>{const s=R.steps.find(x=>x.k===k),row=H.querySelector(`[data-mk="${k}"]`),st=row.querySelector('[data-ms]').value,nt=row.querySelector('[data-mn]').value.trim();if(st===(s.st||'')&&nt===(s.note||''))D.delete(k);else D.set(k,{k,st,note:nt})};
     card.onchange=e=>{const t=e.target;if(t.dataset.ms!=null){upd(t.dataset.ms);draw()}else if(t.dataset.mo!=null){t.checked?off.delete(t.dataset.mo):off.add(t.dataset.mo);draw()}};
@@ -6111,6 +6112,7 @@ const CFGL=[
   ['Chung',[
     {t:'Kỳ làm việc chung',d:'Kỳ mặc định cho mọi trang có chọn kỳ',run:()=>gpPop()},
     {t:'Tuỳ chỉnh menu',d:'Gộp trang liên quan, ẩn trang không dùng',run:()=>navCfgOpen()},
+    {t:'Bộ báo cáo tháng',d:'Chọn báo cáo xuất một lần vào 1 thư mục',run:()=>packOpen()},
     {t:'Việc tháng này – các bước theo dõi',d:'Ẩn / hiện bước trong checklist khoá sổ',p:'mclose',pre:()=>{MCF.edit=true;ls.set('mcPick',MCF)}},
   ]],
   ['Rà soát & dữ liệu',[
@@ -6165,3 +6167,53 @@ function cfgPrev(){const {o,pv}=CFGP,P=$('#cfP');if(!P)return;const ST={new:['M�
       if(!await ask(`Nạp ${S.length} thiết lập và ${T.length} bảng danh mục từ file?\nBảng danh mục được chọn sẽ bị thay toàn bộ. CSDL hiện tại được sao lưu trước.`))return;
       try{try{await api.backupNow()}catch{}window.__okAt=Date.now();const r=await aq('cfgRestore',o,{settings:S,tables:T});CFGP=null;alert(`Đã nạp ${r.settings} thiết lập, ${r.tables} bảng danh mục.`);vCFG()}catch(e){if(!e.cancelled)alert(e.message)}}};
   draw()}
+
+/* ===== v5.44: BỘ BÁO CÁO THÁNG – xuất nhiều báo cáo một lần vào 1 thư mục (mở từng trang theo kỳ làm việc chung, bấm nút xuất sẵn có; main.js chế độ PACK) ===== */
+const PKL=[
+  {k:'tb',t:'Trial balance',p:'tbal',btn:'#tbX',def:1},
+  {k:'fin',t:'Báo cáo tài chính (VAS)',p:'fin',btn:'#fnXls',def:1},
+  {k:'tmx',t:'Tờ khai thuế tháng (FORM)',p:'taxm',pre:()=>{TMF.tab='form'},btn:'#tmX',def:1},
+  {k:'pk',t:'Bộ kê khai thuế (bản mềm)',p:'taxm',pre:()=>{TMF.tab='att'},btn:'#pkAll',sub:'BoKeKhaiThue',def:1},
+  {k:'err',t:'Danh sách lỗi nhập liệu',p:'errors',btn:'#expErr'},
+  {k:'ag',t:'Công nợ & tuổi nợ',p:'aging',before:()=>{const e=$('#asOf');if(e&&GP)e.value=gpEnd(GP.to)},btn:'#expAg',def:1},
+  {k:'r88',t:'Phải thu 1388 / 131',p:'r88',btn:'#r8X'},
+  {k:'adv',t:'Tạm ứng 141',p:'adv',btn:'#adX',def:1},
+  {k:'p242',t:'Chi phí trả trước 242',p:'p242',btn:'#p2X'},
+  {k:'ecl',t:'Dự phòng phải thu IFRS 9 & VAS',p:'ecl',btn:'#ecX'},
+  {k:'fq',t:'Quỹ khen thưởng – phúc lợi',p:'fund353',btn:'#fqXls'},
+  {k:'locc',t:'Chi phí theo vị trí',p:'locc',btn:'#dX_location'},
+  {k:'vehc',t:'Chi phí theo xe',p:'vehc',btn:'#dX_plate'},
+  {k:'or',t:'Kết quả hoạt động',p:'opres',btn:'#orX'},
+  {k:'bp',t:'KH – TH & chi phí phòng ban',p:'budc',btn:'#bpX'},
+  {k:'cp',t:'Quy trình thu – chi',p:'cproc',btn:'#cpX'},
+  {k:'gs',t:'Giám sát tài chính (các biểu 7.x)',p:'gstc',run:'#gsGo',btn:'#gsXls'},
+];
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function packOpen(){CUR=-1;const Dw=$('#drawer');Dw.classList.remove('full');Dw.classList.remove('hide');const sel=new Set(ls.get('packSel',PKL.filter(x=>x.def).map(x=>x.k)));
+  const draw=()=>{$('#dPane').innerHTML=`<div class="ph"><div><h2 style="font-size:20px">Xuất bộ báo cáo tháng</h2><div class=mut>Kỳ: <b>${esc(gpLbl(GP))}</b> (kỳ làm việc chung – đổi bằng nút 📅 trên đầu trang). Các báo cáo được xuất lần lượt vào 1 thư mục, đánh số theo thứ tự.</div></div><div style="flex:1"></div><button class="btn sm ghost" id="dClose">${ic('x')}Đóng</button></div>
+    <div class="pb"><div class="card"><div class="row" style="gap:8px;margin-bottom:6px"><button class="btn sm" id="pkSA">Chọn tất cả</button><button class="btn sm ghost" id="pkSN">Bỏ chọn</button><div style="flex:1"></div><span class="mut" style="font-size:12px">Đã chọn ${sel.size} báo cáo</span></div>
+    ${PKL.map(x=>`<label style="display:flex;gap:8px;padding:6px 0;border-bottom:1px solid #F2F4F7;font-size:13px"><input type="checkbox" data-pk="${x.k}" ${sel.has(x.k)?'checked':''}><span style="flex:1">${esc(x.t)}</span><span class="mut" style="font-size:12px">${esc(TITLES[x.p][0])}</span></label>`).join('')}
+    <div class="row" style="margin-top:12px;gap:8px"><div style="flex:1"></div><button class="btn primary" id="pkGo" ${sel.size?'':'disabled'}>${ic('download')}Xuất ${sel.size} báo cáo…</button></div></div></div>`;
+    $('#dPane').querySelectorAll('[data-pk]').forEach(c=>c.onchange=()=>{c.checked?sel.add(c.dataset.pk):sel.delete(c.dataset.pk);ls.set('packSel',[...sel]);draw()});
+    $('#pkSA').onclick=()=>{PKL.forEach(x=>sel.add(x.k));ls.set('packSel',[...sel]);draw()};$('#pkSN').onclick=()=>{sel.clear();ls.set('packSel',[]);draw()};
+    $('#dClose').onclick=()=>closeDetail();$('#pkGo').onclick=()=>{closeDetail();packRun(PKL.filter(x=>sel.has(x.k)))}};
+  draw()}
+async function packRun(L){if(!GP||!GP.to)return alert('Chưa chọn kỳ làm việc');const per=GP.mode==='m'?GP.to:GP.from+'_'+GP.to;
+  const dir=await api.packBegin(`BoBaoCao_${per}`);if(!dir)return;const back=PAGE,oM=uiModal,oA=window.alert,R=[];let msgs=[];
+  const ov=document.createElement('div');ov.id='packOv';ov.style.cssText='position:fixed;inset:0;z-index:200;background:rgba(16,24,40,.35);display:flex;align-items:center;justify-content:center';document.body.appendChild(ov);
+  const show=(cur,done)=>{ov.innerHTML=`<div class="card" data-ck="1" style="width:560px;max-height:80vh;overflow:auto;padding:18px"><h3 style="margin:0 0 4px">Xuất bộ báo cáo – ${esc(gpLbl(GP))}</h3><div class="mut" style="font-size:12px;margin-bottom:10px">${esc(dir)}</div>
+    ${L.map((x,i)=>{const r=R[i];return `<div class="row" style="gap:8px;padding:5px 0;border-bottom:1px solid #F2F4F7;font-size:13px"><span style="width:22px">${r?(r.ok?'✅':'⚠️'):i===cur?'<span class="spin"></span>':'·'}</span><span style="flex:1">${String(i+1).padStart(2,'0')}. ${esc(x.t)}</span><span class="mut" style="font-size:12px">${r?esc(r.m):''}</span></div>`}).join('')}
+    ${done?`<div class="row" style="margin-top:12px;gap:8px;align-items:center"><span style="flex:1;font-size:13px">Xong: <b>${R.filter(r=>r.ok).length}/${L.length}</b> báo cáo · ${done.files.length} file</span><button class="btn primary" id="pkOk">Đóng</button></div>`:''}</div>`;
+    if(done)$('#pkOk').onclick=()=>ov.remove()};
+  // trong lúc chạy: hộp thoại tự đồng ý, thông báo ghi lại
+  uiModal=async(m,o)=>{msgs.push(String(m||''));return true};window.alert=m=>{msgs.push(String(m||''))};
+  try{for(let i=0;i<L.length;i++){const x=L[i];show(i);msgs=[];
+    try{await api.packItem(String(i+1).padStart(2,'0')+'_',x.sub?String(i+1).padStart(2,'0')+'_'+x.sub:'');const n0=(await api.packStatus()||{}).n||0;
+      try{x.pre&&x.pre()}catch{}try{if(!$('#drawer').classList.contains('hide'))closeDetail()}catch{}await go(x.p);await sleep(400);try{x.before&&x.before()}catch{}
+      if(x.run){const b=$(x.run);if(b){b.click();for(let t=0;t<120;t++){await sleep(500);const e=$(x.btn);if(e&&!e.disabled)break}}}
+      const b=$(x.btn);if(!b||b.disabled){R[i]={ok:false,m:'Không có nút xuất / chưa có dữ liệu'};continue}
+      b.click();let n=n0,st=0;for(let t=0;t<150;t++){await sleep(400);const k=(await api.packStatus()||{}).n||0;if(k>n){n=k;st=0}else if(n>n0&&++st>=4)break;if(n===n0&&msgs.length&&t>5)break}
+      R[i]=n>n0?{ok:true,m:`${n-n0} file`}:{ok:false,m:(msgs.find(m=>!/^Đã (xuất|lưu)/.test(m))||'Không tạo file').slice(0,80)}}
+    catch(e){R[i]={ok:false,m:String(e.message||e).slice(0,80)}}}}
+  finally{uiModal=oM;window.alert=oA}
+  const done=await api.packEnd(true)||{files:[]};show(-1,done);try{await go(back)}catch{}}
