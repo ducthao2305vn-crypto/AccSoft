@@ -4589,8 +4589,13 @@ async function llForm(x,r){CUR=-1;const Dw=$('#drawer');Dw.classList.add('full')
   function pass(tr,S){const Q=nz(S.q).split(/\s+/).filter(Boolean);if(Q.length){if(!tr._tsx)tr._tsx=nz(tr.textContent);if(!Q.every(w=>tr._tsx.includes(w)))return false}
     for(const [i,f] of Object.entries(S.f)){const v=ctext(tr.cells[+i]);if(f.set&&!f.set.has(v))return false;if(f.t&&!nz(v).includes(nz(f.t)))return false;if(f.min!=null||f.max!=null){const x=cnum(v);if(x==null||(f.min!=null&&x<f.min)||(f.max!=null&&x>f.max))return false}}return true}
   function apply(box){const S=state(box),{tb,D,O,n}=rowsOf(box),colF=Object.keys(S.f).length>0;let vis=0;
-    if(S.sort&&n&&!O.filter(tr=>tr.cells.length>1&&!isTot(tr)).length){const i=S.sort.i,dir=S.sort.dir;const K=D.map(tr=>{const v=ctext(tr.cells[i]),x=cnum(v);return [tr,x,v]});const num=K.filter(k=>k[2]!=='').every(k=>k[1]!=null);
-      K.sort((a,b)=>num?((a[1]??-Infinity)-(b[1]??-Infinity))*dir:a[2].localeCompare(b[2],'vi',{numeric:true})*dir);box._sorting=1;const fr=document.createDocumentFragment();K.forEach(k=>fr.appendChild(k[0]));O.forEach(o=>fr.appendChild(o));/* dòng tổng giữ ở cuối */tb.appendChild(fr);setTimeout(()=>box._sorting=0,0)}
+    // sắp xếp: trong từng đoạn giữa các dòng nhóm (dòng nhóm / dòng tổng giữ nguyên chỗ); bỏ sắp xếp → trả thứ tự gốc
+    if(n&&(S.sort||box._orig)){const all=[...tb.rows];if(!box._orig)box._orig=all.slice();let order;
+      if(!S.sort){order=box._orig.filter(tr=>tr.parentNode===tb);box._orig=null}
+      else{const i=S.sort.i,dir=S.sort.dir,isD=new Set(D),base=box._orig.filter(tr=>tr.parentNode===tb),num=D.filter(tr=>ctext(tr.cells[i])!=='').every(tr=>cnum(ctext(tr.cells[i]))!=null);
+        const key=tr=>{const v=ctext(tr.cells[i]);return [cnum(v),v]},cmp=(a,b)=>{const x=key(a),y=key(b);return num?((x[0]??-Infinity)-(y[0]??-Infinity))*dir:x[1].localeCompare(y[1],'vi',{numeric:true})*dir};
+        order=[];let run=[];const flush=()=>{order.push(...run.sort(cmp));run=[]};for(const tr of base){if(isD.has(tr))run.push(tr);else{flush();order.push(tr)}}flush()}
+      if(order.some((tr,k)=>tr!==all[k])){box._sorting=1;const fr=document.createDocumentFragment();order.forEach(tr=>fr.appendChild(tr));tb.appendChild(fr);setTimeout(()=>box._sorting=0,0)}}
     if(!n){for(const tr of tb.rows){if(tr.cells.length<2)continue;const ok=pass(tr,{q:S.q,f:{}});tr.style.display=ok?'':'none';if(ok)vis++}return [vis,tb.rows.length]}
     for(const tr of D){const ok=pass(tr,S);tr.style.display=ok?'':'none';if(ok)vis++}
     // dòng nhóm / tổng: ẩn khi lọc theo cột (số tổng không còn đúng); khi chỉ tìm chữ giữ theo kết quả tìm
@@ -4626,7 +4631,7 @@ async function llForm(x,r){CUR=-1;const Dw=$('#drawer');Dw.classList.add('full')
       const qi=P.querySelector('#sxQ');qi.oninput=()=>{const p=qi.selectionStart;draw(qi.value);const j=P.querySelector('#sxQ');j.focus();j.setSelectionRange(p,p)};
       P.querySelectorAll('[data-sv]').forEach(c=>c.onchange=()=>{c.checked?sel.add(c.dataset.sv):sel.delete(c.dataset.sv);P.querySelector('.row .mut').textContent=`${num(sel.size)} / ${num(vals.length)} đã chọn`});
       P.querySelector('#sxAll').onclick=e=>{e.preventDefault();L.forEach(v=>sel.add(v[0]));draw(qi.value)};P.querySelector('#sxNone').onclick=e=>{e.preventDefault();L.forEach(v=>sel.delete(v[0]));draw(qi.value)};
-      P.querySelectorAll('[data-ps]').forEach(b=>b.onclick=()=>{const {O}=rowsOf(box);if(O.some(tr=>tr.cells.length>1&&!isTot(tr))){alert('Bảng này có dòng nhóm / dòng cộng giữa bảng nên không sắp xếp được – dùng lọc theo giá trị hoặc khoảng số.');return}S.sort={i,dir:+b.dataset.ps};P.remove();drawBar(box);marks(box)});
+      P.querySelectorAll('[data-ps]').forEach(b=>b.onclick=()=>{S.sort={i,dir:+b.dataset.ps};P.remove();drawBar(box);marks(box)});
       P.querySelector('#sxClr').onclick=()=>{delete S.f[i];P.remove();drawBar(box);marks(box)};
       const ok=()=>{const o={};if(sel.size<vals.length)o.set=new Set(sel);const t=P.querySelector('#sxT');if(t&&t.value.trim())o.t=t.value.trim();const a=P.querySelector('#sxMin'),b=P.querySelector('#sxMax');if(a&&a.value!=='')o.min=+a.value;if(b&&b.value!=='')o.max=+b.value;
         if(Object.keys(o).length)S.f[i]=o;else delete S.f[i];P.remove();drawBar(box);marks(box)};
@@ -4634,7 +4639,7 @@ async function llForm(x,r){CUR=-1;const Dw=$('#drawer');Dw.classList.add('full')
     draw('');P.style.maxHeight='calc(100vh - 16px)';P.style.overflow='auto';document.body.appendChild(P);{const h=P.offsetHeight,top=r.bottom+4;P.style.top=Math.max(8,top+h>innerHeight-8?Math.min(top,innerHeight-h-8):top)+'px'}setTimeout(()=>document.addEventListener('mousedown',function h(e){if(!P.contains(e.target)){P.remove();document.removeEventListener('mousedown',h)}}),0)}
   function attach(box){const t=box.querySelector('table'),tb=t&&t.tBodies[0];if(!tb)return;const inDrawer=!!box.closest('#dPane');
     if(!box._sxInit){if(tb.rows.length<2)return;box._sxInit=1;box._own=box.dataset.ts==='1'||(!inDrawer&&(tb.rows.length<MIN||hasOwn(box)));
-      new MutationObserver(()=>{if(box._sorting)return;tb.querySelectorAll('tr').forEach(tr=>tr._tsx=null);if(active(state(box)))drawBar(box);else if(box._bar&&box._bar.isConnected)drawBar(box)}).observe(tb,{childList:true});drawBar(box)}
+      new MutationObserver(()=>{if(box._sorting)return;box._orig=null;tb.querySelectorAll('tr').forEach(tr=>tr._tsx=null);if(active(state(box)))drawBar(box);else if(box._bar&&box._bar.isConnected)drawBar(box)}).observe(tb,{childList:true});drawBar(box)}
     const c=box.dataset.sx==='0'?null:cols(box);if(c&&rowsOf(box).D.length>=2)c.forEach((th,i)=>{if(th.querySelector('.thf')||!th.textContent.trim())return;const b=document.createElement('span');b.className='thf';b.textContent='▾';b.title='Lọc / sắp xếp cột này';
       b.addEventListener('click',e=>{e.stopPropagation();e.preventDefault();pop(box,i,th)});b.addEventListener('dblclick',e=>e.stopPropagation());th.appendChild(b)});marks(box);if(!box._hint&&box.querySelector('thead .thf')){box._hint=1;if(!box._own||box._bar)drawBar(box)}}
   // bảng → mảng 2 chiều (tiêu đề + dòng đang hiện + dòng cộng), số giữ dạng số, colspan được dàn ra

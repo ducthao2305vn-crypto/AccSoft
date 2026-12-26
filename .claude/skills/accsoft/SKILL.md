@@ -783,3 +783,5 @@ await p.evaluate(()=>window.api.q('stats'));
   - drawerXl() tự gắn [data-dxl] "Xuất Excel" vào #dPane .ph nếu chưa có nút Excel riêng.
   - Cứu nhấn đúp: 2 lần click < 450ms cùng điểm trên .dbl đã bị vẽ lại → phát dblclick vào phần tử cùng data-* trong cùng host id.
   - Bộ kiểm thử bao quát: scratchpad/dual/crawl.js <db> (mọi trang: ▾, nhấn đúp dòng .dbl đầu, Excel cửa sổ chi tiết).
+
+- 5.48.1 Bảng thông minh: sắp xếp theo đoạn giữa các dòng không phải dữ liệu (dòng nhóm / tổng giữ chỗ); box._orig lưu thứ tự gốc, bỏ sắp xếp thì khôi phục, bảng vẽ lại thì xoá _orig.

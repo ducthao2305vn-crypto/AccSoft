@@ -1,5 +1,10 @@
 # Lịch sử phiên bản
 
+## 5.48.1
+- **Sắp xếp bảng có dòng nhóm** (vd Ngân sách xem "chi tiết theo phòng ban", các bảng có dòng tổng phụ): trước đây bị chặn, nay sắp xếp trong từng nhóm; dòng nhóm và dòng tổng giữ nguyên chỗ.
+- **Bỏ sắp xếp trả lại thứ tự ban đầu** của bảng (trước đây giữ thứ tự đã sắp).
+- Trang Ngân sách: lọc cột, dòng cộng đang lọc, sắp xếp đã kiểm thử ở cả chế độ toàn công ty và theo phòng ban.
+
 ## 5.48.0
 - **Xuất Excel ở mọi cửa sổ chi tiết**: nút **⤓ Xuất Excel** cạnh nút Đóng.
   - Xuất mọi bảng trong cửa sổ, mỗi bảng 1 sheet, đúng các dòng đang hiện (theo chế độ Còn dư / Tất cả, bộ lọc, ô tìm).
