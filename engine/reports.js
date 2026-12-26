@@ -72,10 +72,31 @@ function b09Rows(nt, txt) {
   for (const s of nt.sections) {
     add(`${s.code}. ${s.title}`);
     if (s.type === 'mov') { for (const x of s.rows) add(`    ${x.a} – ${x.n}`, x.ob, x.inc, x.dec, x.cb); add('    Cộng', s.tot.ob, s.tot.inc, s.tot.dec, s.tot.cb); }
+    else if (s.type === 'p10') { const th = Math.round(s.th * 100), pc = (v, t) => t ? Math.round(v / t * 1000) / 10 + '%' : '';
+      add(`    (${s.basis || ''}; chi tiết từng đối tượng chiếm từ ${th}% trở lên – cột "Đầu kỳ" và "Cuối kỳ"; cột 2 / 3 = tỷ trọng cuối kỳ / đầu kỳ)`);
+      if (!s.rows.length) add(`    Không có đối tượng nào chiếm từ ${th}% trở lên`);
+      for (const x of s.rows) add('    ' + x.p + (x.rp ? ' (bên liên quan)' : ''), x.ob, pc(x.cb, s.tot.cb), pc(x.ob, s.tot.ob), x.cb);
+      if (s.other.n) add(`    Các đối tượng khác (${s.other.n})`, s.other.ob, pc(s.other.cb, s.tot.cb), pc(s.other.ob, s.tot.ob), s.other.cb);
+      add('    Cộng', s.tot.ob, null, null, s.tot.cb);
+      if (s.rp.length) { add('    Trong đó: các bên liên quan'); for (const x of s.rp) add(`        ${x.p} – ${x.rp}`, x.ob, null, null, x.cb); add('        Cộng bên liên quan', s.rpTot.ob, null, null, s.rpTot.cb); } }
     else if (s.type === 'top') { for (const x of s.rows) add('    ' + x.p, null, null, null, x.v); add('    Các đối tượng khác', null, null, null, s.other); add('    Cộng', s.ob, null, null, s.total); }
     else for (const [k, v] of s.rows) add('    ' + k, null, null, null, v);
   }
-  add('VII. Những thông tin khác'); for (const l of String(txt.p7 || '').split('\n')) add('    ' + l);
+  add('VII. Những thông tin khác');
+  const R2 = nt.rp; add('VII.1. Thông tin về các bên liên quan' + (R2 && R2.year ? ` (năm ${R2.year}, so sánh ${R2.prev})` : ''));
+  if (R2 && R2.cos && R2.cos.length) { const Y = R2.year, PY = R2.prev;
+    add('    a) Danh sách bên liên quan và mối quan hệ'); for (const o of R2.cos) add(`        ${o.company} – ${o.rel}`);
+    add(`    b) Giao dịch trọng yếu (cột Đầu kỳ = năm ${PY}, Cuối kỳ = năm ${Y})`);
+    for (const [k, t] of [['sal', 'Bán hàng, cung cấp dịch vụ'], ['svc', 'Mua dịch vụ'], ['gds', 'Mua hàng hoá, tài sản']]) { if (!R2.cos.some(o => Math.abs(o.tx[Y][k]) > 0.004 || Math.abs(o.tx[PY][k]) > 0.004)) continue; add('        ' + t);
+      for (const o of R2.cos) if (Math.abs(o.tx[Y][k]) > 0.004 || Math.abs(o.tx[PY][k]) > 0.004) add('            ' + o.company, o.tx[PY][k], null, null, o.tx[Y][k]); }
+    add(`    c) Số dư (cột Đầu kỳ = 31/12/${PY}, Cuối kỳ = 31/12/${Y})`);
+    for (const [k, t] of [['thu', 'Phải thu'], ['tra', 'Phải trả']]) { add('        ' + t); for (const o of R2.cos) if (Math.abs(o.bal[Y][k]) > 0.004 || Math.abs(o.bal[PY][k]) > 0.004) add('            ' + o.company, o.bal[PY][k], null, null, o.bal[Y][k]); } }
+  else add('    Chưa xác định bên liên quan (phân nhóm Nội bộ trong Danh mục đối tượng)');
+  const n0 = v => { const x = parseFloat(String(v ?? '').replace(/[,\s]/g, '')); return isFinite(x) ? x : null; };
+  add('    d) Thu nhập của thành viên quản lý chủ chốt (cột Đầu kỳ = năm trước, Cuối kỳ = năm nay)');
+  for (const [k, t] of [['k1', 'Lương, thưởng và các khoản phúc lợi ngắn hạn'], ['k2', 'Phúc lợi sau khi nghỉ việc'], ['k3', 'Các khoản phúc lợi dài hạn khác'], ['k4', 'Trợ cấp thôi việc'], ['k5', 'Thanh toán bằng cổ phiếu / khác']]) add('        ' + t, n0(txt[k + 'p']), null, null, n0(txt[k + 'c']));
+  add('    e) Điều khoản, điều kiện, bảo đảm và dự phòng'); for (const l of String(txt.rpTerms || '').split('\n')) add('        ' + l);
+  add('VII.2. Những thông tin khác'); for (const l of String(txt.p7 || '').split('\n')) add('    ' + l);
   return R;
 }
 function finBook(tb, bs, pl, o, cf, nt, txt) {

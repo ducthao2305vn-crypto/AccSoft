@@ -1,5 +1,26 @@
 # Lịch sử phiên bản
 
+## 5.50.0
+- **Thuyết minh B09 – công nợ theo đối tượng (V.3 Phải thu khách hàng, V.4 Trả trước người bán, V.12 Phải trả người bán, V.13 Người mua trả trước)**:
+  - Trước đây liệt kê "10 khoản lớn nhất", có cả đối tượng chỉ chiếm 5–6%, và chỉ có số cuối kỳ.
+  - Nay chi tiết **từng đối tượng chiếm từ 10% trở lên** trên tổng số (cuối kỳ hoặc đầu kỳ) theo mẫu B09. Ngưỡng chỉnh được ở đầu trang thuyết minh.
+  - Có cột **Cuối kỳ / Tỷ trọng / Đầu kỳ / Tỷ trọng**, dòng "Các đối tượng khác (n)", dòng Cộng khớp B01.
+  - Có bảng **"Trong đó: các bên liên quan"** liệt kê mọi bên liên quan, kể cả khoản dưới ngưỡng.
+- **B09 mục VII.1 – Thông tin về các bên liên quan** (VAS 26 / IAS 24), lập tự động từ trang Thuyết minh bên liên quan:
+  - a) danh sách bên liên quan và mối quan hệ (lấy từ ghi chú trong Danh mục đối tượng);
+  - b) giao dịch trọng yếu (bán hàng, mua dịch vụ, mua hàng hoá / tài sản) năm nay và năm trước;
+  - c) số dư phải thu / phải trả 31/12 hai năm, trình bày theo bản chất: trả trước / nhận trước không còn hiện số âm;
+  - d) **thu nhập của thành viên quản lý chủ chốt** theo 5 nhóm (nhập tay);
+  - e) điều khoản, bảo đảm, dự phòng (văn bản).
+  - VII.2: khung các thông tin khác (sự kiện sau ngày kết thúc kỳ, nợ tiềm tàng, thông tin so sánh, hoạt động liên tục).
+- **Loại giao dịch hạch toán sai khỏi thuyết minh bên liên quan**: trang Thuyết minh bên liên quan có lưới **toàn bộ giao dịch với bên liên quan trong năm** (trước đây chỉ có doanh thu của đơn vị thu hộ).
+  - Tìm, lọc theo công ty / nghiệp vụ / tài khoản / số tiền; lọc sẵn dòng nghi ngờ.
+  - Tích chọn rồi bấm **Loại khỏi nội bộ** (hoặc Loại cả chứng từ / Gán lại sang đúng công ty).
+  - Thuyết minh (giao dịch, số dư) và B09 mục VII.1 tự tính lại.
+  - Có liên kết xem / bỏ loại. B09 VII.1 hiện số dòng đã loại và liên kết sang danh sách.
+- Ô "chọn tất cả" trong lưới giao dịch nội bộ giữ trạng thái đã chọn sau khi bấm.
+- File Excel B09 xuất theo cấu trúc mới (tỷ trọng, bên liên quan, VII.1 a–e).
+
 ## 5.49.0
 - **Thông báo xuất file gọn hơn**: hơn 40 nút xuất Excel / Word trước đây sau khi lưu bật hộp "Đã xuất: đường dẫn…", phải bấm Đồng ý mới làm tiếp được.
   - Nay hiện thông báo nhỏ ở góc phải, tự tắt sau 8 giây (rê chuột vào thì giữ lại).

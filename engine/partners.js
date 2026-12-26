@@ -9,7 +9,7 @@ function make(db, all, get, okYm) {
   const run = (q, ...a) => db.prepare(q).run(...a);
   // Ghép đối tượng trong dữ liệu với danh mục: đúng "Mã_Tên"; nếu không có thì theo mã (phần trước "_Tên")
   function kindMap() {
-    const cat = all(`SELECT code_name, code, name, kind, nb_code, nb_name FROM partners_cat`);
+    const cat = all(`SELECT code_name, code, name, kind, nb_code, nb_name, note FROM partners_cat`);
     const exact = new Map(cat.map(r => [r.code_name, r])), byCode = new Map(cat.filter(r => r.code).map(r => [r.code, r]));
     const parts = all(`SELECT DISTINCT partner_debit p FROM entries WHERE partner_debit IS NOT NULL UNION SELECT DISTINCT partner_credit FROM entries WHERE partner_credit IS NOT NULL`).map(r => r.p);
     const m = new Map();
@@ -299,6 +299,6 @@ function make(db, all, get, okYm) {
     for (const p of parts) { const k = map.get(p)?.kind || '(chưa phân loại)'; c[k] = (c[k] || 0) + 1; }
     return { partners: parts.length, matched: map.size, byKind: c, catalog: get('SELECT count(*) n FROM partners_cat').n };
   }
-  return { rpNote, rpCfg, rpSetCfg, list, upsert, remove, importRows, exportAll, unmatched, internal, internalRows, internalBalance, internalYears, companies, partnerTB, adjList, adjSet, adjRemove, docLines, intlPayments, kindStats, KINDS };
+  return { kindMap, rpNote, rpCfg, rpSetCfg, list, upsert, remove, importRows, exportAll, unmatched, internal, internalRows, internalBalance, internalYears, companies, partnerTB, adjList, adjSet, adjRemove, docLines, intlPayments, kindStats, KINDS };
 }
 module.exports = { make, KINDS };

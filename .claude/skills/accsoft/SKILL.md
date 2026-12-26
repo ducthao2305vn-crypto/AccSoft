@@ -788,3 +788,9 @@ await p.evaluate(()=>window.api.q('stats'));
 
 - 5.49.0 window.alert: thông báo bắt đầu "Đã xuất / Đã lưu file / Đã tạo file" → uiToast(msg, file) (xFile tách đường dẫn ở cuối thông báo), nút Mở file / Mở thư mục qua api.openFile → IPC 'file:open' (chỉ mở file báo cáo đang tồn tại, đuôi xlsx/docx/pdf/csv…).
   - Rà soát trải nghiệm: scratchpad/dual/audit4.js <db> <trang,...> (bấm mọi nút, nhấn đúp mỗi loại .dbl, kiểm tra tràn ngang, ghi nội dung thông báo); chạy chia nhóm song song vì toàn bộ mất khoảng 20 phút.
+
+- 5.50.0 B09:
+  - fin.notes(from, to, {th, rp}); p10() trả type 'p10' {rows ≥ th theo cuối HOẶC đầu kỳ, other, tot, rp[], rpTot}.
+  - queries.finNotes đọc b09Info.th (%), rp = PC.kindMap() kind 'NB'; nt.rp từ PC.rpNote(năm của kỳ), số dư phân loại lại theo bản chất (thu = max(thu, 0) + max(−tra, 0)…), excluded.
+  - kindMap đọc thêm cột note (mối quan hệ). b09Info thêm th, k1..k5 c / p (thu nhập quản lý chủ chốt), rpTerms. reports.b09Rows xuất p10 + VII.1.
+  - Trang rp: igGrid toàn bộ grpInternalRows năm (gộp cờ sus của revAll) để loại / gán lại.

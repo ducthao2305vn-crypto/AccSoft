@@ -303,12 +303,25 @@ function make(all, okYm, INC, plRange, run) {
     return m; }
   function topB01(grp, at, credit, n = 10) {
     const duals = DUAL.filter(d => d.startsWith(grp)), list = [];
-    for (const d of duals) for (const [p, v] of dualPartners(d, at)) { const x = credit ? -v : v; if (x > 0.005) list.push({ p: `${p} (TK ${d})`, v: x }); }
-    for (const [acc, cb] of closeAt(at)) if (acc.startsWith(grp) && !DUAL.some(d => acc.startsWith(d)) && !INV_ADV.some(d => acc.startsWith(d))) { const x = credit ? -cb : cb; if (x > 0.005) list.push({ p: `TK ${acc} – số dư ròng (không theo đối tượng)`, v: x }); }
+    for (const d of duals) for (const [p, v] of dualPartners(d, at)) { const x = credit ? -v : v; if (x > 0.005) list.push({ p: `${p} (TK ${d})`, bp: p, acc: d, v: x }); }
+    for (const [acc, cb] of closeAt(at)) if (acc.startsWith(grp) && !DUAL.some(d => acc.startsWith(d)) && !INV_ADV.some(d => acc.startsWith(d))) { const x = credit ? -cb : cb; if (x > 0.005) list.push({ acc, p: `TK ${acc} – số dư ròng (không theo đối tượng)`, v: x }); }
     list.sort((a, b) => b.v - a.v); const tot = list.reduce((s, x) => s + x.v, 0), top = list.slice(0, n);
     return { rows: top, other: tot - top.reduce((s, x) => s + x.v, 0), total: tot, count: list.length };
   }
-  function notes(from, to) {
+  /* B09 – chi tiết từng đối tượng chiếm từ th (mặc định 10%) trở lên trên tổng số (cuối kỳ HOẶC đầu kỳ), có cột đầu kỳ; các đối tượng còn lại gộp;
+     rp(bp) → tên / quan hệ nếu đối tượng là bên liên quan → bảng "Trong đó: bên liên quan" (mọi bên liên quan, không phụ thuộc ngưỡng) */
+  function p10(grp, credit, at, prev, th, rp) {
+    const cur = topB01(grp, at, credit, 1e9), old = prev ? topB01(grp, prev, credit, 1e9) : { rows: [], total: 0 }, M = new Map();
+    for (const [L, k] of [[cur.rows, 'cb'], [old.rows, 'ob']]) for (const x of L) { const o = M.get(x.p) || M.set(x.p, { p: x.p, bp: x.bp || null, acc: x.acc || null, cb: 0, ob: 0 }).get(x.p); o[k] += x.v; }
+    const tot = { cb: cur.total, ob: old.total }, all = [...M.values()].sort((a, b) => b.cb - a.cb || b.ob - a.ob);
+    for (const o of all) { o.pc = tot.cb ? o.cb / tot.cb : 0; o.po = tot.ob ? o.ob / tot.ob : 0; o.rp = rp && o.bp ? rp(o.bp) : null; }
+    const rows = all.filter(o => o.pc >= th - 1e-9 || o.po >= th - 1e-9), rest = all.filter(o => !rows.includes(o));
+    const other = { n: rest.length, cb: rest.reduce((s, o) => s + o.cb, 0), ob: rest.reduce((s, o) => s + o.ob, 0) };
+    const rpl = all.filter(o => o.rp), rpTot = { cb: rpl.reduce((s, o) => s + o.cb, 0), ob: rpl.reduce((s, o) => s + o.ob, 0) };
+    return { type: 'p10', th, rows, other, tot, count: all.length, rp: rpl, rpTot };
+  }
+  function notes(from, to, opt = {}) {
+    const th = opt.th > 0 && opt.th < 1 ? opt.th : 0.1, rp = opt.rp || null;
     const tb = trial(from, to, 0), t = tb.to || '9999-12', f = tb.from;
     const raw = all(`SELECT ym, a3 a, p, v, 1 s FROM fin_pmv WHERE a3 IN ('131','331') AND ym<=?`, t);
     const PT = (pres, at, credit) => partnerTop(pres, at, 10, credit, raw);
@@ -332,16 +345,16 @@ function make(all, okYm, INC, plRange, run) {
       sections: [
         N('V.1', 'Tiền và các khoản tương đương tiền', { type: 'mov', ...mov(['111', '112', '113']) }),
         N('V.2', 'Các khoản đầu tư tài chính', { type: 'mov', ...mov(['121', '128', '221', '222', '228']) }),
-        N('V.3', 'Phải thu của khách hàng (10 khoản lớn nhất: dư Nợ 1311 theo đối tượng, TK 131 khác số dư ròng)', { type: 'top', ...topB01('131', t, false), ob: prev ? topB01('131', prev, false).total : 0 }),
-        N('V.4', 'Trả trước cho người bán (dư Nợ 3311 theo đối tượng; TK 331 khác số dư ròng)', { type: 'top', ...topB01('331', t, false), ob: prev ? topB01('331', prev, false).total : 0 }),
+        N('V.3', 'Phải thu của khách hàng', { ...p10('131', false, t, prev, th, rp), basis: 'Dư Nợ TK 1311 theo từng đối tượng; TK 131 khác: số dư ròng từng TK chi tiết (khớp B01)' }),
+        N('V.4', 'Trả trước cho người bán', { ...p10('331', false, t, prev, th, rp), basis: 'Dư Nợ TK 3311 theo từng đối tượng; TK 331 khác: số dư ròng (khớp B01)' }),
         N('V.5', 'Phải thu khác, tạm ứng, ký quỹ (138812: dư Nợ theo đối tượng; 1412 ở mục hàng tồn kho)', { type: 'mov', ...dualMov(sideOnly(mov(['136', '336', '138', '141', '244', '338'])), 'dr') }),
         N('V.7', 'Hàng tồn kho', { type: 'mov', ...mov(['151', '152', '153', '154', '155', '156', '157', '158', '1412']) }),
         N('V.8', 'Chi phí trả trước', { type: 'mov', ...mov(['242']) }),
         N('V.9', 'Tài sản cố định hữu hình, vô hình – nguyên giá', { type: 'mov', ...mov(['211', '212', '213']) }),
         N('V.10', 'Giá trị hao mòn luỹ kế', { type: 'mov', ...mov(['214'], -1) }),
         N('V.11', 'Chi phí xây dựng cơ bản dở dang', { type: 'mov', ...mov(['241']) }),
-        N('V.12', 'Phải trả người bán (10 khoản lớn nhất: dư Có 3311 theo đối tượng, TK 331 khác số dư ròng)', { type: 'top', ...topB01('331', t, true), ob: prev ? topB01('331', prev, true).total : 0 }),
-        N('V.13', 'Người mua trả tiền trước (dư Có 1311 theo đối tượng; TK 131 khác số dư ròng)', { type: 'top', ...topB01('131', t, true), ob: prev ? topB01('131', prev, true).total : 0 }),
+        N('V.12', 'Phải trả người bán', { ...p10('331', true, t, prev, th, rp), basis: 'Dư Có TK 3311 theo từng đối tượng; TK 331 khác: số dư ròng (khớp B01)' }),
+        N('V.13', 'Người mua trả tiền trước', { ...p10('131', true, t, prev, th, rp), basis: 'Dư Có TK 1311 theo từng đối tượng; TK 131 khác: số dư ròng (khớp B01)' }),
         N('V.14', 'Thuế và các khoản phải nộp Nhà nước', { type: 'mov', cols: ['Đầu kỳ', 'Số phải nộp', 'Số đã nộp', 'Cuối kỳ'], ...mov(['333'], -1) }),
         N('V.15', 'Phải trả người lao động', { type: 'mov', ...mov(['334'], -1) }),
         N('V.16', 'Chi phí phải trả', { type: 'mov', ...mov(['335'], -1) }),
