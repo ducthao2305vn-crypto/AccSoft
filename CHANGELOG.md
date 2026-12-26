@@ -1,5 +1,21 @@
 # Lịch sử phiên bản
 
+## 5.53.0
+- **Rà soát dòng tiền theo nhóm** (B03 → nút "Rà soát theo nhóm"): thay vì sửa từng dòng.
+  - Các bút toán nhân viên chưa chọn dòng tiền hoặc chọn khác gợi ý được gộp theo Thu/Chi · TK đối ứng · mã NV chọn · gợi ý.
+  - Mỗi nhóm có số dòng, số tiền, đối tượng chính, người nhập; xem từng dòng ngay trong nhóm.
+  - Một cú bấm **Tạo quy tắc** (hoặc **Giữ NV chọn**) xử lý cả nhóm.
+- **Quy tắc dòng tiền dùng lại cho mọi kỳ**, kể cả dữ liệu nạp sau, nên không phải sửa lại mỗi tháng.
+  - Điều kiện: Thu/Chi, TK đối ứng, đối tượng, khoản mục, từ khoá diễn giải, mã nhân viên chọn.
+  - Đếm trước số dòng khớp trước khi lưu.
+  - Quy tắc cụ thể hơn được ưu tiên; điều chỉnh từng dòng vẫn ưu tiên hơn quy tắc.
+  - Bật / tắt / sửa / xoá; xem số dòng và số tiền áp dụng trong kỳ.
+- **Gợi ý thông minh hơn**: chi trả 331 cho nhà cung cấp có ≥ 80% công nợ từ mua TSCĐ / XDCB (211, 213, 241) → gợi ý mã 21 thay vì 02.
+  - Nhà cung cấp hỗn hợp (20–80%) được đánh dấu để xem từng khoản.
+  - Hai loại nhóm này tách theo từng nhà cung cấp, để quy tắc không áp nhầm cho nhà cung cấp khác.
+- **Thống kê nhân viên chọn sai / chưa chọn dòng tiền** (số dòng, số tiền, tỷ lệ lỗi), xuất được Excel, dùng để nhắc nhở / đào tạo.
+- Danh sách từng dòng có thêm cột đánh dấu dòng theo quy tắc, bộ lọc "Theo quy tắc", và lý do của gợi ý khi rê chuột.
+
 ## 5.52.0
 - **Bên liên quan là cá nhân** (VAS 26 / IAS 24): khai báo ở thẻ mới trên trang Giao dịch nội bộ → Thuyết minh bên liên quan.
   - Chọn đối tượng trong dữ liệu: gõ mã hoặc tên để tìm, nhân viên được ưu tiên.

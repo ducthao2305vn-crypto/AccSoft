@@ -111,6 +111,7 @@ function open(file, { cleanup = false, light = false } = {}) {
     CREATE TABLE IF NOT EXISTS field_adj(id INTEGER, field TEXT, value TEXT, orig TEXT, sig TEXT, doc TEXT, d TEXT, ym TEXT, note TEXT, updated_at TEXT DEFAULT (datetime('now','localtime')), PRIMARY KEY(id, field));
     CREATE TABLE IF NOT EXISTS cf_adj(sig TEXT PRIMARY KEY, code TEXT, note TEXT, doc TEXT, d TEXT, ym TEXT, dr TEXT, cr TEXT, a REAL, cf TEXT, bp TEXT, bpCr TEXT, updated_at TEXT DEFAULT (datetime('now','localtime')));
     CREATE INDEX IF NOT EXISTS ix_cfadj_ym ON cf_adj(ym);
+    CREATE TABLE IF NOT EXISTS cf_rule(id INTEGER PRIMARY KEY AUTOINCREMENT, dir TEXT, ctr TEXT, bp TEXT, tc TEXT, kw TEXT, erp TEXT, code TEXT, note TEXT, "on" INTEGER DEFAULT 1, updated_at TEXT DEFAULT (datetime('now','localtime')));
     CREATE TABLE IF NOT EXISTS ig_adj(sig TEXT PRIMARY KEY, scope TEXT, action TEXT, to_key TEXT, doc TEXT, d TEXT, a REAL, ds TEXT, from_key TEXT, note TEXT, updated_at TEXT DEFAULT (datetime('now','localtime')));
     CREATE TABLE IF NOT EXISTS ent_sum(ym TEXT, u TEXT, n INTEGER, nx INTEGER, docs INTEGER, dmin TEXT, dmax TEXT, PRIMARY KEY(ym, u)) WITHOUT ROWID;
     ${ERR_SUM_DDL}

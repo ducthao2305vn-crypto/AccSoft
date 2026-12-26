@@ -804,3 +804,9 @@ await p.evaluate(()=>window.api.q('stats'));
   - personRows: phía cá nhân, bỏ 133 / 333 / 334, áp ig_adj 'out'; coKey 'P:' + p.
   - personNote gộp vào rpNote.cos (person: true, tx.other); rpSum có tx.oth.
   - finNotes rp(bp) nhận cả cá nhân; app gOf 'P:' → nhóm 3.
+
+- 5.53.0 Dòng tiền:
+  - Bảng cf_rule (dir, ctr, bp, tc, kw, erp '-' = chưa chọn, code, on).
+  - fin.cashLines là nguồn duy nhất: before = ERP | smart; after = cf_adj > rule (điểm cụ thể) > before. smart dùng profile 331 theo đối tượng (cap ≥ 0.8 → 21, byBp).
+  - cfReview (nhóm + users + rules hit); cfRuleSet / Del / Toggle (WRITE + WOPS).
+  - UI: cfReviewDrawer.
