@@ -1,5 +1,21 @@
 # Lịch sử phiên bản
 
+## 5.46.0
+- **Bảng thông minh – áp dụng cho mọi bảng** (trang và cửa sổ chi tiết), không cần sửa từng trang:
+  - **Lọc theo cột**: nút ▾ ở tiêu đề cột (rê chuột để thấy):
+    - chọn giá trị (có ô tìm giá trị, số dòng mỗi giá trị);
+    - lọc chứa chữ (cột chữ) hoặc khoảng số từ – đến (cột số);
+    - sắp xếp A → Z / Z → A, nhỏ → lớn / lớn → nhỏ.
+    - Hỗ trợ tiêu đề 2 tầng (vd Trial balance).
+  - **Thanh lọc trên bảng**:
+    - ô tìm trong bảng;
+    - các điều kiện đang áp dụng dạng thẻ, bấm ✕ để bỏ từng điều kiện; "Bỏ lọc tất cả";
+    - số dòng đang hiện / tổng;
+    - **⤓ Excel dòng đang lọc**: xuất đúng các dòng đang thấy, số giữ dạng số.
+  - Khi lọc theo cột, dòng nhóm / dòng tổng tạm ẩn (vì số tổng không còn đúng); khi sắp xếp, dòng tổng giữ ở cuối.
+  - **Gợi ý thao tác**: bảng có dòng / ô nhấn đúp được hiện "🖱 Nhấn đúp vào dòng / ô để xem chi tiết"; dòng / ô đó có con trỏ tay, sáng lên khi rê chuột, và có chú thích.
+- Trích trước 335: cửa sổ chi tiết có ô tìm và lọc cột cho danh sách bút toán.
+
 ## 5.45.1
 - **Trích trước 335 – nhấn đúp theo ô**:
   - Ô **Còn lại chưa huỷ / Huỷ vượt / BT chưa huỷ / Cũ nhất** → chỉ hiện bút toán còn dư. Nhấn ở dòng khoản mục thì lọc luôn theo khoản mục đó.

@@ -4560,17 +4560,79 @@ async function llForm(x,r){CUR=-1;const Dw=$('#drawer');Dw.classList.add('full')
   W.ondblclick=e=>{const tr=e.target.closest('tr[data-eid]');if(tr)showDetail(null,+tr.dataset.eid)};
 }
 
-/* ===== v4.47: Ô tìm nhanh tự động cho mọi bảng chi tiết (cửa sổ chi tiết và bảng chưa có ô tìm riêng) ===== */
-(function(){const MIN=6,nz=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d');
-  const hasOwn=box=>{const c=box.closest('.card')||box.parentNode;return c&&[...c.querySelectorAll('input[type=search],input[placeholder]')].some(i=>!i.classList.contains('selsrch')&&!i.classList.contains('tsrch')&&/tìm|search|🔍/i.test(i.placeholder||'')&&!box.contains(i))};
-  const apply=(tb,q)=>{const Q=nz(q).split(/\s+/).filter(Boolean);let n=0,all=0;for(const tr of tb.rows){if(tr.cells.length<2)continue;all++;if(!tr._tsx)tr._tsx=nz(tr.textContent);const ok=!Q.length||Q.every(w=>tr._tsx.includes(w));tr.style.display=ok?'':'none';if(ok)n++}return [n,all]};
-  const attach=box=>{if(box.dataset.ts)return;const t=box.querySelector('table'),tb=t&&t.tBodies[0];if(!tb)return;const inDrawer=!!box.closest('#dPane');if(tb.rows.length<(inDrawer?2:MIN))return;if(!inDrawer&&hasOwn(box))return;
-    box.dataset.ts=1;const w=document.createElement('div');w.className='tsrchw';w.innerHTML=`<input type="search" class="tsrch" placeholder="🔍 Tìm trong bảng (chứng từ, nội dung, số tiền, đề nghị…)"><span class="mut tsn"></span>`;box.parentNode.insertBefore(w,box);
-    const i=w.querySelector('input'),n=w.querySelector('.tsn'),run=()=>{const [a,b]=apply(tb,i.value);n.textContent=i.value.trim()?`${a} / ${b} dòng`:''};
-    i.addEventListener('input',deb(run,180));i.addEventListener('change',e=>e.stopPropagation());i.addEventListener('keydown',e=>{if(e.key==='Escape'){i.value='';run()}});
-    new MutationObserver(()=>{if(i.value.trim())run()}).observe(tb,{childList:true})};
-  let T=0;const scan=()=>document.querySelectorAll('.tbl').forEach(attach);
-  new MutationObserver(()=>{clearTimeout(T);T=setTimeout(scan,120)}).observe(document.body,{childList:true,subtree:true});})();
+/* ===== v4.47 → v5.46: BẢNG THÔNG MINH cho mọi bảng (.tbl): tìm trong bảng, lọc theo cột (giá trị / chứa chữ / khoảng số), sắp xếp, xuất Excel dòng đang lọc, gợi ý nhấn đúp =====
+   Không cần sửa từng trang. Tắt ô tìm: .tbl[data-ts="1"]; tắt cả lọc cột: .tbl[data-sx="0"]. */
+(function(){const MIN=6,nz=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d');
+  const hasOwn=box=>{const c=box.closest('.card')||box.parentNode;return c&&[...c.querySelectorAll('input[type=search],input[placeholder]')].some(i=>!i.classList.contains('selsrch')&&!i.classList.contains('tsrch')&&!i.closest('.sxpop')&&/tìm|search|🔍/i.test(i.placeholder||'')&&!box.contains(i))};
+  const ctext=td=>{if(!td)return '';const inp=td.querySelector('input:not([type=checkbox]),select');return (inp?(inp.tagName==='SELECT'?(inp.selectedOptions[0]||{}).text||'':inp.value):td.textContent).replace(/\s+/g,' ').trim()};
+  const cnum=s=>{const t=String(s).replace(/[,\s]/g,'').replace(/^\((.*)\)$/,'-$1');return /^[-+]?\d+(\.\d+)?%?$/.test(t)?parseFloat(t):null};
+  const isTot=tr=>{const f=ctext(tr.cells[0]);return /^(tổng|cộng|total)/i.test(f)||/font-weight:\s*(700|bold)/.test(tr.getAttribute('style')||'')&&/tổng|cộng/i.test(tr.textContent.slice(0,60))};
+  // tiêu đề nhiều tầng: dựng lưới theo rowspan / colspan, mỗi cột lấy ô tiêu đề dưới cùng
+  function cols(box){const t=box.querySelector('table');if(!t||!t.tHead||!t.tHead.rows.length)return null;const G=[];[...t.tHead.rows].forEach((tr,r)=>{G[r]=G[r]||[];let c=0;for(const th of tr.cells){while(G[r][c])c++;const rs=th.rowSpan||1,cs=th.colSpan||1;for(let i=0;i<rs;i++)for(let j=0;j<cs;j++){G[r+i]=G[r+i]||[];G[r+i][c+j]=th}c+=cs}});
+    const last=G[G.length-1]||[];if(!last.length||last.some((th,k)=>!th||(th.colSpan||1)>1&&last[k+1]===th))return null;return last}
+  function rowsOf(box){const tb=box.querySelector('table').tBodies[0],n=(cols(box)||[]).length;const D=[],O=[];for(const tr of tb.rows){if(n&&tr.cells.length===n&&!isTot(tr))D.push(tr);else O.push(tr)}return {tb,D,O,n}}
+  function state(box){return box._sx||(box._sx={q:'',f:{},sort:null})}
+  function active(S){return !!(S.q.trim()||Object.keys(S.f).length||S.sort)}
+  function pass(tr,S){const Q=nz(S.q).split(/\s+/).filter(Boolean);if(Q.length){if(!tr._tsx)tr._tsx=nz(tr.textContent);if(!Q.every(w=>tr._tsx.includes(w)))return false}
+    for(const [i,f] of Object.entries(S.f)){const v=ctext(tr.cells[+i]);if(f.set&&!f.set.has(v))return false;if(f.t&&!nz(v).includes(nz(f.t)))return false;if(f.min!=null||f.max!=null){const x=cnum(v);if(x==null||(f.min!=null&&x<f.min)||(f.max!=null&&x>f.max))return false}}return true}
+  function apply(box){const S=state(box),{tb,D,O,n}=rowsOf(box),colF=Object.keys(S.f).length>0;let vis=0;
+    if(S.sort&&n&&!O.filter(tr=>tr.cells.length>1&&!isTot(tr)).length){const i=S.sort.i,dir=S.sort.dir;const K=D.map(tr=>{const v=ctext(tr.cells[i]),x=cnum(v);return [tr,x,v]});const num=K.filter(k=>k[2]!=='').every(k=>k[1]!=null);
+      K.sort((a,b)=>num?((a[1]??-Infinity)-(b[1]??-Infinity))*dir:a[2].localeCompare(b[2],'vi',{numeric:true})*dir);box._sorting=1;const fr=document.createDocumentFragment();K.forEach(k=>fr.appendChild(k[0]));O.forEach(o=>fr.appendChild(o));/* dòng tổng giữ ở cuối */tb.appendChild(fr);setTimeout(()=>box._sorting=0,0)}
+    if(!n){for(const tr of tb.rows){if(tr.cells.length<2)continue;const ok=pass(tr,{q:S.q,f:{}});tr.style.display=ok?'':'none';if(ok)vis++}return [vis,tb.rows.length]}
+    for(const tr of D){const ok=pass(tr,S);tr.style.display=ok?'':'none';if(ok)vis++}
+    // dòng nhóm / tổng: ẩn khi lọc theo cột (số tổng không còn đúng); khi chỉ tìm chữ giữ theo kết quả tìm
+    for(const tr of O){if(tr.cells.length<2)continue;tr.style.display=colF?'none':(S.q.trim()?(pass(tr,{q:S.q,f:{}})?'':'none'):'')}
+    return [vis,D.length]}
+  function bar(box){let w=box._bar;if(w&&w.isConnected)return w;w=document.createElement('div');w.className='tsrchw';box.parentNode.insertBefore(w,box);box._bar=w;return w}
+  function drawBar(box){const S=state(box),c=cols(box)||[],own=box._own,dbl=!!box.querySelector('tbody .dbl,tbody tr[ondblclick],tbody [data-dbl]');
+    if(own&&!active(S)&&!dbl&&!box._barShown)return;const w=bar(box);box._barShown=1;
+    const [a,b]=apply(box),chips=Object.entries(S.f).map(([i,f])=>{const h=(c[+i]&&c[+i].textContent.replace('▾','').trim())||('Cột '+(+i+1));const d=f.set?(f.set.size===1?[...f.set][0]:f.set.size+' giá trị'):f.t?`chứa "${f.t}"`:`${f.min??''} → ${f.max??''}`;return `<span class="sxchip">${esc(h)}: <b>${esc(String(d).slice(0,40))}</b><a href="#" data-sxx="${i}" title="Bỏ lọc cột này">✕</a></span>`}).join('');
+    w.innerHTML=`${own?'':`<input type="search" class="tsrch" placeholder="🔍 Tìm trong bảng (chứng từ, nội dung, số tiền…)" value="${esc(S.q)}">`}${chips}${S.sort?`<span class="sxchip">Sắp xếp: <b>${esc((c[S.sort.i]||{}).textContent?.replace('▾','').trim()||'')} ${S.sort.dir>0?'↑':'↓'}</b><a href="#" data-sxs title="Bỏ sắp xếp">✕</a></span>`:''}
+      <span class="mut tsn">${active(S)?`${num(a)} / ${num(b)} dòng`:''}</span>${active(S)?`<a href="#" data-sxa class="s">Bỏ lọc tất cả</a><button class="btn sm ghost" data-sxe title="Xuất đúng các dòng đang hiện ra Excel">⤓ Excel dòng đang lọc</button>`:''}
+      <span style="flex:1"></span>${box.querySelector('thead .thf')?`<span class="mut s" title="Bấm ▾ ở tiêu đề cột để lọc theo giá trị, chứa chữ, khoảng số, hoặc sắp xếp">▾ ở tiêu đề cột: lọc / sắp xếp</span>`:''}${dbl?`<span class="mut s sxhint">🖱 Nhấn đúp vào dòng / ô để xem chi tiết</span>`:''}`;
+    const i=w.querySelector('.tsrch');if(i){i.addEventListener('input',deb(()=>{S.q=i.value;const p=i.selectionStart;drawBar(box);const j=box._bar.querySelector('.tsrch');if(j){j.focus();try{j.setSelectionRange(p,p)}catch{}}},200));i.addEventListener('change',e=>e.stopPropagation());i.addEventListener('keydown',e=>{if(e.key==='Escape'){S.q='';drawBar(box)}})}
+    w.querySelectorAll('[data-sxx]').forEach(x=>x.onclick=e=>{e.preventDefault();delete S.f[x.dataset.sxx];drawBar(box);marks(box)});
+    const s=w.querySelector('[data-sxs]');if(s)s.onclick=e=>{e.preventDefault();S.sort=null;drawBar(box);marks(box)};
+    const al=w.querySelector('[data-sxa]');if(al)al.onclick=e=>{e.preventDefault();S.q='';S.f={};S.sort=null;drawBar(box);marks(box)};
+    const ex=w.querySelector('[data-sxe]');if(ex)ex.onclick=async()=>{const hs=c.length?c.map((th,k)=>th.textContent.replace('▾','').trim()||'Cột '+(k+1)):null,{D}=rowsOf(box),R=(hs?D:[...box.querySelector('tbody').rows]).filter(tr=>tr.style.display!=='none');
+      const H=hs||[...(box.querySelector('thead tr:last-child')||{cells:[]}).cells].map((th,k)=>th.textContent.trim()||'Cột '+(k+1)),uq=[];H.forEach(h=>{let x=h,k=2;while(uq.includes(x))x=h+' '+k++;uq.push(x)});
+      const rows=R.map(tr=>Object.fromEntries(uq.map((h,k)=>{const v=ctext(tr.cells[k]),x=cnum(v);return [h,x!=null&&!/%$/.test(v)?x:/^[–—-]$/.test(v)?'':v]})));const pg=(TITLES[PAGE]||[PAGE])[0];
+      try{await api.xlsxSheets(`AccSoft_${pg.replace(/[^\p{L}\p{N}]+/gu,'_')}_dang_loc.xlsx`,[['Dang loc',rows]])}catch(e2){alert(e2.message)}}}
+  function marks(box){const S=state(box);(cols(box)||[]).forEach((th,i)=>{const b=th.querySelector('.thf');if(b)b.classList.toggle('on',!!S.f[i]||(S.sort&&S.sort.i===i))})}
+  function pop(box,i,th){document.querySelectorAll('.sxpop').forEach(p=>p.remove());const S=state(box),{D}=rowsOf(box),cnt=new Map();for(const tr of D){const v=ctext(tr.cells[i]);cnt.set(v,(cnt.get(v)||0)+1)}
+    const vals=[...cnt].sort((a,b)=>{const x=cnum(a[0]),y=cnum(b[0]);return x!=null&&y!=null?x-y:a[0].localeCompare(b[0],'vi',{numeric:true})}),isNum=vals.filter(v=>v[0]!=='').length>0&&vals.filter(v=>v[0]!=='').every(v=>cnum(v[0])!=null),f=S.f[i]||{};
+    const sel=new Set(f.set||vals.map(v=>v[0])),P=document.createElement('div');P.className='sxpop card';const r=th.getBoundingClientRect();
+    P.style.cssText=`position:fixed;z-index:300;top:${Math.min(r.bottom+4,innerHeight-420)}px;left:${Math.max(8,Math.min(r.left,innerWidth-330))}px;width:320px;padding:12px;box-shadow:0 12px 32px rgba(16,24,40,.2)`;
+    const h=th.textContent.replace('▾','').trim();
+    const draw=q=>{const L=vals.filter(v=>!q||nz(v[0]).includes(nz(q)));P.innerHTML=`<div style="font-weight:600;margin-bottom:8px">${esc(h)}</div>
+      <div class="row" style="gap:6px;margin-bottom:8px"><button class="btn sm" data-ps="1">${isNum?'Nhỏ → lớn':'A → Z'}</button><button class="btn sm" data-ps="-1">${isNum?'Lớn → nhỏ':'Z → A'}</button></div>
+      ${isNum?`<div class="row" style="gap:6px;margin-bottom:8px;align-items:center;font-size:12px">Từ <input type="number" id="sxMin" value="${f.min??''}" style="width:95px"> đến <input type="number" id="sxMax" value="${f.max??''}" style="width:95px"></div>`:`<input id="sxT" placeholder="Chứa chữ…" value="${esc(f.t||'')}" style="width:100%;margin-bottom:8px">`}
+      <input id="sxQ" placeholder="Tìm giá trị (${num(vals.length)})…" value="${esc(q||'')}" style="width:100%;margin-bottom:6px">
+      <div class="row" style="gap:8px;font-size:12px;margin-bottom:4px"><a href="#" id="sxAll">Chọn hết</a><a href="#" id="sxNone">Bỏ hết</a><span class="mut">${num(sel.size)} / ${num(vals.length)} đã chọn</span></div>
+      <div style="max-height:220px;overflow:auto;border:1px solid #EAECF0;border-radius:6px;padding:4px 6px">${L.slice(0,500).map(([v,n])=>`<label style="display:flex;gap:6px;font-size:12px;padding:2px 0"><input type="checkbox" data-sv="${esc(v)}" ${sel.has(v)?'checked':''}><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${v===''?'<i class=mut>(trống)</i>':esc(v)}</span><span class="mut">${n}</span></label>`).join('')}${L.length>500?`<div class="mut s">… còn ${num(L.length-500)} – gõ để tìm</div>`:''}</div>
+      <div class="row" style="gap:8px;margin-top:10px;justify-content:flex-end"><button class="btn sm ghost" id="sxClr">Bỏ lọc cột</button><button class="btn sm primary" id="sxOk">Áp dụng</button></div>`;
+      const qi=P.querySelector('#sxQ');qi.oninput=()=>{const p=qi.selectionStart;draw(qi.value);const j=P.querySelector('#sxQ');j.focus();j.setSelectionRange(p,p)};
+      P.querySelectorAll('[data-sv]').forEach(c=>c.onchange=()=>{c.checked?sel.add(c.dataset.sv):sel.delete(c.dataset.sv);P.querySelector('.row .mut').textContent=`${num(sel.size)} / ${num(vals.length)} đã chọn`});
+      P.querySelector('#sxAll').onclick=e=>{e.preventDefault();L.forEach(v=>sel.add(v[0]));draw(qi.value)};P.querySelector('#sxNone').onclick=e=>{e.preventDefault();L.forEach(v=>sel.delete(v[0]));draw(qi.value)};
+      P.querySelectorAll('[data-ps]').forEach(b=>b.onclick=()=>{const {O}=rowsOf(box);if(O.some(tr=>tr.cells.length>1&&!isTot(tr))){alert('Bảng này có dòng nhóm / dòng cộng giữa bảng nên không sắp xếp được – dùng lọc theo giá trị hoặc khoảng số.');return}S.sort={i,dir:+b.dataset.ps};P.remove();drawBar(box);marks(box)});
+      P.querySelector('#sxClr').onclick=()=>{delete S.f[i];P.remove();drawBar(box);marks(box)};
+      const ok=()=>{const o={};if(sel.size<vals.length)o.set=new Set(sel);const t=P.querySelector('#sxT');if(t&&t.value.trim())o.t=t.value.trim();const a=P.querySelector('#sxMin'),b=P.querySelector('#sxMax');if(a&&a.value!=='')o.min=+a.value;if(b&&b.value!=='')o.max=+b.value;
+        if(Object.keys(o).length)S.f[i]=o;else delete S.f[i];P.remove();drawBar(box);marks(box)};
+      P.querySelector('#sxOk').onclick=ok;P.querySelectorAll('input').forEach(x=>x.addEventListener('keydown',e=>{if(e.key==='Enter'&&x.id!=='sxQ')ok();if(e.key==='Escape')P.remove()}))};
+    draw('');document.body.appendChild(P);setTimeout(()=>document.addEventListener('mousedown',function h(e){if(!P.contains(e.target)){P.remove();document.removeEventListener('mousedown',h)}}),0)}
+  function attach(box){const t=box.querySelector('table'),tb=t&&t.tBodies[0];if(!tb)return;const inDrawer=!!box.closest('#dPane');
+    if(!box._sxInit){if(tb.rows.length<2)return;box._sxInit=1;box._own=box.dataset.ts==='1'||(!inDrawer&&(tb.rows.length<MIN||hasOwn(box)));
+      new MutationObserver(()=>{if(box._sorting)return;tb.querySelectorAll('tr').forEach(tr=>tr._tsx=null);if(active(state(box)))drawBar(box);else if(box._bar&&box._bar.isConnected)drawBar(box)}).observe(tb,{childList:true});drawBar(box)}
+    const c=box.dataset.sx==='0'?null:cols(box);if(c&&rowsOf(box).D.length>=2)c.forEach((th,i)=>{if(th.querySelector('.thf')||!th.textContent.trim())return;const b=document.createElement('span');b.className='thf';b.textContent='▾';b.title='Lọc / sắp xếp cột này';
+      b.addEventListener('click',e=>{e.stopPropagation();e.preventDefault();pop(box,i,th)});b.addEventListener('dblclick',e=>e.stopPropagation());th.appendChild(b)});marks(box);if(!box._hint&&box.querySelector('thead .thf')){box._hint=1;if(!box._own||box._bar)drawBar(box)}}
+  let T=0;const scan=()=>document.querySelectorAll('.tbl').forEach(b=>{try{attach(b)}catch(e){console.warn('smart table',e)}});
+  new MutationObserver(()=>{clearTimeout(T);T=setTimeout(scan,150)}).observe(document.body,{childList:true,subtree:true});
+  document.head.insertAdjacentHTML('beforeend',`<style>.tsrchw{flex-wrap:wrap}.thf{display:inline-block;margin-left:4px;padding:0 3px;border-radius:4px;cursor:pointer;opacity:.25;font-size:11px;color:var(--gray-500,#667085)}th:hover .thf{opacity:.9}.thf.on{opacity:1;color:#fff;background:#F47230}
+    .sxchip{display:inline-flex;align-items:center;gap:4px;font-size:12px;background:#FFF1EB;border:1px solid #FDBA8C;color:#B93815;border-radius:999px;padding:2px 8px}.sxchip a{color:#B93815;text-decoration:none;margin-left:2px}
+    tbody tr.dbl,tbody td.dbl{cursor:pointer}tbody tr.dbl:hover>td,tbody td.dbl:hover{background:#FFF6F2!important}.sxhint{white-space:nowrap}</style>`);
+  // dòng / ô nhấn đúp được: tự gắn chú thích nếu chưa có
+  document.addEventListener('mouseover',e=>{const d=e.target.closest&&e.target.closest('tbody .dbl');if(d&&!d.title)d.title='Nhấn đúp để xem chi tiết'},true);
+})();
 
 
 /* ===== v4.48: Công nợ 138811 / 138812 theo đối tượng ===== */
@@ -6267,7 +6329,7 @@ async function a35Det(p,o={}){CUR=-1;const Dw=$('#drawer');Dw.classList.add('ful
    <div class="card" data-ck="1"><div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px"><h3 style="margin:0">${only?'Bút toán còn dư (chưa huỷ hết)':'Toàn bộ bút toán 335 và phân bổ huỷ trích'}</h3>
      <button class="ptab ${only?'on':''}" data-a3v="1">Chỉ còn dư (${R0.filter(isOpen).length})</button><button class="ptab ${only?'':'on'}" data-a3v="0">Tất cả bút toán (${R0.length})</button>
      ${tf!=null?`<span class="badge b-M">Khoản mục: ${esc(tf)} <a href="#" id="a3Fx" style="margin-left:4px">✕</a></span>`:''}<div style="flex:1"></div><span class="mut" style="font-size:12px">${num(R.length)} dòng · ${only?'còn lại':'cộng'} <b>${fmt2(sum)}</b></span></div>
-   <div class="tbl" data-ts="1" style="max-height:calc(100vh - 380px)"><table><thead><tr><th>Ngày</th><th>Chứng từ</th><th>TK / đối ứng</th><th>Loại</th><th>Khoản mục</th><th>Diễn giải</th><th class=n>Trích (+) / Huỷ (−)</th>${only?'<th class=n>Đã huỷ</th>':''}<th class=n>Còn lại / chưa phân bổ</th><th>Phân bổ</th></tr></thead><tbody>
+   <div class="tbl" style="max-height:calc(100vh - 380px)"><table><thead><tr><th>Ngày</th><th>Chứng từ</th><th>TK / đối ứng</th><th>Loại</th><th>Khoản mục</th><th>Diễn giải</th><th class=n>Trích (+) / Huỷ (−)</th>${only?'<th class=n>Đã huỷ</th>':''}<th class=n>Còn lại / chưa phân bổ</th><th>Phân bổ</th></tr></thead><tbody>
    ${R.map(x=>{const lst=x.v>0?x.alloc:x.to,rest=x.v>0?x.open:x.left;return `<tr style="${x.v>0?'':'background:#F9FAFB'}"><td class=nw>${vn(x.d)}</td><td class=nw>${esc(x.doc||'')}</td><td class=nw>${esc(x.acc)} / ${esc(x.other||'')}</td><td style="font-size:12px">${esc(A3K[x.kind]||x.kind)}</td><td style="font-size:12px">${esc(x.t)}</td><td style="font-size:12px;max-width:300px">${esc(x.ds||'')}</td><td class="n ${x.v<0?'neg':''}">${fmt2(x.v)}</td>${only?`<td class=n>${x.v>0?f2(x.rev):''}</td>`:''}<td class="n">${rest>0.005?`<b class="${x.v<0?'neg':''}">${fmt2(rest)}</b>${x.v<0?' <span class="badge b-M">vượt</span>':''}`:'<span style="color:#067647">✓</span>'}</td><td style="font-size:12px">${(lst||[]).map(z=>`${x.v>0?'← ':'→ '}${esc(z.doc||'')} ${fmt2(z.a)}${z.via==='theo đối tượng'?' <span class=mut>(theo đối tượng)</span>':''}`).join('<br>')}</td></tr>`}).join('')||`<tr><td colspan=10 class=mut style="text-align:center;padding:16px">${only?'Không còn bút toán dư':'Không có bút toán'}</td></tr>`}</tbody></table></div></div></div>`;
   $('#dPane').querySelectorAll('[data-a3v]').forEach(b=>b.onclick=()=>{only=b.dataset.a3v==='1';draw()});
   $('#dPane').querySelectorAll('[data-a3f]').forEach(r=>r.onclick=()=>{tf=tf===r.dataset.a3f?null:r.dataset.a3f;draw()});

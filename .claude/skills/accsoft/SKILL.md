@@ -770,3 +770,5 @@ await p.evaluate(()=>window.api.q('stats'));
 - 5.45.0 Trích trước 335 (page acr335, #a3Body): engine/acr335.js analyse(asOf, acc) – dòng 335 theo vế, v>0 trích / v<0 huỷ, FIFO theo đối tượng × khoản mục rồi theo đối tượng cho huỷ không khoản mục; TB độc lập (Có − Nợ theo partner, như tbal). queries a35Report / a35Detail / a35Accs (READ). UI vA35 / a35Draw / a35Det, A3F lsF 'a35Pick', GPA.acr335. monthclose bước a335 (dep a35). PKL a335.
 
 - 5.45.1 acr335: a35Det(p,{only,t}) – ô có data-a3c="open" (hoặc dòng data-a3m="open") mở chế độ chỉ còn dư, data-a3i = khoản mục để lọc; trong drawer toggle data-a3v, lọc khoản mục data-a3f.
+
+- 5.46.0 Bảng thông minh (thay khối v4.47 trong app.js): mọi .tbl ≥ 2 dòng được gắn ▾ lọc / sắp xếp cột (cols() dựng lưới tiêu đề rowspan / colspan), thanh .tsrchw (tìm, thẻ lọc .sxchip, Excel dòng đang lọc, gợi ý nhấn đúp). Ô tìm chỉ hiện khi bảng ≥ 6 dòng (hoặc trong #dPane) và trang chưa có ô tìm riêng; tắt ô tìm: data-ts="1"; tắt lọc cột: data-sx="0". Dòng dữ liệu = số ô bằng số cột và không phải dòng tổng (isTot); sắp xếp bị tắt nếu bảng có dòng nhóm giữa bảng.
