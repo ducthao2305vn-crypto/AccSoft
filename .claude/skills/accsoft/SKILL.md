@@ -768,3 +768,5 @@ await p.evaluate(()=>window.api.q('stats'));
 - 5.44.0 Bộ báo cáo tháng: main.js biến PACK + khối patch dialog.showSaveDialog / showOpenDialog(openDirectory) / shell.showItemInFolder / openPath khi PACK bật; IPC pack:begin(name) / pack:item(pre,sub) / pack:status / pack:end(open). app.js PKL [{k,t,p,pre,before,run,btn,sub,def}] – thêm báo cáo = thêm dòng với id nút xuất của trang; packOpen() chọn, packRun() go(p) → click btn → chờ số file trong thư mục tăng; uiModal / alert tạm thay để không chặn.
 
 - 5.45.0 Trích trước 335 (page acr335, #a3Body): engine/acr335.js analyse(asOf, acc) – dòng 335 theo vế, v>0 trích / v<0 huỷ, FIFO theo đối tượng × khoản mục rồi theo đối tượng cho huỷ không khoản mục; TB độc lập (Có − Nợ theo partner, như tbal). queries a35Report / a35Detail / a35Accs (READ). UI vA35 / a35Draw / a35Det, A3F lsF 'a35Pick', GPA.acr335. monthclose bước a335 (dep a35). PKL a335.
+
+- 5.45.1 acr335: a35Det(p,{only,t}) – ô có data-a3c="open" (hoặc dòng data-a3m="open") mở chế độ chỉ còn dư, data-a3i = khoản mục để lọc; trong drawer toggle data-a3v, lọc khoản mục data-a3f.

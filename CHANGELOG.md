@@ -1,5 +1,12 @@
 # Lịch sử phiên bản
 
+## 5.45.1
+- **Trích trước 335 – nhấn đúp theo ô**:
+  - Ô **Còn lại chưa huỷ / Huỷ vượt / BT chưa huỷ / Cũ nhất** → chỉ hiện bút toán còn dư. Nhấn ở dòng khoản mục thì lọc luôn theo khoản mục đó.
+  - Ô **Đối tượng / Đã trích / Đã huỷ / Số dư TB** → toàn bộ bút toán như trước.
+  - Tab Bút toán chưa huỷ → chỉ hiện bút toán còn dư.
+- Cửa sổ chi tiết: nút **Chỉ còn dư / Tất cả bút toán**, bấm khoản mục ở bảng trên để lọc / bỏ lọc, cột Đã huỷ, dòng tổng còn lại.
+
 ## 5.45.0
 - **Trang mới "Trích trước 335"** (menu Công nợ phải trả). Tab cũ "Huỷ trích 335" trong Phân tích chuyên sâu chỉ dò chi phí ghi 2 lần theo kỳ dịch vụ, không cho số dư theo đối tượng × khoản mục và không đối chiếu TB → đưa ra trang riêng:
   - **Theo đối tượng × khoản mục**: đã trích, đã huỷ, huỷ theo đối tượng, **còn lại chưa huỷ**, huỷ vượt, số bút toán chưa huỷ, tuổi bút toán cũ nhất, số dư TB, lệch.
