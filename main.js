@@ -306,6 +306,9 @@ async function init() {
   handle('q', (_e, name, ...args) => { if (!READ.includes(name) && !WRITE.includes(name)) throw new Error('Không hỗ trợ: ' + name); return qa(name, ...args); });
   handle('app:info', () => ({ version: app.getVersion(), dbFile, needRecheck: r.needRecheck, appDir: appDir(), ...dbInfo }));
   handle('db:openFolder', () => shell.showItemInFolder(dbFile));
+  // mở file vừa xuất (chỉ file báo cáo đang tồn tại – không chạy chương trình)
+  const OPENABLE = /\.(xlsx|xlsm|xls|docx|pdf|csv|txt|json|xml|zip)$/i;
+  handle('file:open', (_e, f, folder) => { f = String(f || ''); if (!OPENABLE.test(f) || !path.isAbsolute(f) || !fs.existsSync(f)) return false; if (folder) shell.showItemInFolder(f); else shell.openPath(f); return true; });
   handle('import:pick', async () => {
     const { canceled, filePaths } = await dialog.showOpenDialog(win, { properties: ['openFile', 'multiSelections'], filters: [{ name: 'Dữ liệu hạch toán', extensions: ['xlsx', 'csv', 'txt'] }] });
     return canceled ? null : importFiles(filePaths);

@@ -108,6 +108,7 @@ contextBridge.exposeInMainWorld('api', {
   reversalErp: (keys, o) => ipcRenderer.invoke('report:reversalErp', keys, o),
   accrualXlsx: (f, t, a) => ipcRenderer.invoke('report:accrual', f, t, a),
   openDbFolder: () => ipcRenderer.invoke('db:openFolder'),
+  openFile: (f, folder) => ipcRenderer.invoke('file:open', f, !!folder),
   onProgress: fn => ipcRenderer.on('progress', (_e, m) => fn(m)),
   onReload: fn => ipcRenderer.on('reload', () => fn()),
 });

@@ -785,3 +785,6 @@ await p.evaluate(()=>window.api.q('stats'));
   - Bộ kiểm thử bao quát: scratchpad/dual/crawl.js <db> (mọi trang: ▾, nhấn đúp dòng .dbl đầu, Excel cửa sổ chi tiết).
 
 - 5.48.1 Bảng thông minh: sắp xếp theo đoạn giữa các dòng không phải dữ liệu (dòng nhóm / tổng giữ chỗ); box._orig lưu thứ tự gốc, bỏ sắp xếp thì khôi phục, bảng vẽ lại thì xoá _orig.
+
+- 5.49.0 window.alert: thông báo bắt đầu "Đã xuất / Đã lưu file / Đã tạo file" → uiToast(msg, file) (xFile tách đường dẫn ở cuối thông báo), nút Mở file / Mở thư mục qua api.openFile → IPC 'file:open' (chỉ mở file báo cáo đang tồn tại, đuôi xlsx/docx/pdf/csv…).
+  - Rà soát trải nghiệm: scratchpad/dual/audit4.js <db> <trang,...> (bấm mọi nút, nhấn đúp mỗi loại .dbl, kiểm tra tràn ngang, ghi nội dung thông báo); chạy chia nhóm song song vì toàn bộ mất khoảng 20 phút.

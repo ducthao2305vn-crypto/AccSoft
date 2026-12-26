@@ -4127,7 +4127,14 @@ function uiModal(msg,{ok='Đồng ý',cancel=null,kind='info'}={}){return new Pr
   document.addEventListener('keydown',key,true);w.onclick=e=>{const b=e.target.closest('[data-r]');if(b)done(b.dataset.r==='1');else if(e.target===w&&cancel)done(false)};
   setTimeout(()=>w.querySelector('.btn.primary').focus(),30)})}
 async function ask(msg){const r=await uiModal(msg,{ok:'Đồng ý',cancel:'Huỷ',kind:'warn'});if(r)window.__okAt=Date.now();return r}
-window.alert=msg=>{const s=String(msg??'');if(/^Đã huỷ – chưa ghi/.test(s))return;uiModal(s,{kind:/lỗi|error|không|chưa/i.test(s)&&!/^Đã/.test(s)?'err':'info'})};
+/* Thông báo "Đã xuất…" → thông báo nhỏ góc phải, tự tắt, có nút Mở file / Mở thư mục (lỗi, xác nhận vẫn dùng hộp thoại) */
+function uiToast(msg,file){let w=document.getElementById('uiToasts');if(!w){w=document.createElement('div');w.id='uiToasts';document.body.appendChild(w)}
+  const t=document.createElement('div');t.className='uitoast';t.innerHTML=`<div style="display:flex;gap:10px;align-items:flex-start"><span style="font-size:16px">✓</span><div style="flex:1;min-width:0"><div style="font-weight:600">${esc(msg.split('\n')[0].replace(/:\s*$/,''))}</div>${file?`<div class="uit-f" title="${esc(file)}">${esc(file.split(/[\\/]/).pop())}</div>`:msg.includes('\n')?`<div class="uit-f">${esc(msg.split('\n').slice(1).join(' · ').slice(0,200))}</div>`:''}</div><a href="#" class="uit-x" title="Đóng">✕</a></div>${file?`<div class="row" style="gap:6px;margin-top:8px;justify-content:flex-end"><button class="btn sm" data-o="0">Mở file</button><button class="btn sm ghost" data-o="1">Mở thư mục</button></div>`:''}`;
+  w.appendChild(t);requestAnimationFrame(()=>t.classList.add('on'));let h;const close=()=>{t.classList.remove('on');setTimeout(()=>t.remove(),250)},arm=()=>{clearTimeout(h);h=setTimeout(close,file?8000:4000)};arm();
+  t.onmouseenter=()=>clearTimeout(h);t.onmouseleave=arm;t.querySelector('.uit-x').onclick=e=>{e.preventDefault();close()};
+  t.querySelectorAll('[data-o]').forEach(b=>b.onclick=async()=>{try{const ok=await api.openFile(file,b.dataset.o==='1');if(ok===false)uiModal('Không mở được file (đã bị xoá hoặc di chuyển?)',{kind:'err'})}catch(e){uiModal(e.message,{kind:'err'})}})}
+const xFile=s=>{const m=String(s).match(/([A-Za-z]:[\\/][^\n:*?"<>|]+?\.[A-Za-z0-9]{2,5}|\/[^\n:*?"<>|]+?\.[A-Za-z0-9]{2,5}|\\\\[^\n:*?"<>|]+?\.[A-Za-z0-9]{2,5})\s*$/m);return m?m[1].trim():''};
+window.alert=msg=>{const s=String(msg??'');if(/^Đã huỷ – chưa ghi/.test(s))return;if(/^(Đã xuất|Đã lưu file|Đã tạo file)/.test(s)&&!/lỗi|không/i.test(s.split('\n')[0])){uiToast(s.replace(/:\s*[A-Za-z]:[\\/].*$|:\s*\/.*$/m,''),xFile(s));return}uiModal(s,{kind:/lỗi|error|không|chưa/i.test(s)&&!/^Đã/.test(s)?'err':'info'})};
 
 // Cỡ chữ giao diện: phóng cả trang (Electron webFrame) – ghi nhớ; phím Ctrl + / Ctrl − / Ctrl 0
 const ZOOMS=[0.9,1,1.1,1.2,1.3];
@@ -4656,7 +4663,7 @@ async function llForm(x,r){CUR=-1;const Dw=$('#drawer');Dw.classList.add('full')
     return [H,...B.map(row),...F.map(row)].filter(r=>r.length)}
   const shName=(n,used)=>{let x=String(n||'Bang').replace(/[\[\]:*?\/\\]/g,' ').replace(/\s+/g,' ').trim().slice(0,28)||'Bang',k=2,b=x;while(used.has(x.toLowerCase()))x=(b.slice(0,25)+' '+k++);used.add(x.toLowerCase());return x};
   const fname=t=>'AccSoft_'+String(t||'bang').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').replace(/[^\w]+/g,'_').replace(/^_|_$/g,'').slice(0,60)+'_'+new Date().toISOString().slice(0,10)+'.xlsx';
-  async function xl(file,sheets){try{const r=await api.xlsxSheets(file,sheets);if(r)toast('Đã xuất Excel')}catch(e){alert('Không xuất được Excel: '+e.message)}}
+  async function xl(file,sheets){try{const r=await api.xlsxSheets(file,sheets);if(r)uiToast('Đã xuất Excel',typeof r==='string'?r:'')}catch(e){alert('Không xuất được Excel: '+e.message)}}
   const tblTitle=box=>{const cd=box.closest('.card');const h=cd&&cd.querySelector('h3,.card-h h3');return (h&&h.textContent.replace(/[▾▸]/g,'').trim())||((TITLES[PAGE]||[PAGE])[0])};
   window.sxAoa=aoa;
   // nút Xuất Excel cho mọi cửa sổ chi tiết: mỗi bảng 1 sheet + sheet thông tin
@@ -4703,6 +4710,7 @@ async function llForm(x,r){CUR=-1;const Dw=$('#drawer');Dw.classList.add('full')
     .sxchip{display:inline-flex;align-items:center;gap:4px;font-size:12px;background:#FFF1EB;border:1px solid #FDBA8C;color:#B93815;border-radius:999px;padding:2px 8px}.sxchip a{color:#B93815;text-decoration:none;margin-left:2px}
     tbody tr.dbl,tbody td.dbl{cursor:pointer}td.sxon{background:#FDE3D6!important;outline:1px solid #F47230;outline-offset:-1px}tfoot.sxsum td{background:#FFF6F2;border-top:2px solid #FDBA8C;position:sticky;bottom:0}
     #sxSel{position:fixed;left:50%;bottom:14px;transform:translate(-50%,140%);z-index:400;display:flex;gap:14px;align-items:center;background:#101828;color:#fff;border-radius:10px;padding:8px 14px;font-size:13px;box-shadow:0 10px 30px rgba(0,0,0,.25);transition:transform .18s}#sxSel.on{transform:translate(-50%,0)}#sxSel .mut{color:#98A2B3}#sxSel .btn{color:#fff;border-color:#475467}
+    #uiToasts{position:fixed;right:18px;bottom:18px;z-index:420;display:flex;flex-direction:column;gap:8px;width:340px}.uitoast{background:#fff;border:1px solid #ABEFC6;border-left:4px solid #067647;border-radius:10px;padding:10px 12px;font-size:13px;box-shadow:0 10px 30px rgba(16,24,40,.18);opacity:0;transform:translateY(10px);transition:.2s}.uitoast.on{opacity:1;transform:none}.uit-f{color:#475467;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.uit-x{color:#98A2B3;text-decoration:none}
     #sxToast{position:fixed;right:18px;bottom:18px;z-index:410;background:#067647;color:#fff;padding:8px 14px;border-radius:8px;font-size:13px;opacity:0;transform:translateY(10px);transition:.2s;pointer-events:none}#sxToast.on{opacity:1;transform:none}tbody tr.dbl:hover>td,tbody td.dbl:hover{background:#FFF6F2!important}.sxhint{white-space:nowrap}</style>`);
   // dòng / ô nhấn đúp được: tự gắn chú thích nếu chưa có
   document.addEventListener('mouseover',e=>{const d=e.target.closest&&e.target.closest('tbody .dbl');if(d&&!d.title)d.title='Nhấn đúp để xem chi tiết'},true);

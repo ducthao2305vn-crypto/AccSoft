@@ -1,5 +1,13 @@
 # Lịch sử phiên bản
 
+## 5.49.0
+- **Thông báo xuất file gọn hơn**: hơn 40 nút xuất Excel / Word trước đây sau khi lưu bật hộp "Đã xuất: đường dẫn…", phải bấm Đồng ý mới làm tiếp được.
+  - Nay hiện thông báo nhỏ ở góc phải, tự tắt sau 8 giây (rê chuột vào thì giữ lại).
+  - Có nút **Mở file** và **Mở thư mục**.
+  - Lỗi và hộp xác nhận vẫn dùng hộp thoại như cũ.
+- Nút Excel của bảng / cửa sổ chi tiết dùng thông báo mới, có nút mở file.
+- Rà soát tự động toàn bộ 53 trang (mọi nút bấm, mọi loại dòng nhấn đúp, tràn ngang ở màn hình 1366px): không còn nút bấm không phản hồi, không còn dòng nhấn đúp không phản hồi, không trang nào tràn ngang.
+
 ## 5.48.1
 - **Sắp xếp bảng có dòng nhóm** (vd Ngân sách xem "chi tiết theo phòng ban", các bảng có dòng tổng phụ): trước đây bị chặn, nay sắp xếp trong từng nhóm; dòng nhóm và dòng tổng giữ nguyên chỗ.
 - **Bỏ sắp xếp trả lại thứ tự ban đầu** của bảng (trước đây giữ thứ tự đã sắp).
