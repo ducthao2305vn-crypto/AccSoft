@@ -192,23 +192,31 @@ function make(all, okYm, INC, plRange, run) {
   const adjRows = (from, to) => { try { return all(`SELECT * FROM cf_adj WHERE ym>=? AND ym<=?`, ...rngP(from, to)); } catch { return []; } };
   // ===== Quy tắc dòng tiền (dùng lại cho mọi kỳ, kể cả dữ liệu nạp sau) =====
   // Điều kiện (để trống = mọi giá trị): dir Thu/Chi · ctr tiền tố TK đối ứng · bp đối tượng · tc tiền tố khoản mục · kw từ khoá diễn giải · erp mã NV chọn ('-' = chưa chọn / chọn chuyển nội bộ)
-  const rulesOn = () => { try { return all(`SELECT * FROM cf_rule WHERE "on"=1`); } catch { return []; } };
-  const ruleScore = u => ['dir', 'ctr', 'bp', 'tc', 'kw', 'erp'].reduce((s, k) => s + (String(u[k] || '').trim() ? (k === 'ctr' ? 1 + String(u.ctr).length / 10 : k === 'bp' || k === 'kw' ? 2 : 1) : 0), 0);
-  const ruleHit = (u, r) => { const e = ERP(r.cf);
-    if (u.dir && u.dir !== r.dir) return false; if (u.ctr && !String(r.other || '').startsWith(u.ctr)) return false; if (u.bp && u.bp !== (r.bpo || '')) return false;
-    if (u.tc && !String(r.t || '').startsWith(u.tc)) return false; if (u.kw && !String(r.ds || '').toLowerCase().includes(String(u.kw).toLowerCase())) return false;
-    if (u.erp) { if (u.erp === '-') { if (e && e !== 'TR') return false; } else if (e !== u.erp) return false; } return true; };
-  const ruleOf = rules => { const L = rules.map(u => ({ ...u, sc: ruleScore(u) })).sort((x, y) => y.sc - x.sc || y.id - x.id); return r => L.find(u => ruleHit(u, r)) || null; };
+  const CR = require('./cfrule'), rulesOn = () => CR.load(all), ruleOf = rules => { const m = CR.matcher(rules); return r => m({ ...r, erp: ERP(r.cf) }); };
   // Gợi ý thông minh: TK đối ứng + truy nguồn công nợ của đối tượng (chi trả 331 cho nhà cung cấp chủ yếu bán TSCĐ / XDCB → mã 21)
   let PROF = null, PROFK = '';
   const profile = () => { const k = (all(`SELECT count(*) || ':' || ifnull(max(id),0) k FROM entries`)[0] || {}).k; if (PROF && PROFK === k) return PROF; const m = new Map();
     for (const r of all(`SELECT partner_credit p, sum(CASE WHEN acc_debit LIKE '211%' OR acc_debit LIKE '213%' OR acc_debit LIKE '217%' OR acc_debit LIKE '241%' THEN amount ELSE 0 END) cap, sum(amount) tot
         FROM entries WHERE acc_credit LIKE '331%' AND ifnull(partner_credit,'')<>'' AND NOT ((acc_debit>='111' AND acc_debit<'114') OR acc_debit LIKE '331%') GROUP BY 1`)) if (r.tot > 0.005) m.set(r.p, { cap: r.cap / r.tot, tot: r.tot });
+    // khách hàng 131: phần công nợ phát sinh trên chứng từ thanh lý TSCĐ (chứng từ có Có 211 / 213 / 217 hoặc Nợ 811) và phần ghi Có 711
+    const disp = new Set(all(`SELECT DISTINCT document_no d FROM entries WHERE (acc_credit LIKE '211%' OR acc_credit LIKE '213%' OR acc_credit LIKE '217%' OR acc_debit LIKE '811%') AND document_no IS NOT NULL`).map(x => x.d)), c = new Map();
+    for (const r of all(`SELECT partner_debit p, document_no d, acc_credit cr, amount a FROM entries WHERE acc_debit LIKE '131%' AND ifnull(partner_debit,'')<>'' AND NOT ((acc_credit>='111' AND acc_credit<'114') OR acc_credit LIKE '131%')`)) {
+      const o = c.get(r.p) || c.set(r.p, { tot: 0, disp: 0, o711: 0 }).get(r.p); o.tot += r.a; if (disp.has(r.d)) o.disp += r.a; if (String(r.cr).startsWith('711')) o.o711 += r.a; }
+    for (const [p, o] of c) if (o.tot > 0.005) m.set('C|' + p, { disp: o.disp / o.tot, o711: o.o711 / o.tot });
     PROF = m; PROFK = k; return m; };
+  // Nhận diện theo diễn giải cho TK 138 / 338 / 335 (vay, cho vay, lãi, cổ tức) – từ khoá tìm thấy được dùng làm điều kiện của quy tắc
+  const KW = [[/^138|^1288|^244/, 'Chi', /(cho vay|lend|loan)/i, '23', 'cho vay'], [/^138|^1288/, 'Thu', /(lãi|interest)/i, '27', 'thu lãi'], [/^138|^1288/, 'Thu', /(vay|loan)/i, '24', 'thu hồi cho vay'],
+    [/^338|^335/, 'Chi', /(cổ tức|lợi nhuận được chia|chia lợi nhuận|dividend)/i, '36', 'trả cổ tức / lợi nhuận'], [/^338|^335/, 'Chi', /(lãi vay|lãi|interest)/i, '04', 'trả lãi vay'],
+    [/^338/, 'Chi', /(vay|loan)/i, '34', 'trả nợ gốc vay'], [/^338/, 'Thu', /(đi vay|nhận tiền vay|vay|loan|borrow)/i, '33', 'đi vay']];
   const smart = (r, P) => { const auto = autoCode(r.dr, r.cr);
     if (!CASH(r.dr) && String(r.dr).startsWith('331') && r.bp && P.has(r.bp)) { const x = P.get(r.bp);
       if (x.cap >= 0.8) return { code: '21', byBp: true, why: `Nhà cung cấp có ${Math.round(x.cap * 100)}% công nợ 331 từ mua TSCĐ / XDCB (211, 213, 241)` };
       if (x.cap >= 0.2) return { code: auto, why: `Nhà cung cấp hỗn hợp: ${Math.round(x.cap * 100)}% công nợ từ TSCĐ / XDCB – cần xem từng khoản`, mix: true, byBp: true }; }
+    if (CASH(r.dr) && String(r.cr).startsWith('131') && r.bpCr && P.has('C|' + r.bpCr)) { const x = P.get('C|' + r.bpCr);
+      if (x.disp >= 0.8) return { code: '22', byBp: true, why: `Khách hàng có ${Math.round(x.disp * 100)}% công nợ 131 từ chứng từ thanh lý TSCĐ (Có 211 / 213 hoặc Nợ 811)` };
+      if (x.disp >= 0.2 || x.o711 >= 0.8) return { code: auto, mix: true, byBp: true, why: x.disp >= 0.2 ? `Khách hàng hỗn hợp: ${Math.round(x.disp * 100)}% công nợ từ thanh lý TSCĐ – cần xem từng khoản` : `Công nợ 131 chủ yếu ghi Có 711 (thu nhập khác) – có thể là thu thanh lý TSCĐ (mã 22)` }; }
+    { const dir = CASH(r.dr) ? 'Thu' : 'Chi', acc = CASH(r.dr) ? r.cr : r.dr;
+      for (const [ra, d, rk, code, lab] of KW) { if (d !== dir || !ra.test(String(acc))) continue; const m = rk.exec(String(r.ds || '')); if (m) return { code, kw: m[0].toLowerCase(), why: `Diễn giải chứa “${m[0]}” → ${lab}` }; } }
     return { code: auto, why: `Theo TK đối ứng ${CASH(r.dr) ? r.cr : r.dr}` }; };
   // Bút toán thu/chi tiền: trước điều chỉnh (NV chọn, chưa chọn thì gợi ý), quy tắc, điều chỉnh từng dòng → sau điều chỉnh
   function cashLines(from, to) {
@@ -217,7 +225,7 @@ function make(all, okYm, INC, plRange, run) {
         FROM entries WHERE ym>=? AND ym<=? AND ${CASHW} AND amount<>0 ORDER BY account_date, id`, ...rngP(from, to))) {
       if (CASH(r.dr) && CASH(r.cr)) continue; const inflow = CASH(r.dr), x = { ...r, dir: inflow ? 'Thu' : 'Chi', other: inflow ? r.cr : r.dr, bpo: inflow ? r.bpCr : r.bp };
       const sg = smart(r, P), e = ERP(r.cf), before = e && e !== 'TR' ? e : sg.code, sig = sigOf(r), ad = adj.get(sig), ru = ad ? null : rule(x);
-      out.push({ ...x, sig, v: inflow ? r.a : -r.a, cash: inflow ? r.dr : r.cr, otherName: inflow ? r.crName : r.drName, erp: e, before, auto: sg.code, why: sg.why, mix: !!sg.mix, byBp: !!sg.byBp,
+      out.push({ ...x, sig, v: inflow ? r.a : -r.a, cash: inflow ? r.dr : r.cr, otherName: inflow ? r.crName : r.drName, erp: e, before, auto: sg.code, why: sg.why, mix: !!sg.mix, byBp: !!sg.byBp, kw: sg.kw || '',
         after: ad ? ad.code : ru ? ru.code : before, adj: !!ad, adjNote: ad ? ad.note : '', rule: ru ? ru.id : null, ruleNote: ru ? (ru.note || '') : '', diff: before !== sg.code, noCf: !r.cf || e === 'TR' || !e }); }
     return out;
   }
@@ -234,8 +242,8 @@ function make(all, okYm, INC, plRange, run) {
       if (r.u && (bad || r.noCf)) { const o = U.get(r.u) || U.set(r.u, { u: r.u, wrong: 0, wrongV: 0, none: 0, noneV: 0, total: 0 }).get(r.u); if (bad) { o.wrong++; o.wrongV += r.a; } else { o.none++; o.noneV += r.a; } }
       if (r.u) { const o = U.get(r.u); if (o) o.total++; }
       if (r.adj || r.rule) continue; const pend = r.noCf || r.diff || r.mix; if (!pend) continue;
-      const k = [r.dir, r.other, r.erp && r.erp !== 'TR' ? r.erp : '-', r.auto, r.mix ? 'mix' : '', r.byBp ? r.bpo || '' : ''].join('|');
-      const g = G.get(k) || G.set(k, { key: k, dir: r.dir, ctr: r.other, ctrName: r.otherName, erp: r.erp && r.erp !== 'TR' ? r.erp : '-', erpRaw: new Map(), sug: r.auto, why: r.why, mix: r.mix, bp: r.byBp ? r.bpo || '' : '', n: 0, v: 0, bps: new Map(), users: new Map(), ds: [], sigs: [] }).get(k);
+      const k = [r.dir, r.other, r.erp && r.erp !== 'TR' ? r.erp : '-', r.auto, r.mix ? 'mix' : '', r.byBp ? r.bpo || '' : '', r.kw].join('|');
+      const g = G.get(k) || G.set(k, { key: k, dir: r.dir, ctr: r.other, ctrName: r.otherName, erp: r.erp && r.erp !== 'TR' ? r.erp : '-', erpRaw: new Map(), sug: r.auto, why: r.why, mix: r.mix, bp: r.byBp ? r.bpo || '' : '', kw: r.kw, n: 0, v: 0, bps: new Map(), users: new Map(), ds: [], sigs: [] }).get(k);
       g.n++; g.v += r.a; g.bps.set(r.bpo || '', (g.bps.get(r.bpo || '') || 0) + r.a); g.users.set(r.u || '', (g.users.get(r.u || '') || 0) + 1); if (r.cf) g.erpRaw.set(r.cf, (g.erpRaw.get(r.cf) || 0) + 1); if (g.ds.length < 5 && r.ds) g.ds.push(r.ds); }
     const top = (m, n) => [...m].sort((a, b) => b[1] - a[1]).slice(0, n).map(([k, v]) => ({ k, v }));
     const SOFT = c => ['02', '06', '07'].includes(c), groups = [...G.values()].map(g => ({ ...g, soft: g.erp !== '-' && SOFT(g.erp) && SOFT(g.sug) && !g.mix, erpRaw: top(g.erpRaw, 3), bps: top(g.bps, 5), nbp: g.bps.size, users: top(g.users, 5) })).sort((a, b) => b.v - a.v);
@@ -243,17 +251,25 @@ function make(all, okYm, INC, plRange, run) {
     return { groups, users: [...U.values()].filter(u => u.wrong || u.none).sort((a, b) => b.wrong - a.wrong || b.none - a.none), rules: cfRuleList().map(u => ({ ...u, hit: ruleHits.get(u.id) || { n: 0, v: 0 } })),
       tot: { lines: L.length, pend: groups.reduce((s, g) => s + g.n, 0), pendV: groups.reduce((s, g) => s + g.v, 0), byRule: L.filter(r => r.rule).length, byAdj: L.filter(r => r.adj).length }, codes: CFN };
   }
+  // Tháng có bút toán khớp quy tắc → cần phân tích lại lỗi người nhập (CF_RULE / CF_WRONG)
+  function ruleMonths(...us) { const L = us.filter(Boolean); if (!L.length) return []; const M = new Set();
+    for (const r of all(`SELECT ym, acc_debit dr, acc_credit cr, cashflow cf, partner_debit bp, partner_credit bpCr, type_of_cost t, description ds FROM entries WHERE ${CASHW}`)) {
+      if (M.has(r.ym) || CASH(r.dr) === CASH(r.cr)) continue; const rec = CASH(r.dr), x = { dir: rec ? 'Thu' : 'Chi', other: rec ? r.cr : r.dr, bpo: rec ? r.bpCr : r.bp, t: r.t, ds: r.ds, erp: ERP(r.cf) };
+      if (L.some(u => CR.hit(u, x))) M.add(r.ym); }
+    const ms = [...M]; for (const m of ms) run(`UPDATE months SET analyzed_ver=NULL WHERE ym=?`, m); return ms; }
+  const ruleById = id => { try { return all(`SELECT * FROM cf_rule WHERE id=?`, +id)[0] || null; } catch { return null; } };
   const cfRuleList = () => { try { return all(`SELECT * FROM cf_rule ORDER BY id DESC`); } catch { return []; } };
   function cfRuleSet(u) { const code = String(u.code || ''); if (!VALID.has(code)) throw new Error('Mã dòng tiền không hợp lệ');
     const v = k => String(u[k] || '').trim(), f = { dir: ['Thu', 'Chi'].includes(v('dir')) ? v('dir') : '', ctr: v('ctr'), bp: v('bp'), tc: v('tc'), kw: v('kw'), erp: v('erp') };
     if (!f.ctr && !f.bp && !f.tc && !f.kw && !f.erp) throw new Error('Quy tắc cần ít nhất một điều kiện: TK đối ứng, đối tượng, khoản mục, từ khoá hoặc mã NV chọn');
+    const old = u.id ? ruleById(u.id) : null;
     if (u.id) run(`UPDATE cf_rule SET dir=?, ctr=?, bp=?, tc=?, kw=?, erp=?, code=?, note=?, "on"=?, updated_at=datetime('now','localtime') WHERE id=?`, f.dir, f.ctr, f.bp, f.tc, f.kw, f.erp, code, v('note'), u.on === false || u.on === 0 ? 0 : 1, +u.id);
     else { const dup = all(`SELECT id FROM cf_rule WHERE ifnull(dir,'')=? AND ifnull(ctr,'')=? AND ifnull(bp,'')=? AND ifnull(tc,'')=? AND ifnull(kw,'')=? AND ifnull(erp,'')=?`, f.dir, f.ctr, f.bp, f.tc, f.kw, f.erp)[0];
       if (dup) run(`UPDATE cf_rule SET code=?, note=?, "on"=1, updated_at=datetime('now','localtime') WHERE id=?`, code, v('note'), dup.id);
       else run(`INSERT INTO cf_rule(dir, ctr, bp, tc, kw, erp, code, note) VALUES(?,?,?,?,?,?,?,?)`, f.dir, f.ctr, f.bp, f.tc, f.kw, f.erp, code, v('note')); }
-    return { ok: 1 }; }
-  const cfRuleDel = id => ({ n: run(`DELETE FROM cf_rule WHERE id=?`, +id).changes });
-  const cfRuleToggle = (id, on) => ({ n: run(`UPDATE cf_rule SET "on"=? WHERE id=?`, on ? 1 : 0, +id).changes });
+    return { ok: 1, months: ruleMonths(old, f) }; }
+  const cfRuleDel = id => { const u = ruleById(id), n = run(`DELETE FROM cf_rule WHERE id=?`, +id).changes; return { n, months: ruleMonths(u) }; };
+  const cfRuleToggle = (id, on) => { const n = run(`UPDATE cf_rule SET "on"=? WHERE id=?`, on ? 1 : 0, +id).changes; return { n, months: ruleMonths(ruleById(id)) }; };
   function cfAdjSet(items, code, note = '') {
     if (!VALID.has(code)) throw new Error('Mã dòng tiền không hợp lệ'); let n = 0;
     const seen = new Set();

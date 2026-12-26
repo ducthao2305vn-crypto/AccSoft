@@ -1,5 +1,19 @@
 # Lịch sử phiên bản
 
+## 5.54.0
+- **Lỗi người nhập đồng bộ với quy tắc dòng tiền**:
+  - Dòng khớp quy tắc mà nhân viên chọn đúng mã (kể cả nhóm đã bấm "Giữ NV chọn") **không còn bị báo CF_WRONG**.
+  - Dòng chọn khác quy tắc → lỗi mới **CF_RULE** "Chọn sai loại dòng tiền (theo quy tắc kế toán)", ghi rõ mã đúng.
+  - Dòng chưa chọn dòng tiền vẫn giữ lỗi CF_MISSING.
+  - Lưu / sửa / bật / tắt / xoá quy tắc tự đánh dấu các tháng bị ảnh hưởng là cần phân tích lại; thông báo số tháng.
+  - Bộ quy tắc rà soát tăng phiên bản: dữ liệu cũ được kiểm tra lại một lần.
+- **Gợi ý thu thanh lý TSCĐ (mã 22)**: thu tiền 131 từ khách hàng có ≥ 80% công nợ phát sinh trên chứng từ thanh lý (Có 211 / 213 / 217 hoặc Nợ 811).
+  - Khách hàng hỗn hợp, hoặc công nợ chủ yếu ghi Có 711, được đánh dấu để xem từng khoản.
+- **Gợi ý theo diễn giải cho TK 138 / 338 / 335**:
+  - cho vay (23), thu hồi cho vay (24), thu lãi (27);
+  - đi vay (33), trả nợ gốc vay (34), trả lãi vay (04), trả cổ tức / lợi nhuận (36).
+  - Nhóm tách theo từ khoá, và quy tắc tạo từ nhóm có điều kiện "diễn giải chứa…" tương ứng.
+
 ## 5.53.0
 - **Rà soát dòng tiền theo nhóm** (B03 → nút "Rà soát theo nhóm"): thay vì sửa từng dòng.
   - Các bút toán nhân viên chưa chọn dòng tiền hoặc chọn khác gợi ý được gộp theo Thu/Chi · TK đối ứng · mã NV chọn · gợi ý.

@@ -1217,17 +1217,18 @@ async function cfReviewDrawer(onChange){CUR=-1;const D=$('#drawer');D.classList.
   const form=()=>Object.fromEntries(['id','dir','ctr','bp','tc','kw','erp','code','note'].map(k=>[k,fv(k).value.trim()]));
   const cnt=()=>{const u=form();const m=(u.ctr||u.bp||u.tc||u.kw||u.erp)?match(u):[];$('#ruCnt').textContent=m.length?`Khớp ${num(m.length)} dòng kỳ này · ${fmt2(m.reduce((s,x)=>s+x.a,0))}`:''};
   F.addEventListener('input',e=>{e.stopPropagation();cnt()});F.addEventListener('change',e=>{e.stopPropagation();cnt()});
-  const save=async u=>{try{await aq('cfRuleSet',u);toastOk('Đã lưu quy tắc dòng tiền');re()}catch(e){if(!e.cancelled)alert(e.message)}};
+  const rem=x=>x&&x.months&&x.months.length?` · ${x.months.length} tháng cần chạy lại Phân tích để cập nhật lỗi người nhập`:'';
+  const save=async u=>{try{const x=await aq('cfRuleSet',u);toastOk('Đã lưu quy tắc dòng tiền'+rem(x));re()}catch(e){if(!e.cancelled)alert(e.message)}};
   $('#ruSave').onclick=()=>{const u=form();if(!u.code)return alert('Chọn dòng tiền đúng');save(u)};
   $('#ruNew').onclick=()=>fill({});
   pb.onclick=async e=>{const b=e.target.closest('button,input[type=checkbox]');if(!b)return;const d=b.dataset;
-    if(d.ga||d.gk){const g=r.groups[+(d.ga||d.gk)];return save({dir:g.dir,ctr:g.ctr,erp:g.erp,bp:g.bp||'',code:d.gk?g.erp:pb.querySelector(`[data-gc="${d.ga}"]`).value,note:d.gk?'Nhân viên chọn đúng':''})}
-    if(d.gx){const g=r.groups[+d.gx];return fill({dir:g.dir,ctr:g.ctr,erp:g.erp,code:pb.querySelector(`[data-gc="${d.gx}"]`).value,bp:g.bp||(g.nbp===1?g.bps[0].k:'')})}
-    if(d.gv){const i=+d.gv,g=r.groups[i],tr=pb.querySelector(`[data-gl="${i}"]`);if(!tr.classList.toggle('hide')){const m=L.rows.filter(x=>!x.adj&&!x.rule&&x.dir===g.dir&&x.other===g.ctr&&((x.erp&&x.erp!=='TR')?x.erp:'-')===g.erp&&x.auto===g.sug&&!!x.mix===!!g.mix&&(!g.bp||(x.bpo||'')===g.bp));
+    if(d.ga||d.gk){const g=r.groups[+(d.ga||d.gk)];return save({dir:g.dir,ctr:g.ctr,erp:g.erp,bp:g.bp||'',kw:g.kw||'',code:d.gk?g.erp:pb.querySelector(`[data-gc="${d.ga}"]`).value,note:d.gk?'Nhân viên chọn đúng':''})}
+    if(d.gx){const g=r.groups[+d.gx];return fill({dir:g.dir,ctr:g.ctr,erp:g.erp,code:pb.querySelector(`[data-gc="${d.gx}"]`).value,bp:g.bp||(g.nbp===1?g.bps[0].k:''),kw:g.kw||''})}
+    if(d.gv){const i=+d.gv,g=r.groups[i],tr=pb.querySelector(`[data-gl="${i}"]`);if(!tr.classList.toggle('hide')){const m=L.rows.filter(x=>!x.adj&&!x.rule&&x.dir===g.dir&&x.other===g.ctr&&((x.erp&&x.erp!=='TR')?x.erp:'-')===g.erp&&x.auto===g.sug&&!!x.mix===!!g.mix&&(!g.bp||(x.bpo||'')===g.bp)&&(x.kw||'')===(g.kw||''));
       tr.cells[0].innerHTML=tbl(['Ngày','Chứng từ','Đối tượng','#Số tiền','NV chọn (ERP)','Diễn giải','Người nhập'],m.slice(0,300).map(x=>`<tr class=dbl data-eid="${x.id}"><td class=nw>${vn(x.d)}</td><td class=nw>${esc(x.doc)}</td><td><div class="clamp s">${esc(x.bpo||'')}</div></td><td class=n>${fmt2(x.a)}</td><td class=s>${esc(x.cf||'')}</td><td><div class="clamp s" title="${esc(x.ds||'')}">${esc(x.ds||'')}</div></td><td class=s>${esc(short(x.u))}</td></tr>`))+(m.length>300?`<div class=mut>… ${num(m.length-300)} dòng nữa</div>`:'')}return}
-    if(d.rt){try{await aq('cfRuleToggle',+d.rt,b.checked);re()}catch(e){b.checked=!b.checked}return}
+    if(d.rt){try{const x=await aq('cfRuleToggle',+d.rt,b.checked);rem(x)&&toastOk((b.checked?'Đã bật':'Đã tắt')+' quy tắc'+rem(x));re()}catch(e){b.checked=!b.checked}return}
     if(d.re){return fill(r.rules.find(u=>u.id===+d.re))}
-    if(d.rd){try{await aq('cfRuleDel',+d.rd);re()}catch(e){}return}};
+    if(d.rd){try{const x=await aq('cfRuleDel',+d.rd);toastOk('Đã xoá quy tắc'+rem(x));re()}catch(e){}return}};
   pb.ondblclick=e=>{const tr=e.target.closest('tr[data-eid]');if(tr)showDetail(null,+tr.dataset.eid)};
   pb.querySelectorAll('[data-gc]').forEach(x=>x.addEventListener('change',e=>e.stopPropagation()));
 }

@@ -810,3 +810,9 @@ await p.evaluate(()=>window.api.q('stats'));
   - fin.cashLines là nguồn duy nhất: before = ERP | smart; after = cf_adj > rule (điểm cụ thể) > before. smart dùng profile 331 theo đối tượng (cap ≥ 0.8 → 21, byBp).
   - cfReview (nhóm + users + rules hit); cfRuleSet / Del / Toggle (WRITE + WOPS).
   - UI: cfReviewDrawer.
+
+- 5.54.0 Dòng tiền:
+  - engine/cfrule.js (score / hit / matcher / load) dùng chung fin.js + worker.js.
+  - worker: khớp quy tắc → _cfAdj (bỏ CF_WRONG); mã khác quy tắc → _cfRule → rule CF_RULE (RULES_VERSION 18).
+  - fin.ruleMonths đặt analyzed_ver = NULL cho tháng bị ảnh hưởng khi đổi quy tắc.
+  - smart: profile 'C|' + khách hàng (disp / o711 → 22 / mix); KW 138 / 338 / 335 → sg.kw (khoá nhóm + điều kiện quy tắc).

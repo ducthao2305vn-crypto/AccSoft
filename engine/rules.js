@@ -70,6 +70,8 @@ const RULES=[
  {k:'CASH_ROUND',s:'L',n:'Chi tiền mặt số tròn lớn',d:'Chi/thu tiền mặt-ngân hàng số tròn ≥ 10.000 – rủi ro tạm ứng/thanh toán không chứng từ.',
   f:r=>(isCash(r.cr)||isCash(r.dr))&&Math.abs(r.amt)>=CFG.cashRound&&r.amt%1000===0&&`${fmt(r.amt)}`},
  // ---- Dòng tiền (Cashflow activities) trên bút toán thu / chi tiền ----
+ {k:'CF_RULE',s:'M',n:'Chọn sai loại dòng tiền (theo quy tắc kế toán)',d:'Mã dòng tiền nhân viên chọn khác mã theo quy tắc dòng tiền kế toán đã xác nhận (B03 → Rà soát theo nhóm & quy tắc). Dòng khớp quy tắc mà nhân viên chọn đúng không bị báo lỗi.',
+  f:r=>r._cfRule&&`Chọn "${String(r.cf||'').slice(0,50)}" – đúng theo quy tắc: ${r._cfRule.code}${r._cfRule.note?' ('+String(r._cfRule.note).slice(0,40)+')':''}`},
  {k:'CF_MISSING',s:'L',n:'Thu / chi tiền thiếu loại dòng tiền',d:'Bút toán Nợ hoặc Có TK tiền (111, 112, 113) – không phải chuyển tiền nội bộ giữa các TK tiền – nhưng không chọn Cashflow activities. Báo cáo lưu chuyển tiền tệ phải tự đoán theo TK đối ứng.',
   f:r=>isCashLine(r)&&!r._cfAdj&&!String(r.cf||'').trim()&&`${CASH3(r.dr)?'Thu':'Chi'} tiền, đối ứng ${CASH3(r.dr)?r.cr:r.dr} – thiếu Cashflow`},
  {k:'CF_WRONG',s:'M',n:'Chọn sai loại dòng tiền',d:'Loại dòng tiền (Cashflow activities) không khớp bản chất bút toán: mã THU nhưng bút toán CHI tiền (hoặc ngược lại), mã chuyển tiền nội bộ (04xx) cho khoản thu/chi với bên ngoài, hoặc TK đối ứng xác định rõ loại dòng tiền (334 → 0103 trả lương, 3334 → 0105 thuế TNDN, 211/213/241 → 0201 mua TSCĐ, 128 → 0203/0204, 22x → 0205/0206, 515 → 0207, 411 → 0301/0302, 341 → 0303/0304, 421 → 0306, 131/511 → 0101…) mà chọn mã khác.',
@@ -137,6 +139,7 @@ const FIX={
  CASH_NO_BANK:'Ghi Bank Account / Bank Account Credit cho bút toán ngân hàng để đối chiếu sổ phụ từng tài khoản.',
  CF_MANUAL:'Đã được kế toán điều chỉnh lại loại dòng tiền – nhân viên lưu ý chọn đúng Cashflow activities theo TK đối ứng ở các lần sau.',
  CF_MISSING:'Chọn Cashflow activities cho bút toán thu / chi tiền (hoặc điều chỉnh ở Điều chỉnh dữ liệu → Loại dòng tiền).',
+ CF_RULE:'Chọn Cashflow activities theo quy tắc dòng tiền kế toán đã thống nhất (cùng TK đối ứng / đối tượng / nội dung).',
  CF_WRONG:'Chọn lại Cashflow activities đúng bản chất (thu / chi, TK đối ứng) – hoặc điều chỉnh ở Điều chỉnh dữ liệu → Loại dòng tiền.',
  AP3311_NO_CONTRACT:'Bổ sung trường Contract (số hợp đồng / PO) trên dòng 3311 – nhất là bút toán ghi nhận công nợ và thanh toán.',
  RENT_NO_SITE:'Chọn BTS Site (mã trạm) hoặc Location cho dòng chi phí / trả trước thuê vị trí.',
@@ -208,7 +211,7 @@ const DOM_DESC={cost:'Lấy khoản mục làm gốc: TK ghi nhận đúng / sai
   oth:'Khác: Nợ – Có cùng TK, TK không hợp lệ, số tiền 0, diễn giải, cặp TK hiếm, ngày bất thường, bút toán bị sửa'};
 const DOM_RULES={cost:['EXP_REVERSED','EXP_NO_TYPE','PREPAID_EXPENSED','RENT_NO_SITE','VEHICLE_NO_PLATE','BIG_NO_REF','ROUND_EXPENSE','DEP_MISMATCH','ACCRUAL_NOT_REVERSED','OUTLIER','TCOST_ACC_ODD','ASSET_TO_EXPENSE'],
   rev:['REV_REVERSED','REV_NO_TYPE','REV_NO_BP','REV_NO_INVOICE','TREV_ACC_ODD'],inv:['INV_NO_PRODUCT','INV_NEGATIVE','INV_ODD_PAIR','INV_NO_QTY'],
-  cash:['CF_MISSING','CF_WRONG','CF_MANUAL','CASH_ROUND','MANUAL_CASH','SPLIT_PAYMENT','CASH_NEGATIVE','CASH_NO_BANK'],
+  cash:['CF_MISSING','CF_WRONG','CF_RULE','CF_MANUAL','CASH_ROUND','MANUAL_CASH','SPLIT_PAYMENT','CASH_NEGATIVE','CASH_NO_BANK'],
   ap:['PARTNER_MISSING','PARTNER_NETTING','AP3311_NO_CONTRACT','DUE_BEFORE_DOC','DUE_LONG','ASSET_NO_CODE'],
   oth:['SAME_ACC','ACC_INVALID','AMT_ZERO','DESC_EMPTY','DESC_GENERIC','WEEKEND','FUTURE_DATE','EDITED_BY_OTHER','RARE_PAIR','DOC_MULTI_MONTH']};
 const DOM={};for(const [d,L] of Object.entries(DOM_RULES))for(const k of L)DOM[k]=d;for(const r of ALL_RULES)if(!DOM[r.k])DOM[r.k]='*'; // còn lại (trùng lặp, sai kỳ, số âm, bút toán tay lớn…) theo tài khoản
@@ -259,5 +262,5 @@ const AUDIT_WHY={
 const GROUP=Object.fromEntries(ALL_RULES.map(r=>[r.k,AUDIT_WHY[r.k]?'audit':'staff']));
 const GROUPS={staff:'Sai sót nhân viên',audit:'Sai sót dễ bị kiểm toán'};
 const meta=()=>({rules:ALL_RULES.map(({k,s,n,d})=>({k,s,n,d,fix:FIX[k]||'',g:GROUP[k],why:AUDIT_WHY[k]||'',dom:DOM[k]})),status:ST,groups:GROUPS,doms:DOMS,domDesc:DOM_DESC});
-const RULES_VERSION=17; // tăng khi thay đổi quy tắc để ứng dụng tự kiểm tra lại dữ liệu cũ
+const RULES_VERSION=18; // tăng khi thay đổi quy tắc để ứng dụng tự kiểm tra lại dữ liệu cũ
 module.exports={DOMS,DOM,domOf,domSql,cfSuggest:(dr,cr)=>{const rec=CASH3(dr),au=rec?cfCls(cr,CF_IN):cfCls(dr,CF_OUT);return {b03:au,erp:CF_ERP[au]||'',fixed:!['06','07','02'].includes(au)}},cfCode,CFG,CFG_DEFAULT,setConfig,GROUP,GROUPS,RULES_VERSION,RULES,SET_RULES,ALL_RULES,FIX,ST,checkRow,errKey,meta,isExp,isRev,code,fmt2};
