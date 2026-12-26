@@ -1,5 +1,18 @@
 # Lịch sử phiên bản
 
+## 5.48.0
+- **Xuất Excel ở mọi cửa sổ chi tiết**: nút **⤓ Xuất Excel** cạnh nút Đóng.
+  - Xuất mọi bảng trong cửa sổ, mỗi bảng 1 sheet, đúng các dòng đang hiện (theo chế độ Còn dư / Tất cả, bộ lọc, ô tìm).
+  - Kèm sheet Thông tin: tên đối tượng, kỳ, số dư TB, thời điểm xuất.
+- **Nút ⤓ Excel luôn có** trên thanh lọc của mọi bảng; trước đây chỉ hiện khi đang lọc.
+  - File gồm cả dòng cộng; số giữ dạng số.
+  - Tiêu đề 2 tầng ghép "Nhóm – Cột"; ô nhiều dòng ghép bằng "; ".
+- **Sửa nhấn đúp không ăn**: ở các bảng mà bấm 1 lần làm bảng vẽ lại hoặc trang cuộn (vd Tuổi nợ – bảng tổng theo tài khoản), lần bấm thứ hai rơi vào phần tử khác nên không mở chi tiết. Nay hai lần bấm nhanh cùng chỗ luôn được tính là nhấn đúp vào đúng dòng ban đầu.
+- **Đối chiếu thuế**: dòng tài khoản còn chênh có gợi ý nhấn đúp nhưng trước đây không làm gì; nay nhấn đúp mở chi tiết tài khoản đó.
+- **Bảng chọn lọc cột** không còn tràn khỏi màn hình (trước đây trong cửa sổ chi tiết có lúc không bấm được Áp dụng).
+- Dòng cộng đang lọc không cộng cột lũy kế (số dư chạy).
+- Trích trước 335: ô đã huỷ hết (✓) xuất Excel là 0.
+
 ## 5.47.0
 - **Giữ bộ lọc khi tải lại trang**:
   - Lọc cột, ô tìm và sắp xếp của từng bảng được lưu theo trang; mở lại trang hoặc khởi động lại ứng dụng vẫn còn.

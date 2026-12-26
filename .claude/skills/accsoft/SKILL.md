@@ -777,3 +777,9 @@ await p.evaluate(()=>window.api.q('stats'));
   - Trạng thái lưu ở ls 'sx.<sectionId>.<hash tiêu đề>.<idx>' (skey / state / save; bảng trong #dPane không lưu).
   - foot() thêm tfoot.sxsum "Cộng n dòng đang lọc" (bỏ cột theo regex NOSUM) và ẩn các tfoot cũ khi đang lọc.
   - Chọn ô: Ctrl / Shift + bấm (td.sxon, #sxSel); Ctrl+C sao chép; phím / focus ô tìm; clip() + toast #sxToast; ls 'sxUsed' ẩn gợi ý ▾.
+
+- 5.48.0 Bảng thông minh:
+  - aoa(box) dựng mảng 2 chiều (dòng đang hiện + tfoot); ô có data-x dùng giá trị đó khi xuất / lọc.
+  - drawerXl() tự gắn [data-dxl] "Xuất Excel" vào #dPane .ph nếu chưa có nút Excel riêng.
+  - Cứu nhấn đúp: 2 lần click < 450ms cùng điểm trên .dbl đã bị vẽ lại → phát dblclick vào phần tử cùng data-* trong cùng host id.
+  - Bộ kiểm thử bao quát: scratchpad/dual/crawl.js <db> (mọi trang: ▾, nhấn đúp dòng .dbl đầu, Excel cửa sổ chi tiết).
