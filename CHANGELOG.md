@@ -1,5 +1,20 @@
 # Lịch sử phiên bản
 
+## 5.47.0
+- **Giữ bộ lọc khi tải lại trang**:
+  - Lọc cột, ô tìm và sắp xếp của từng bảng được lưu theo trang; mở lại trang hoặc khởi động lại ứng dụng vẫn còn.
+  - Thanh lọc ghi "↺ giữ bộ lọc lần trước" để không nhầm là thiếu dữ liệu.
+  - "Bỏ lọc tất cả" xoá bộ lọc đã lưu.
+  - Bảng trong cửa sổ chi tiết không lưu, vì mỗi lần mở là một đối tượng khác.
+- **Dòng "Cộng n dòng đang lọc"**: cộng các cột số theo đúng những dòng đang hiện. Không cộng các cột ngày, tuổi, mã, tỷ lệ, đơn giá, tỷ giá.
+- **Chọn ô như Excel**:
+  - Ctrl (⌘) + bấm để chọn từng ô, Shift + bấm để chọn vùng.
+  - Thanh dưới màn hình hiện Tổng / TB / Min / Max.
+  - Ctrl+C sao chép vùng đã chọn; Esc bỏ chọn.
+- **⧉ Sao chép**: chép các dòng đang hiện (kèm tiêu đề) để dán thẳng vào Excel, có thông báo đã chép.
+- **Phím /**: nhảy vào ô tìm của trang hoặc cửa sổ chi tiết đang mở.
+- **💡 Mẹo** trên thanh lọc: rê chuột để xem các thao tác. Gợi ý "▾ ở tiêu đề cột" tự ẩn sau lần lọc đầu tiên.
+
 ## 5.46.0
 - **Bảng thông minh – áp dụng cho mọi bảng** (trang và cửa sổ chi tiết), không cần sửa từng trang:
   - **Lọc theo cột**: nút ▾ ở tiêu đề cột (rê chuột để thấy):

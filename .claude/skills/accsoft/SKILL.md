@@ -772,3 +772,8 @@ await p.evaluate(()=>window.api.q('stats'));
 - 5.45.1 acr335: a35Det(p,{only,t}) – ô có data-a3c="open" (hoặc dòng data-a3m="open") mở chế độ chỉ còn dư, data-a3i = khoản mục để lọc; trong drawer toggle data-a3v, lọc khoản mục data-a3f.
 
 - 5.46.0 Bảng thông minh (thay khối v4.47 trong app.js): mọi .tbl ≥ 2 dòng được gắn ▾ lọc / sắp xếp cột (cols() dựng lưới tiêu đề rowspan / colspan), thanh .tsrchw (tìm, thẻ lọc .sxchip, Excel dòng đang lọc, gợi ý nhấn đúp). Ô tìm chỉ hiện khi bảng ≥ 6 dòng (hoặc trong #dPane) và trang chưa có ô tìm riêng; tắt ô tìm: data-ts="1"; tắt lọc cột: data-sx="0". Dòng dữ liệu = số ô bằng số cột và không phải dòng tổng (isTot); sắp xếp bị tắt nếu bảng có dòng nhóm giữa bảng.
+
+- 5.47.0 Bảng thông minh:
+  - Trạng thái lưu ở ls 'sx.<sectionId>.<hash tiêu đề>.<idx>' (skey / state / save; bảng trong #dPane không lưu).
+  - foot() thêm tfoot.sxsum "Cộng n dòng đang lọc" (bỏ cột theo regex NOSUM) và ẩn các tfoot cũ khi đang lọc.
+  - Chọn ô: Ctrl / Shift + bấm (td.sxon, #sxSel); Ctrl+C sao chép; phím / focus ô tìm; clip() + toast #sxToast; ls 'sxUsed' ẩn gợi ý ▾.
