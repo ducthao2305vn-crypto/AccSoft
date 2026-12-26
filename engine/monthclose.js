@@ -10,6 +10,7 @@ const STEPS = [
   { k: 'adv', t: 'Tạm ứng 141', p: 'adv', d: 'Khoản tạm ứng còn treo, quá hạn' },
   { k: 'ap', t: 'Đối chiếu phải trả 331', p: 'ap331', d: 'Số dư theo đối tượng × hợp đồng' },
   { k: 'jv', t: 'Trích / huỷ trích chi phí', p: 'jv', d: 'Lập phiếu trích, huỷ trích chi phí của tháng' },
+  { k: 'a335', t: 'Rà soát trích trước 335 chưa huỷ', p: 'acr335', d: 'Số dư 335 theo đối tượng × khoản mục, huỷ vượt, đối chiếu TB' },
   { k: 'p242', t: 'Phân bổ chi phí trả trước 242', p: 'p242', d: 'Khoản hết kỳ còn dư, chưa / chậm phân bổ' },
   { k: 'tb', t: 'Kiểm tra Trial balance', p: 'tbal', d: 'Số dư bất thường, tài khoản lưỡng tính' },
   { k: 'taxm', t: 'Tờ khai thuế tháng & bộ kê khai', p: 'taxm', d: 'Thuế lương, WHT, dịch vụ, tạm nộp TNDN' },
@@ -23,6 +24,7 @@ function make(db, all, get, D = {}) {
   const sget = (k, d) => { const r = get(`SELECT v FROM settings WHERE k=?`, k); try { return r && r.v ? JSON.parse(r.v) : d; } catch { return d; } };
   const sset = (k, v) => db.prepare(`INSERT OR REPLACE INTO settings(k, v) VALUES(?,?)`).run(k, JSON.stringify(v));
   const one = (sql, ...a) => { try { return get(sql, ...a) || {}; } catch { return {}; } };
+  const Z = 0.005;
   const fm = v => (Math.round((+v || 0) * 100) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   // số liệu tự tính: auto = 'done' | 'todo' | '' (không tự kết luận), m = mô tả ngắn
   function metrics(ym) {
@@ -38,6 +40,8 @@ function make(db, all, get, D = {}) {
     const desc = (pfx) => { const r = mv(pfx), x = np(pfx); return { auto: r.n ? '' : 'na', m: r.n ? `${r.n.toLocaleString('en-US')} bút toán · Nợ ${fm(r.dr)} · Có ${fm(r.cr)}${x ? ` · ⚠ ${x} dòng thiếu đối tượng` : ''}` : 'Không phát sinh trong tháng', warn: x }; };
     M.recv = desc(['131', '1388']); M.inv88 = desc(['138812']); M.adv = desc(['141']); M.ap = desc(['331']); M.p242 = desc(['242']); M.f353 = desc(['353']);
     try { const L = D.jvList ? D.jvList() : [], k = L.filter(j => String(j.date || '').slice(0, 7) === ym || String(j.period || '').includes(ym)); M.jv = { auto: '', m: k.length ? `${k.length} phiếu có ngày trong tháng` : 'Chưa có phiếu trích / huỷ trích của tháng' }; } catch { M.jv = { auto: '', m: '' }; }
+    try { if (D.a35) { const e = new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5), 0)).toISOString().slice(0, 10), R = D.a35(e), old = R.lines.filter(x => x.age > 60);
+      M.a335 = { auto: R.partners.length ? '' : 'na', m: R.partners.length ? `Còn ${R.lines.length} bút toán chưa huỷ · ${fm(R.open)}${old.length ? ` · ⚠ ${old.length} bút toán > 60 ngày` : ''}${R.over > Z ? ` · ⚠ huỷ vượt ${fm(R.over)}` : ''}${Math.abs(R.diff) > Z ? ' · ⚠ lệch TB' : ''}` : 'Không có số dư 335', warn: old.length + (R.over > Z ? 1 : 0) }; } } catch { M.a335 = { auto: '', m: '' }; }
     const tx = mv(['333']); M.taxm = { auto: '', m: (tx.n ? `Thuế phát sinh (Có 333) ${fm(tx.cr)}` : 'Không phát sinh thuế') + ((sget('taxm_pk', {})[ym]) ? ' · bộ kê khai đã có chỉnh sửa lưu' : '') };
     const w = one(`SELECT count(*) n, sum(amount) a FROM entries WHERE ym=? AND (acc_credit LIKE '333521%' OR acc_credit LIKE '333522%' OR acc_credit LIKE '33381%')`, ym);
     M.cert = { auto: w.n ? '' : 'na', m: w.n ? `${w.n} dòng WHT · ${fm(w.a)}` : 'Không có thuế nhà thầu trong tháng' };

@@ -1,5 +1,14 @@
 # Lịch sử phiên bản
 
+## 5.45.0
+- **Trang mới "Trích trước 335"** (menu Công nợ phải trả). Tab cũ "Huỷ trích 335" trong Phân tích chuyên sâu chỉ dò chi phí ghi 2 lần theo kỳ dịch vụ, không cho số dư theo đối tượng × khoản mục và không đối chiếu TB → đưa ra trang riêng:
+  - **Theo đối tượng × khoản mục**: đã trích, đã huỷ, huỷ theo đối tượng, **còn lại chưa huỷ**, huỷ vượt, số bút toán chưa huỷ, tuổi bút toán cũ nhất, số dư TB, lệch.
+  - **Bút toán chưa huỷ**: từng bút toán trích còn mở (trích 10 huỷ 9 → "Huỷ một phần", còn 1), tuổi theo ngày.
+  - **Đối chiếu TB**: số dư Có − Nợ 335 theo đối tượng (tính độc lập như trang Trial balance) so với số theo phân tích → Khớp / Lệch / Khớp nhưng huỷ vượt.
+  - Quy ước: trích = Có 335 dương (kể cả số dư đầu kỳ); huỷ = Có 335 ghi âm, Nợ 335 / Có 6xx, hoặc chuyển thẳng Nợ 335 / Có 331. Huỷ phân bổ FIFO cho bút toán trích sớm nhất cùng đối tượng × khoản mục; huỷ không ghi khoản mục phân bổ theo đối tượng.
+  - Nhấn đúp đối tượng: mọi bút toán 335 kèm phân bổ (bút toán huỷ nào đã huỷ bút toán trích nào). Lưu ý: thiếu khoản mục / đối tượng, huỷ vượt. Xuất Excel 3 sheet.
+  - Ngày theo kỳ làm việc chung; có trong Bộ báo cáo tháng; thêm bước "Rà soát trích trước 335 chưa huỷ" trong Việc tháng này; nút tắt từ tab Huỷ trích 335 cũ.
+
 ## 5.44.0
 - **Xuất bộ báo cáo tháng** (nút trên trang Việc tháng này; cũng có trong trang Cấu hình):
   - Chọn trong 17 báo cáo (Trial balance, BCTC, tờ khai thuế tháng, bộ kê khai thuế, lỗi nhập liệu, tuổi nợ, 1388/131, tạm ứng, 242, dự phòng, quỹ 353, chi phí theo vị trí / xe, kết quả hoạt động, KH – TH phòng ban, quy trình thu – chi, giám sát tài chính). Lựa chọn được nhớ.
