@@ -231,6 +231,48 @@ function make(db, all, get, okYm) {
   const rpCfg = () => { const v = (get(`SELECT v FROM settings WHERE k='rp_cfg'`) || {}).v; let o = {}; try { o = v ? JSON.parse(v) : {}; } catch { } return { ...RP_DEF, ...o }; };
   const rpSetCfg = o => { const c = { ...rpCfg(), ...o }; for (const k of ['passCos', 'passAccs']) if (typeof c[k] === 'string') c[k] = c[k].split(/[,;\s]+/).map(x => x.trim().toUpperCase()).filter(Boolean);
     run(`INSERT OR REPLACE INTO settings(k, v) VALUES('rp_cfg', ?)`, JSON.stringify(c)); return rpCfg(); };
+  // ===== BÊN LIÊN QUAN LÀ CÁ NHÂN (thành viên quản lý chủ chốt, người thân, cá nhân có ảnh hưởng đáng kể) =====
+  // settings 'rp_persons' = [{ p: đối tượng đúng như trong dữ liệu, rel: mối quan hệ }]
+  const rpPersons = () => { try { const v = (get(`SELECT v FROM settings WHERE k='rp_persons'`) || {}).v; const L = v ? JSON.parse(v) : []; return Array.isArray(L) ? L.filter(x => x && x.p) : []; } catch { return []; } };
+  const rpSetPersons = L => { const seen = new Set(), out = [];
+    for (const x of [].concat(L || [])) { const p = String(x && x.p || '').trim(); if (!p || seen.has(p)) continue; seen.add(p); out.push({ p, rel: String(x.rel || '').trim() || 'Thành viên quản lý chủ chốt' }); }
+    run(`INSERT OR REPLACE INTO settings(k, v) VALUES('rp_persons', ?)`, JSON.stringify(out)); return out; };
+  // Đối tượng có trong dữ liệu (gợi ý khi khai báo) – ưu tiên nhân viên
+  function partnerPick(q = '', limit = 50) { const like = '%' + String(q || '') + '%', { map } = kindMap();
+    return all(`SELECT p, count(*) n FROM (SELECT partner_debit p FROM entries WHERE partner_debit LIKE ? UNION ALL SELECT partner_credit FROM entries WHERE partner_credit LIKE ?) WHERE p IS NOT NULL AND p<>'' GROUP BY p ORDER BY n DESC LIMIT ?`, like, like, limit * 3)
+      .map(r => ({ p: r.p, n: r.n, kind: (map.get(r.p) || {}).kind || '' })).sort((a, b) => (b.kind === 'NV') - (a.kind === 'NV') || b.n - a.n).slice(0, limit); }
+  // Bút toán của cá nhân là bên liên quan: phía đối tượng là cá nhân; bỏ thuế (133/333) và lương – thù lao (334: trình bày ở thu nhập quản lý chủ chốt); áp dụng "Loại khỏi nội bộ"
+  const P_ACC = ['131', '136', '138', '141', '244', '1283', '1288', '331', '334', '335', '336', '338', '341', '344'];
+  function personRows(from, to, persons = rpPersons(), withAdj = true) {
+    const P = new Map(persons.map(x => [x.p, x])); if (!P.size) return [];
+    const f = okYm(from), t = okYm(to), R = (f ? ` AND ym>='${f}'` : '') + (t ? ` AND ym<='${t}'` : ''), ps = [...P.keys()], ph = ps.map(() => '?').join(','), adj = withAdj ? adjMap() : new Map(), out = new Map();
+    for (const side of ['debit', 'credit']) for (const r of all(`SELECT id, ym, account_date d, document_no doc, acc_debit dr, acc_credit cr, acc_debit_name drName, acc_credit_name crName, amount a, coalesce(amount_acc, amount) aa, partner_debit bp, partner_credit bpCr, description ds, created_by u, type_of_cost tc
+        FROM entries WHERE partner_${side} IN (${ph})${R} AND amount<>0 AND NOT (acc_debit=acc_credit AND ifnull(partner_debit,'')=ifnull(partner_credit,''))`, ...ps)) out.set(r.id, r);
+    const res = [];
+    for (const r of out.values()) { const okD = P.has(r.bp) && !A(r.dr, '133', '333'), okC = P.has(r.bpCr) && !A(r.cr, '133', '333'); if (!okD && !okC) continue;
+      const [p, acc] = okD && okC ? (DEBT(r.dr) && !DEBT(r.cr) ? [r.bp, r.dr] : [r.bpCr, r.cr]) : okD ? [r.bp, r.dr] : [r.bpCr, r.cr];
+      if (A(acc, '334')) continue; const a = withAdj ? adjOf(adj, r) : null; if (a && a.action === 'out') continue;
+      const x = P.get(p); res.push({ ...r, cat: category(r), company: nm(p) || p, coKey: 'P:' + p, ip: p, rel: x.rel, person: true, est: EST(r), sig: sigRow(r), adj: '', sus: '', side: p === r.bp && okD ? 'dr' : 'cr', pacc: acc }); }
+    return res.sort((a, b) => a.d.localeCompare(b.d) || String(a.doc).localeCompare(String(b.doc)));
+  }
+  // Tổng hợp cho thuyết minh: giao dịch năm (bán hàng / mua dịch vụ / mua hàng – tài sản / khác: tạm ứng, cho vay, chi hộ) và số dư cuối năm theo phía đối tượng
+  function personNote(Y, PY) { const persons = rpPersons(); if (!persons.length) return [];
+    const ends = { [PY]: PY + '-12-31', [Y]: Y + '-12-31' }, adj = adjMap(), P = new Map(persons.map(x => [x.p, x])), ps = [...P.keys()], ph = ps.map(() => '?').join(',');
+    const O = new Map(persons.map(x => [x.p, { key: 'P:' + x.p, company: nm(x.p) || x.p, kind: 'CN', note: x.rel, person: true, pass: false,
+      tx: Object.fromEntries([PY, Y].map(y => [y, { salesNet: 0, buy627: 0, buy641: 0, buy642: 0, buyExpO: 0, buyGoods: 0, buyAsset: 0, other: 0 }])), bal: Object.fromEntries([PY, Y].map(y => [y, { thu: 0, tra: 0, passThu: 0, passTra: 0, accs: {} }])) }]));
+    for (const r of personRows(PY + '-01', Y + '-12', persons)) { const o = O.get(r.ip), y = r.d.slice(0, 4); if (!o || !o.tx[y] || r.est) continue; const t = o.tx[y];
+      // phía cá nhân là phải thu / tạm ứng / cho vay: chỉ tính phát sinh tăng (tạm ứng, cho vay, chi hộ); quyết toán tạm ứng, hoàn ứng, thu nợ → không phải giao dịch mua bán
+      if (A(r.pacc, '138', '141', '244', '128')) { if (r.side === 'dr' && !A(r.cr, '511', '512', '515', '711')) t.other += r.a; else if (r.side === 'dr') t.salesNet += r.a; continue; }
+      if (A(r.cr, '511', '512', '515', '711')) t.salesNet += r.a; else if (A(r.dr, '511', '521')) t.salesNet -= r.a;
+      else if (A(r.dr, '15', '211', '213', '241')) t.buyGoods += r.a; else if (A(r.dr, '6', '8', '242') && !A(r.dr, '911')) t.buyExpO += r.a;
+      else if (r.side === 'cr' && A(r.pacc, '338', '341', '344') && A(r.dr, '111', '112', '113')) t.other += r.a; }
+    // số dư: mọi bút toán đến cuối năm (kể cả trước năm so sánh), TK công nợ theo phía đối tượng
+    for (const side of ['debit', 'credit']) for (const r of all(`SELECT account_date d, document_no doc, acc_debit dr, acc_credit cr, amount a, coalesce(amount_acc, amount) aa, partner_debit bp, partner_credit bpCr FROM entries WHERE partner_${side} IN (${ph}) AND account_date<=? AND amount<>0`, ...ps, ends[Y])) {
+      const acc = side === 'debit' ? r.dr : r.cr, p = side === 'debit' ? r.bp : r.bpCr, o = O.get(p); if (!o || !A(acc, ...P_ACC)) continue; const a = adjOf(adj, r); if (a && a.action === 'out') continue;
+      const grp = String(acc)[0] === '3' ? 'tra' : 'thu', v = (side === 'debit' ? 1 : -1) * (grp === 'thu' ? 1 : -1) * r.a;
+      for (const yy of [PY, Y]) if (r.d <= ends[yy]) { o.bal[yy][grp] += v; o.bal[yy].accs[acc] = (o.bal[yy].accs[acc] || 0) + v; } }
+    return [...O.values()];
+  }
   function rpNote(year, withTT = false) {
     const Y = String(year), PY = String(+Y - 1), cfg = rpCfg(), kinds = withTT ? ['NB', 'TT'] : ['NB'], PASS = new Set(cfg.passCos.map(x => String(x).toUpperCase())), isPass = (k, acc) => PASS.has(String(k).toUpperCase()) && A(acc, ...cfg.passAccs);
     // (1) giao dịch trong năm (đã áp dụng điều chỉnh loại / gán lại; không tính TK ước tính 335 / 1317)
@@ -250,7 +292,8 @@ function make(db, all, get, okYm) {
     const out = all(`SELECT * FROM ig_adj WHERE action='out' ORDER BY updated_at DESC`);
     const cos = [...new Set([...iy.rows.map(o => o.key), ...bal.keys()])].map(k => { const t = iy.rows.find(o => o.key === k), b = bal.get(k);
       return { key: k, company: (t || b).company, kind: (t || b).kind, note: b ? b.note : '', pass: PASS.has(String(k).toUpperCase()), tx: t ? t.y : null, bal: b ? b.y : null }; });
-    return { year: Y, prev: PY, cfg, cos, revAll: susRev, excluded: out };
+    for (const o of personNote(Y, PY)) cos.push({ key: o.key, company: o.company, kind: 'CN', note: o.note, person: true, pass: false, tx: o.tx, bal: o.bal });
+    return { year: Y, prev: PY, cfg, cos, revAll: susRev, excluded: out, persons: rpPersons() };
   }
   // Quản lý điều chỉnh
   function adjList() { try { return all(`SELECT * FROM ig_adj ORDER BY updated_at DESC`); } catch { return []; } }
@@ -299,6 +342,6 @@ function make(db, all, get, okYm) {
     for (const p of parts) { const k = map.get(p)?.kind || '(chưa phân loại)'; c[k] = (c[k] || 0) + 1; }
     return { partners: parts.length, matched: map.size, byKind: c, catalog: get('SELECT count(*) n FROM partners_cat').n };
   }
-  return { kindMap, rpNote, rpCfg, rpSetCfg, list, upsert, remove, importRows, exportAll, unmatched, internal, internalRows, internalBalance, internalYears, companies, partnerTB, adjList, adjSet, adjRemove, docLines, intlPayments, kindStats, KINDS };
+  return { kindMap, rpPersons, rpSetPersons, partnerPick, personRows, rpNote, rpCfg, rpSetCfg, list, upsert, remove, importRows, exportAll, unmatched, internal, internalRows, internalBalance, internalYears, companies, partnerTB, adjList, adjSet, adjRemove, docLines, intlPayments, kindStats, KINDS };
 }
 module.exports = { make, KINDS };

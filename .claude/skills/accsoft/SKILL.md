@@ -798,3 +798,9 @@ await p.evaluate(()=>window.api.q('stats'));
 - 5.51.0 Thuyết minh:
   - queries.finNotes chèn section 'V.6' type 'bad' (ecl().report tại cuối kỳ / đầu kỳ: maxDpd ≥ 180 hoặc vas > 0; snap.book / req / vb) và V.12.over (aging(…, 30) TK 331 b[1..6]); fin p10: short / lt (ltOf = LTF.pay).
   - rpSum(Y) dùng chung cho B09 VII.1 và ifRiskNotes(y) (READ) → Notes IFRS mục 27 (IAS 24) / 28 (IFRS 7); ifrs:export gắn r.risk, ifrsx xuất mục 27 / 28.
+
+- 5.52.0 Bên liên quan cá nhân:
+  - settings 'rp_persons' [{p, rel}] (partners.rpPersons / rpSetPersons — WRITE + WOPS; partnerPick).
+  - personRows: phía cá nhân, bỏ 133 / 333 / 334, áp ig_adj 'out'; coKey 'P:' + p.
+  - personNote gộp vào rpNote.cos (person: true, tx.other); rpSum có tx.oth.
+  - finNotes rp(bp) nhận cả cá nhân; app gOf 'P:' → nhóm 3.

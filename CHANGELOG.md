@@ -1,5 +1,16 @@
 # Lịch sử phiên bản
 
+## 5.52.0
+- **Bên liên quan là cá nhân** (VAS 26 / IAS 24): khai báo ở thẻ mới trên trang Giao dịch nội bộ → Thuyết minh bên liên quan.
+  - Chọn đối tượng trong dữ liệu: gõ mã hoặc tên để tìm, nhân viên được ưu tiên.
+  - Ghi mối quan hệ: Thành viên HĐTV / HĐQT, Tổng Giám đốc, Kế toán trưởng, Ban kiểm soát, người thân…
+  - Lưu danh sách qua bước xác nhận.
+- Giao dịch và số dư của cá nhân hiện ở **Nhóm 3** trên trang bên liên quan, ở B09 VII.1 (a–c), trong dòng "trong đó bên liên quan" của các mục công nợ, và ở Notes IFRS mục 27 / 28.
+  - **Không tính** lương, thù lao (TK 334) và thuế; các khoản này trình bày ở thu nhập quản lý chủ chốt.
+  - Tạm ứng, cho vay, chi hộ: chỉ tính phát sinh tăng, ở cột mới **"Khác: tạm ứng, cho vay, chi hộ"**. Quyết toán và hoàn ứng không tính là giao dịch.
+- Dòng hạch toán nhầm của cá nhân hiện trong lưới "Danh sách giao dịch với bên liên quan" và loại được như công ty trong tập đoàn.
+- Nhấn đúp dòng cá nhân để xem chi tiết bút toán.
+
 ## 5.51.0
 - **B09 – V.6 Nợ xấu** (mới), lấy từ trang Dự phòng phải thu:
   - Khoản quá hạn từ 6 tháng trở lên hoặc đã đánh giá cần dự phòng, theo từng đối tượng nợ: số ngày quá hạn; **giá gốc** và **giá trị có thể thu hồi** (giá gốc − dự phòng theo mức trích VAS); cuối kỳ và đầu kỳ.

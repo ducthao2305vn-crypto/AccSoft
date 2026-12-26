@@ -93,9 +93,9 @@ function b09Rows(nt, txt) {
   add('VII. Những thông tin khác');
   const R2 = nt.rp; add('VII.1. Thông tin về các bên liên quan' + (R2 && R2.year ? ` (năm ${R2.year}, so sánh ${R2.prev})` : ''));
   if (R2 && R2.cos && R2.cos.length) { const Y = R2.year, PY = R2.prev;
-    add('    a) Danh sách bên liên quan và mối quan hệ'); for (const o of R2.cos) add(`        ${o.company} – ${o.rel}`);
+    add('    a) Danh sách bên liên quan và mối quan hệ'); for (const o of R2.cos) add(`        ${o.company}${o.person ? ' (cá nhân)' : ''} – ${o.rel}`);
     add(`    b) Giao dịch trọng yếu (cột Đầu kỳ = năm ${PY}, Cuối kỳ = năm ${Y})`);
-    for (const [k, t] of [['sal', 'Bán hàng, cung cấp dịch vụ'], ['svc', 'Mua dịch vụ'], ['gds', 'Mua hàng hoá, tài sản']]) { if (!R2.cos.some(o => Math.abs(o.tx[Y][k]) > 0.004 || Math.abs(o.tx[PY][k]) > 0.004)) continue; add('        ' + t);
+    for (const [k, t] of [['sal', 'Bán hàng, cung cấp dịch vụ'], ['svc', 'Mua dịch vụ'], ['gds', 'Mua hàng hoá, tài sản'], ['oth', 'Khác: tạm ứng, cho vay, chi hộ']]) { if (!R2.cos.some(o => Math.abs(o.tx[Y][k]) > 0.004 || Math.abs(o.tx[PY][k]) > 0.004)) continue; add('        ' + t);
       for (const o of R2.cos) if (Math.abs(o.tx[Y][k]) > 0.004 || Math.abs(o.tx[PY][k]) > 0.004) add('            ' + o.company, o.tx[PY][k], null, null, o.tx[Y][k]); }
     add(`    c) Số dư (cột Đầu kỳ = 31/12/${PY}, Cuối kỳ = 31/12/${Y})`);
     for (const [k, t] of [['thu', 'Phải thu'], ['tra', 'Phải trả']]) { add('        ' + t); for (const o of R2.cos) if (Math.abs(o.bal[Y][k]) > 0.004 || Math.abs(o.bal[PY][k]) > 0.004) add('            ' + o.company, o.bal[PY][k], null, null, o.bal[Y][k]); } }

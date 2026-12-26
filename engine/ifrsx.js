@@ -85,7 +85,7 @@ function sheetsOf(r) {
     if (r.risk) { const X = r.risk, R = X.rp || { cos: [] }, C = X.credit || {}, K = X.kmp || {}, P0 = R.prev || p, n0 = v => { const x = parseFloat(String(v ?? '').replace(/[,\s]/g, '')); return isFinite(x) ? x : 0; }, S = g => R.cos.reduce((q, o) => q + (g(o) || 0), 0);
       sec(27, 'Related party transactions'); rows.push(['   (a) Related parties and relationship']); if (!R.cos.length) rows.push(['      No related party identified']); for (const o of R.cos) rows.push([`      ${o.company} – ${o.rel}`]);
       rows.push(['   (b) Transactions', '', y, P0]);
-      for (const [k, t] of [['sal', 'Sales of goods and services'], ['svc', 'Purchases of services'], ['gds', 'Purchases of goods and assets']]) { bold.add(rows.length); rows.push([`      ${t}`, '', R0(S(o => o.tx[y] && o.tx[y][k])), R0(S(o => o.tx[P0] && o.tx[P0][k]))]);
+      for (const [k, t] of [['sal', 'Sales of goods and services'], ['svc', 'Purchases of services'], ['gds', 'Purchases of goods and assets'], ['oth', 'Advances, loans and payments on behalf']]) { bold.add(rows.length); rows.push([`      ${t}`, '', R0(S(o => o.tx[y] && o.tx[y][k])), R0(S(o => o.tx[P0] && o.tx[P0][k]))]);
         for (const o of R.cos) if (Math.abs(o.tx[y][k]) > 0.004 || Math.abs(o.tx[P0][k]) > 0.004) rows.push([`         ${o.company}`, '', R0(o.tx[y][k]), R0(o.tx[P0][k])]); }
       rows.push(['   (c) Outstanding balances at 31 December', '', y, P0]);
       for (const [k, t] of [['thu', 'Amounts due from related parties'], ['tra', 'Amounts due to related parties']]) { bold.add(rows.length); rows.push([`      ${t}`, '', R0(S(o => o.bal[y][k])), R0(S(o => o.bal[P0][k]))]);
