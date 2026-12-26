@@ -320,6 +320,7 @@ function make(all, okYm, INC, plRange, run) {
     const rpl = all.filter(o => o.rp), rpTot = { cb: rpl.reduce((s, o) => s + o.cb, 0), ob: rpl.reduce((s, o) => s + o.ob, 0) };
     return { type: 'p10', th, rows, other, tot, count: all.length, rp: rpl, rpTot };
   }
+  const ltOf = ym => { if (!LTF || !ym) return 0; try { return +((LTF(ym) || {}).pay) || 0; } catch { return 0; } };
   function notes(from, to, opt = {}) {
     const th = opt.th > 0 && opt.th < 1 ? opt.th : 0.1, rp = opt.rp || null;
     const tb = trial(from, to, 0), t = tb.to || '9999-12', f = tb.from;
@@ -345,16 +346,16 @@ function make(all, okYm, INC, plRange, run) {
       sections: [
         N('V.1', 'Tiền và các khoản tương đương tiền', { type: 'mov', ...mov(['111', '112', '113']) }),
         N('V.2', 'Các khoản đầu tư tài chính', { type: 'mov', ...mov(['121', '128', '221', '222', '228']) }),
-        N('V.3', 'Phải thu của khách hàng', { ...p10('131', false, t, prev, th, rp), basis: 'Dư Nợ TK 1311 theo từng đối tượng; TK 131 khác: số dư ròng từng TK chi tiết (khớp B01)' }),
-        N('V.4', 'Trả trước cho người bán', { ...p10('331', false, t, prev, th, rp), basis: 'Dư Nợ TK 3311 theo từng đối tượng; TK 331 khác: số dư ròng (khớp B01)' }),
+        N('V.3', 'Phải thu của khách hàng', { ...p10('131', false, t, prev, th, rp), short: true, basis: 'Dư Nợ TK 1311 theo từng đối tượng; TK 131 khác: số dư ròng từng TK chi tiết (khớp B01)' }),
+        N('V.4', 'Trả trước cho người bán', { ...p10('331', false, t, prev, th, rp), short: true, basis: 'Dư Nợ TK 3311 theo từng đối tượng; TK 331 khác: số dư ròng (khớp B01)' }),
         N('V.5', 'Phải thu khác, tạm ứng, ký quỹ (138812: dư Nợ theo đối tượng; 1412 ở mục hàng tồn kho)', { type: 'mov', ...dualMov(sideOnly(mov(['136', '336', '138', '141', '244', '338'])), 'dr') }),
         N('V.7', 'Hàng tồn kho', { type: 'mov', ...mov(['151', '152', '153', '154', '155', '156', '157', '158', '1412']) }),
         N('V.8', 'Chi phí trả trước', { type: 'mov', ...mov(['242']) }),
         N('V.9', 'Tài sản cố định hữu hình, vô hình – nguyên giá', { type: 'mov', ...mov(['211', '212', '213']) }),
         N('V.10', 'Giá trị hao mòn luỹ kế', { type: 'mov', ...mov(['214'], -1) }),
         N('V.11', 'Chi phí xây dựng cơ bản dở dang', { type: 'mov', ...mov(['241']) }),
-        N('V.12', 'Phải trả người bán', { ...p10('331', true, t, prev, th, rp), basis: 'Dư Có TK 3311 theo từng đối tượng; TK 331 khác: số dư ròng (khớp B01)' }),
-        N('V.13', 'Người mua trả tiền trước', { ...p10('131', true, t, prev, th, rp), basis: 'Dư Có TK 1311 theo từng đối tượng; TK 131 khác: số dư ròng (khớp B01)' }),
+        N('V.12', 'Phải trả người bán', { ...p10('331', true, t, prev, th, rp), ...((c, b) => Math.abs(c) > 0.005 || Math.abs(b) > 0.005 ? { lt: { cb: c, ob: b } } : { short: true })(ltOf(t), prev ? ltOf(prev) : 0), basis: 'Dư Có TK 3311 theo từng đối tượng; TK 331 khác: số dư ròng (khớp B01)' }),
+        N('V.13', 'Người mua trả tiền trước', { ...p10('131', true, t, prev, th, rp), short: true, basis: 'Dư Có TK 1311 theo từng đối tượng; TK 131 khác: số dư ròng (khớp B01)' }),
         N('V.14', 'Thuế và các khoản phải nộp Nhà nước', { type: 'mov', cols: ['Đầu kỳ', 'Số phải nộp', 'Số đã nộp', 'Cuối kỳ'], ...mov(['333'], -1) }),
         N('V.15', 'Phải trả người lao động', { type: 'mov', ...mov(['334'], -1) }),
         N('V.16', 'Chi phí phải trả', { type: 'mov', ...mov(['335'], -1) }),

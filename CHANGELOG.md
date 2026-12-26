@@ -1,5 +1,24 @@
 # Lịch sử phiên bản
 
+## 5.51.0
+- **B09 – V.6 Nợ xấu** (mới), lấy từ trang Dự phòng phải thu:
+  - Khoản quá hạn từ 6 tháng trở lên hoặc đã đánh giá cần dự phòng, theo từng đối tượng nợ: số ngày quá hạn; **giá gốc** và **giá trị có thể thu hồi** (giá gốc − dự phòng theo mức trích VAS); cuối kỳ và đầu kỳ.
+  - **Đối chiếu dự phòng**: dự phòng đã trích trên sổ (TK 2293) so với dự phòng theo tính toán. Có cảnh báo khi trên sổ thấp / cao hơn, để trích bổ sung hoặc hoàn nhập trước khi phát hành.
+  - Phải thu theo thời gian quá hạn (6 nhóm, có tỷ trọng).
+- **B09 – V.12 Phải trả người bán**:
+  - Thêm **số nợ quá hạn chưa thanh toán** theo đối tượng (cuối kỳ, trong đó > 90 ngày, đầu kỳ). Hạn thanh toán = ngày đến hạn trên chứng từ; trống thì lấy ngày hạch toán + 30 ngày.
+  - Tách **ngắn hạn / dài hạn**, khớp B01 (phần dài hạn phân loại ở trang BCTC IFRS).
+- **B09 – V.3 / V.4 / V.13**: ghi rõ toàn bộ là ngắn hạn (khớp B01).
+- **Notes IFRS – mục 27 Related party transactions (IAS 24)**:
+  - danh sách bên liên quan và quan hệ, giao dịch, số dư (sau khi loại giao dịch hạch toán sai);
+  - thu nhập quản lý chủ chốt, dùng chung số đã nhập ở B09.
+- **Notes IFRS – mục 28 Credit risk (IFRS 7)**:
+  - tuổi nợ theo ma trận ECL (số dư, tỷ lệ tổn thất, dự phòng) và theo giai đoạn 1 / 2 / 3;
+  - tập trung tín dụng (5 khách hàng lớn nhất, phần phải thu bên liên quan);
+  - đối chiếu dự phòng trên sổ với ECL, có cảnh báo khi cần điều chỉnh.
+  - Cả hai mục có trong file Excel IFRS.
+- Bảng trong trang thuyết minh B09 không còn hiện thanh công cụ lọc / Excel, giữ gọn như báo cáo in.
+
 ## 5.50.0
 - **Thuyết minh B09 – công nợ theo đối tượng (V.3 Phải thu khách hàng, V.4 Trả trước người bán, V.12 Phải trả người bán, V.13 Người mua trả trước)**:
   - Trước đây liệt kê "10 khoản lớn nhất", có cả đối tượng chỉ chiếm 5–6%, và chỉ có số cuối kỳ.

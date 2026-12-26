@@ -794,3 +794,7 @@ await p.evaluate(()=>window.api.q('stats'));
   - queries.finNotes đọc b09Info.th (%), rp = PC.kindMap() kind 'NB'; nt.rp từ PC.rpNote(năm của kỳ), số dư phân loại lại theo bản chất (thu = max(thu, 0) + max(−tra, 0)…), excluded.
   - kindMap đọc thêm cột note (mối quan hệ). b09Info thêm th, k1..k5 c / p (thu nhập quản lý chủ chốt), rpTerms. reports.b09Rows xuất p10 + VII.1.
   - Trang rp: igGrid toàn bộ grpInternalRows năm (gộp cờ sus của revAll) để loại / gán lại.
+
+- 5.51.0 Thuyết minh:
+  - queries.finNotes chèn section 'V.6' type 'bad' (ecl().report tại cuối kỳ / đầu kỳ: maxDpd ≥ 180 hoặc vas > 0; snap.book / req / vb) và V.12.over (aging(…, 30) TK 331 b[1..6]); fin p10: short / lt (ltOf = LTF.pay).
+  - rpSum(Y) dùng chung cho B09 VII.1 và ifRiskNotes(y) (READ) → Notes IFRS mục 27 (IAS 24) / 28 (IFRS 7); ifrs:export gắn r.risk, ifrsx xuất mục 27 / 28.

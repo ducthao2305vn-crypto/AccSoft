@@ -82,6 +82,24 @@ function sheetsOf(r) {
     sec(19, 'Trade and other payables'); tbl(N.pay); sec(20, 'Taxes payables'); tbl(N.tax);
     if (N.dt) { sec(24, 'Deferred tax'); rows.push(['   Item', 'Carrying amount', 'Tax base', 'Temporary difference', `DTA/(DTL) ${y}`, `DTA/(DTL) ${p}`]); for (const x of N.dt.rows) rows.push(['   ' + x.n, R0(x.carry), R0(x.base), R0(x.td), R0(x.dt), R0(x.p)]);
       bold.add(rows.length); rows.push(['   Net deferred tax', '', '', '', R0(N.dt.net), R0(N.dt.prior)]); }
+    if (r.risk) { const X = r.risk, R = X.rp || { cos: [] }, C = X.credit || {}, K = X.kmp || {}, P0 = R.prev || p, n0 = v => { const x = parseFloat(String(v ?? '').replace(/[,\s]/g, '')); return isFinite(x) ? x : 0; }, S = g => R.cos.reduce((q, o) => q + (g(o) || 0), 0);
+      sec(27, 'Related party transactions'); rows.push(['   (a) Related parties and relationship']); if (!R.cos.length) rows.push(['      No related party identified']); for (const o of R.cos) rows.push([`      ${o.company} – ${o.rel}`]);
+      rows.push(['   (b) Transactions', '', y, P0]);
+      for (const [k, t] of [['sal', 'Sales of goods and services'], ['svc', 'Purchases of services'], ['gds', 'Purchases of goods and assets']]) { bold.add(rows.length); rows.push([`      ${t}`, '', R0(S(o => o.tx[y] && o.tx[y][k])), R0(S(o => o.tx[P0] && o.tx[P0][k]))]);
+        for (const o of R.cos) if (Math.abs(o.tx[y][k]) > 0.004 || Math.abs(o.tx[P0][k]) > 0.004) rows.push([`         ${o.company}`, '', R0(o.tx[y][k]), R0(o.tx[P0][k])]); }
+      rows.push(['   (c) Outstanding balances at 31 December', '', y, P0]);
+      for (const [k, t] of [['thu', 'Amounts due from related parties'], ['tra', 'Amounts due to related parties']]) { bold.add(rows.length); rows.push([`      ${t}`, '', R0(S(o => o.bal[y][k])), R0(S(o => o.bal[P0][k]))]);
+        for (const o of R.cos) if (Math.abs(o.bal[y][k]) > 0.004 || Math.abs(o.bal[P0][k]) > 0.004) rows.push([`         ${o.company}`, '', R0(o.bal[y][k]), R0(o.bal[P0][k])]); }
+      rows.push(['   (d) Key management personnel compensation', '', y, P0]); const KM = [['k1', 'Short-term employee benefits'], ['k2', 'Post-employment benefits'], ['k3', 'Other long-term benefits'], ['k4', 'Termination benefits'], ['k5', 'Share-based payment / other']];
+      for (const [k, t] of KM) rows.push([`      ${t}`, '', R0(n0(K[k + 'c'])), R0(n0(K[k + 'p']))]); bold.add(rows.length); rows.push(['      Total', '', R0(KM.reduce((q, [k]) => q + n0(K[k + 'c']), 0)), R0(KM.reduce((q, [k]) => q + n0(K[k + 'p']), 0))]);
+      if (K.rpTerms) rows.push([`   ${K.rpTerms}`]);
+      if (!C.err && C.ib) { sec(28, 'Financial risk management – credit risk'); rows.push(['   (a) Ageing and expected credit loss', 'Gross carrying amount', 'ECL rate', 'Loss allowance']);
+        const enAge = t => t === 'Chưa đến hạn' ? 'Not yet due' : /^> ?365/.test(t.replace(/^Quá hạn\s*/, '')) ? 'Over 365 days past due' : t.replace(/^Quá hạn\s*/, '').replace(/ngày$/, 'days past due');
+        for (const b of C.ib) rows.push([`      ${enAge(b.name)}`, R0(b.bal), b.bal && b.rate != null ? Math.round(b.rate * 1000) / 10 + '%' : '', R0(b.ecl)]); bold.add(rows.length); rows.push(['      Total', R0(C.tot), C.tot ? Math.round(C.ecl / C.tot * 1000) / 10 + '%' : '', R0(C.ecl)]);
+        rows.push(['   (b) By stage', 'Customers', 'Gross', 'Loss allowance']); for (const x of C.stages) rows.push([`      Stage ${x.st}`, x.n, R0(x.bal), R0(x.ifrs)]);
+        rows.push(['   (c) Concentration of credit risk', 'Balance', '% of total']); for (const x of C.top5) rows.push([`      ${x.p}`, R0(x.bal), Math.round(x.pc * 1000) / 10 + '%']);
+        rows.push(['      Five largest customers', '', Math.round(C.top5pc * 1000) / 10 + '%'], ['      Due from related parties', R0(C.rpBal), Math.round(C.rpPc * 1000) / 10 + '%']);
+        rows.push(['   (d) Loss allowance recorded vs expected credit loss', '', '', ''], [`      Allowance recorded (${C.provAcc})`, R0(C.book)], ['      Expected credit loss (model)', R0(C.ecl)]); bold.add(rows.length); rows.push(['      Difference', R0(C.ecl - C.book)]); } }
     out.push({ name: 'Notes', rows, bold, title: new Set([0, 1, 2]), head: new Set([4]), cols: [60, 16, 16, 16, 16, 16], num: new Set([1, 2, 3, 4, 5]) }); }
   // TB – phân loại tài khoản
   // TB: như sheet TB của file mẫu – TK / đối tượng, đầu kỳ, phát sinh, cuối kỳ (Nợ / Có), điều chỉnh IFRS, sau điều chỉnh, rồi mỗi chỉ tiêu IFRS một cột (số đặt vào đúng cột chỉ tiêu)

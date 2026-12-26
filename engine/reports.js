@@ -78,9 +78,17 @@ function b09Rows(nt, txt) {
       for (const x of s.rows) add('    ' + x.p + (x.rp ? ' (bên liên quan)' : ''), x.ob, pc(x.cb, s.tot.cb), pc(x.ob, s.tot.ob), x.cb);
       if (s.other.n) add(`    Các đối tượng khác (${s.other.n})`, s.other.ob, pc(s.other.cb, s.tot.cb), pc(s.other.ob, s.tot.ob), s.other.cb);
       add('    Cộng', s.tot.ob, null, null, s.tot.cb);
+      if (s.short) add('    (Toàn bộ là ngắn hạn)');
+      if (s.lt) { add('    – Ngắn hạn', s.tot.ob - s.lt.ob, null, null, s.tot.cb - s.lt.cb); add('    – Dài hạn', s.lt.ob, null, null, s.lt.cb); }
       if (s.rp.length) { add('    Trong đó: các bên liên quan'); for (const x of s.rp) add(`        ${x.p} – ${x.rp}`, x.ob, null, null, x.cb); add('        Cộng bên liên quan', s.rpTot.ob, null, null, s.rpTot.cb); } }
+    if (s.type === 'p10' && s.over) { const o = s.over; add('    Số nợ quá hạn chưa thanh toán (hạn = ngày đến hạn trên chứng từ, trống = ngày hạch toán + 30 ngày; cột 2 = trong đó quá hạn > 90 ngày)');
+      for (const x of o.rows) add('        ' + x.p, x.ob, x.d90, null, x.cb); if (o.other.n) add(`        Các đối tượng khác (${o.other.n})`, o.other.ob, null, null, o.other.cb); add('        Cộng quá hạn', o.tot.ob, o.tot.d90, null, o.tot.cb); }
+    if (s.type === 'bad') { add(`    (${s.basis || ''}; cột 2 / 3 = giá trị có thể thu hồi đầu kỳ / cuối kỳ)`); if (!s.rows.length) add('    Không có nợ xấu');
+      for (const x of s.rows) add(`    ${x.p} (TK ${x.a}, quá hạn ${x.dpd || 0} ngày)`, x.ob, x.obRec, x.cbRec, x.cb); add('    Cộng', s.tot.ob, s.tot.obRec, s.tot.cbRec, s.tot.cb);
+      const c = s.snap && s.snap.cb, b = s.snap && s.snap.ob; if (c) { add(`    Dự phòng đã trích trên sổ (TK ${c.provAcc})`, b ? b.book : null, null, null, c.book); add('    Dự phòng theo mức trích VAS (tính toán)', b ? b.req : null, null, null, c.req); add('    Chênh lệch (tính toán − trên sổ)', b ? b.req - b.book : null, null, null, c.req - c.book);
+        add('    Phải thu theo thời gian quá hạn (cuối kỳ)'); for (const x of c.vb) add('        ' + x.name, null, null, null, x.bal); } }
     else if (s.type === 'top') { for (const x of s.rows) add('    ' + x.p, null, null, null, x.v); add('    Các đối tượng khác', null, null, null, s.other); add('    Cộng', s.ob, null, null, s.total); }
-    else for (const [k, v] of s.rows) add('    ' + k, null, null, null, v);
+    else if (s.type !== 'mov' && s.type !== 'p10') for (const [k, v] of s.rows) add('    ' + k, null, null, null, v);
   }
   add('VII. Những thông tin khác');
   const R2 = nt.rp; add('VII.1. Thông tin về các bên liên quan' + (R2 && R2.year ? ` (năm ${R2.year}, so sánh ${R2.prev})` : ''));
