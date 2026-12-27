@@ -833,3 +833,7 @@ await p.evaluate(()=>window.api.q('stats'));
   - carryOver có pass 3 (doc + line duy nhất) → res.resig: đổi sig cf_adj ('c:') / ig_adj ('r:'), field_adj.sig.
   - scan_todo (bút toán mới / sửa của tháng đổi) → finalize (async) gọi analyze({from, to, todo: true}) cho tháng đã phân tích đúng RULES_VERSION; todo xoá SET_RULES của tháng (trừ CF_MANUAL) rồi setRules.
   - queries.orphanAdj / orphanDel; UI orphanDraw ở vData.
+
+- 5.58.0:
+  - queries.orphanCands(x) (điểm; +3 cùng nội dung khác chứng từ; −3 busy) / orphanAttach(x, id) / orphanAuto (≥ 10, cách ≥ 3), tự chạy sau faRebind ở main.
+  - worker: carryOver gom res.pk (cặp TK thêm / sửa / bỏ → temp.pk_todo); finalize chạy analyze({todo: true}) với scan_todo rỗng theo dải tháng đã phân tích có cặp TK đó (keep.cross).

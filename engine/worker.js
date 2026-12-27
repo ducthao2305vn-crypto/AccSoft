@@ -405,13 +405,13 @@ const FULLX = COLS.map(c => c[1]).filter(c => !ENR.includes(c) && !['amount', 'a
 const SIGE = `document_no||'|'||account_date||'|'||acc_debit||'|'||acc_credit||'|'||cast(round(coalesce(amount_acc,amount)*100) AS INTEGER)||'|'||ifnull(partner_debit,'')||'|'||ifnull(partner_credit,'')`;
 const KEEP_T = [['field_adj', 'id'], ['fa_ok', 'id'], ['lg_line', 'id'], ['dim_mark', 'id'], ['tax_period', 'id'], ['tax_auto', 'id'], ['r1388_wrong', 'id'], ['r1388_exempt', 'id'], ['adv_backup', 'id'], ['err_manual', 'entry_id']];
 function carryOver(months, importId) {
-  const has = t => !!db.prepare(`SELECT 1 FROM sqlite_master WHERE type='table' AND name=?`).get(t), res = { same: [], changed: [], pairs: 0, adj: 0, errs: 0, resig: [] };
+  const has = t => !!db.prepare(`SELECT 1 FROM sqlite_master WHERE type='table' AND name=?`).get(t), res = { same: [], changed: [], pairs: 0, adj: 0, errs: 0, resig: [], pk: new Set() };
   db.exec('CREATE TEMP TABLE IF NOT EXISTS idmap(o INTEGER PRIMARY KEY, n INTEGER, full INTEGER); DELETE FROM idmap;');
   const ins = db.prepare('INSERT OR IGNORE INTO idmap(o, n, full) VALUES(?,?,?)');
   db.exec('BEGIN');
   try {
     for (const m of months) { post({ type: 'progress', label: 'Đang ghép bút toán cũ – mới tháng ' + m });
-      const q = w => db.prepare(`SELECT id, document_no doc, line_no ln, ${SIGE} s, ${FULLX} f FROM entries WHERE ym=? AND ${w} ORDER BY line_no, id`);
+      const q = w => db.prepare(`SELECT id, document_no doc, line_no ln, acc_debit||'|'||acc_credit pk, ${SIGE} s, ${FULLX} f FROM entries WHERE ym=? AND ${w} ORDER BY line_no, id`);
       const old = q('import_id<>?').all(m, importId), neu = q('import_id=?').all(m, importId);
       if (!old.length) continue; const byF = new Map(), used = new Set(), rest = [];
       for (const o of old) (byF.get(o.f) || byF.set(o.f, []).get(o.f)).push(o.id);
@@ -425,6 +425,9 @@ function carryOver(months, importId) {
       for (const o of old) { const k = key(o); if (k && !used.has(o.id) && cntO.get(k) === 1) byDL.set(k, o.id); }
       for (const n of rest2) { const k = key(n), o = k && cntN.get(k) === 1 ? byDL.get(k) : null; if (o) { byDL.delete(k); used.add(o); ins.run(o, n.id, 0); res.pairs++; sig++; if (O.get(o).s !== n.s) res.resig.push([O.get(o).s, n.id]); } }
       const leftOld = old.length - used.size;
+      // cặp TK của bút toán thêm / sửa / bỏ → tháng khác có cùng cặp TK cần tính lại quy tắc toàn cục (trùng lặp, bất thường…)
+      for (const o of old) if (!used.has(o.id)) res.pk.add(o.pk); for (const n of rest2) res.pk.add(n.pk); for (const [os, nid] of res.resig) { const n = neu.find(x => x.id === nid); if (n) res.pk.add(n.pk); }
+      for (const n of rest) if (!rest2.includes(n)) res.pk.add(n.pk);
       if (!rest.length && !leftOld) res.same.push(m); else res.changed.push({ ym: m, add: rest.length - sig, edit: sig, del: leftOld }); }
     // điều chỉnh / đánh dấu của người dùng
     for (const [t, c] of KEEP_T) { if (!has(t)) continue;
@@ -447,6 +450,7 @@ function carryOver(months, importId) {
     db.exec(`CREATE TABLE IF NOT EXISTS scan_todo(id INTEGER PRIMARY KEY); DELETE FROM scan_todo;`);
     for (const c of res.changed) db.prepare(`INSERT OR IGNORE INTO scan_todo(id) SELECT id FROM entries WHERE import_id=? AND ym=? AND id NOT IN (SELECT n FROM idmap WHERE full=1)`).run(importId, c.ym);
     res.resig = res.resig.length;
+    db.exec('CREATE TABLE IF NOT EXISTS temp.pk_todo(k TEXT PRIMARY KEY); DELETE FROM temp.pk_todo;'); { const ip = db.prepare('INSERT OR IGNORE INTO temp.pk_todo(k) VALUES(?)'); for (const k of res.pk) ip.run(k); } res.pk = res.pk.size;
     db.exec('COMMIT');
   } catch (e) { try { db.exec('ROLLBACK'); } catch { } throw e; }
   return res;
@@ -481,6 +485,13 @@ const TASKS = {
       for (const c of keep.changed) { if (!prevOk.has(c.ym)) continue; const n = db.prepare('SELECT count(*) n FROM scan_todo t JOIN entries e ON e.id=t.id WHERE e.ym=?').get(c.ym).n;
         try { await analyze({ from: c.ym, to: c.ym, todo: true }); keep.inc.push({ ym: c.ym, n }); } catch (e) { keep.incErr = String(e.message || e); } }
       try { db.exec('DELETE FROM scan_todo'); } catch { } }
+    // tháng khác đã phân tích có cùng cặp TK với bút toán thêm / sửa / bỏ → chỉ tính lại quy tắc toàn cục (không quét lại từng bút toán)
+    if (keep && !keep.err && keep.changed.length && keep.pk) { try {
+      const done = new Set(months), ok = new Set(db.prepare('SELECT ym FROM months WHERE analyzed_ver=?').all(RULES_VERSION).map(r => r.ym)), all = db.prepare('SELECT ym FROM months ORDER BY ym').all().map(r => r.ym);
+      const aff = new Set(db.prepare(`SELECT DISTINCT ym FROM entries WHERE acc_debit||'|'||acc_credit IN (SELECT k FROM temp.pk_todo)`).all().map(r => r.ym).filter(m => !done.has(m) && ok.has(m)));
+      const runs = []; let cur = null; for (const m of all) { if (aff.has(m)) { if (!cur) runs.push(cur = [m, m]); else cur[1] = m; } else if (!(ok.has(m) && cur && !done.has(m))) cur = null; }
+      // dải liên tiếp gồm các tháng đã phân tích (tháng ở giữa không bị ảnh hưởng vẫn tính lại – cùng kết quả); tháng chưa phân tích cắt dải
+      keep.cross = []; for (const [f, t] of runs) { await analyze({ from: f, to: t, todo: true }); keep.cross.push(f === t ? f : f + '→' + t); } } catch (e) { keep.crossErr = String(e.message || e); } }
     db.exec('PRAGMA optimize');
     return { months, merged, keep, kept: db.prepare('SELECT count(*) n FROM entries WHERE import_id=?').get(importId).n };
   },

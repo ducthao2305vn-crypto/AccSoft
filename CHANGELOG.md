@@ -1,5 +1,15 @@
 # Lịch sử phiên bản
 
+## 5.58.0
+- **Gắn lại điều chỉnh của bút toán bị đổi số chứng từ / line**:
+  - Thẻ "Điều chỉnh chưa gắn được" có nút **Gắn vào…**: gợi ý tối đa 5 bút toán cùng tháng, chấm điểm (chứng từ, số tiền, TK, đối tượng, ngày); chọn một để gắn.
+    - Cùng toàn bộ nội dung chỉ khác số chứng từ → cộng điểm.
+    - Bút toán đã có điều chỉnh cùng loại → trừ điểm.
+  - **Tự gắn mục rõ ràng**: gắn khi có đúng một ứng viên điểm cao, cách biệt với ứng viên thứ hai. Bước này cũng tự chạy sau mỗi lần nạp lại.
+- **Quy tắc toàn cục được cập nhật cho cả tháng khác**: khi nạp lại tháng có bút toán thêm / sửa / bỏ, các tháng đã phân tích có cùng cặp TK được tính lại quy tắc toàn cục (nghi trùng lặp, bất thường, cặp TK hiếm…), không quét lại từng bút toán.
+  - Ví dụ: bút toán mới ở tháng 9 trùng với bút toán tháng 3 → tháng 3 có ngay lỗi "nghi trùng lặp", kết quả giống phân tích lại toàn bộ.
+  - Thông báo sau khi nạp liệt kê các tháng được tính lại.
+
 ## 5.57.0
 - **Bút toán bị sửa trên ERP vẫn giữ được điều chỉnh khi nạp lại**:
   - Đổi số tiền, TK hoặc đối tượng mà không ghép được theo nội dung → ghép theo **số chứng từ + line** (khi cặp này duy nhất ở cả dữ liệu cũ và mới).
