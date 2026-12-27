@@ -1,5 +1,9 @@
 # Lịch sử phiên bản
 
+## 5.70.0
+- Doanh thu chưa thực hiện: **account (thuê bao) có nhiều hóa đơn** – mặc định **nối tiếp (gia hạn)**: hóa đơn sau bắt đầu ngay khi hóa đơn trước hết thời hạn, không chạy song song (trước đây mỗi hóa đơn tính từ ngày của nó → 1 thuê bao ghi nhận 2 lần doanh thu / tháng và hết sớm). Chọn được "Song song" ở ô "Account nhiều HĐ". Sửa tay ngày bắt đầu vẫn được ưu tiên.
+- Cờ **nghi trùng** (cùng account, cùng ngày, cùng số tiền) và **HĐ nhiều dòng**; lọc nhanh "Account có nhiều HĐ", "Nghi trùng". Bảng tính / lịch từng tháng ghi "nối tiếp sau HĐ …". Sheet Chi tiết thêm 2 cột tương ứng.
+
 ## 5.69.1
 - Sửa lỗi: cửa sổ chi tiết đổi phòng ban / vị trí / biển số không tích được "chọn tất cả", số dòng chọn không cập nhật, nếu trước đó đã mở tab "Ánh xạ phòng ban dữ liệu gốc" ở Danh mục báo cáo (trùng ID phần tử). Lỗi này còn có thể làm nút "Đổi phòng ban" đọc nhầm giá trị chọn ở trang Danh mục – nay đã tách riêng.
 - Sửa trùng ID tab ở trang Danh mục nhân viên với trang Lỗi nhập liệu.

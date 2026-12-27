@@ -18,7 +18,7 @@ function make(db, all, get, run) {
   try { db.exec(`ALTER TABLE inv_line ADD COLUMN product TEXT`); } catch { }
   const setting = (k, d) => { try { const v = (get(`SELECT v FROM settings WHERE k=?`, k) || {}).v; return v ? JSON.parse(v) : d; } catch { return d; } };
   const put = (k, v) => run(`INSERT INTO settings(k, v) VALUES(?, ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v`, k, JSON.stringify(v));
-  const CFG_DEF = { method: 'day30', start: 'pay', tol: 0.02, guess: false, revAcc: '3387' }; // method: 'day30' = từ ngày hóa đơn, 1 tháng = 30 ngày (30/360) · 'month' = theo tháng, tháng đầu ghi đủ 1 tháng // guess: đoán gói theo số tiền khi dòng không có mã gói (mặc định TẮT – chỉ tính gói có trong dữ liệu)
+  const CFG_DEF = { method: 'day30', start: 'pay', tol: 0.02, guess: false, revAcc: '3387', chain: true }; // chain: nhiều HĐ cùng account → HĐ sau bắt đầu khi HĐ trước hết hạn (gia hạn), không chạy song song // method: 'day30' = từ ngày hóa đơn, 1 tháng = 30 ngày (30/360) · 'month' = theo tháng, tháng đầu ghi đủ 1 tháng // guess: đoán gói theo số tiền khi dòng không có mã gói (mặc định TẮT – chỉ tính gói có trong dữ liệu)
   const cfg = () => ({ ...CFG_DEF, ...setting('ue_cfg', {}) });
   const prices = () => setting('ue_prices', []).filter(p => s(p.code) && +p.price > 0);
   function setPrices(L) { const seen = new Set(), out = [];
@@ -58,24 +58,31 @@ function make(db, all, get, run) {
   }
   const C0 = () => cfg();
   // dòng thu cước đến hết tháng asOf, đã gắn gói
-  function lines(asOf) { const R = resolver(), C = R.C, out = [], unk = [];
-    for (const l of all(`SELECT rowid rid, pay_date, ym_pay, ym_bill, acc, cust, amt_notax, amt_tax, total, invoice, service, product, collection, staff FROM inv_line WHERE ym_pay<=? ORDER BY pay_date`, asOf)) {
+  function lines(asOf) { const R = resolver(), C = R.C, out = [], unk = [], chain = C.chain !== false, LAST = new Map(); // LAST: acc → {e: ngày/tháng cuối, inv}
+    for (const l of all(`SELECT rowid rid, pay_date, ym_pay, ym_bill, acc, cust, amt_notax, amt_tax, total, invoice, service, product, collection, staff FROM inv_line WHERE ym_pay<=? ORDER BY pay_date, rowid`, asOf)) {
       const x = R.res(l); if (x.ov && x.ov.excl) continue;
       if (!x.p) { if (x.cand.length > 1) unk.push({ ...l, k: x.k, cand: x.cand.map(c => c.code) }); continue; }
       const n = x.n, notax = r2(+l.amt_notax || (+l.total || 0) - (+l.amt_tax || 0)), total = r2(l.total), day = C.method !== 'month';
       // lịch ghi nhận từng tháng: [{ym, t, nt, d}] – cộng dồn rồi làm tròn để tổng = số tiền
-      let sch = [], start, end, startD = '', endD = '', D;
+      let sch = [], start, end, startD = '', endD = '', D, after = '';
+      const prev = chain && l.acc ? LAST.get(l.acc) : null;
       if (day) { const ov0 = x.ov && x.ov.start ? (x.ov.start.length >= 10 ? x.ov.start : x.ov.start + '-01') : '', sd = ov0 || l.pay_date || (l.ym_pay + '-01');
-        const s0 = idx30(sd); D = n * 30; const e0 = s0 + D - 1; startD = sd.slice(0, 10); endD = dateOf30(e0); start = sd.slice(0, 7); end = endD.slice(0, 7);
+        let s0 = idx30(sd); if (!ov0 && prev && prev.day && s0 <= prev.e) { s0 = prev.e + 1; after = prev.inv; }
+        D = n * 30; const e0 = s0 + D - 1; startD = after ? dateOf30(s0) : sd.slice(0, 10); if (l.acc) LAST.set(l.acc, { e: e0, inv: l.invoice, day: true }); endD = dateOf30(e0); start = sd.slice(0, 7); end = endD.slice(0, 7);
         let cum = 0, pT = 0, pN = 0; for (let b = Math.floor(s0 / 30) * 30; b <= e0; b += 30) { const d = Math.min(e0, b + 29) - Math.max(s0, b) + 1; if (d <= 0) continue; cum += d;
           const cT = r2(total * cum / D), cN = r2(notax * cum / D); sch.push({ ym: ymOf30(b), d, t: r2(cT - pT), nt: r2(cN - pN) }); pT = cT; pN = cN; } }
-      else { start = (x.ov && x.ov.start ? x.ov.start.slice(0, 7) : '') || (C.start === 'bill' && l.ym_bill ? l.ym_bill : l.ym_pay); end = ymAdd(start, n - 1); D = n;
+      else { const ovm = x.ov && x.ov.start ? x.ov.start.slice(0, 7) : ''; start = ovm || (C.start === 'bill' && l.ym_bill ? l.ym_bill : l.ym_pay);
+        if (!ovm && prev && !prev.day && start <= prev.e) { start = ymAdd(prev.e, 1); after = prev.inv; } end = ymAdd(start, n - 1); D = n; if (l.acc) LAST.set(l.acc, { e: end, inv: l.invoice, day: false });
         let pT = 0, pN = 0; for (let i = 0; i < n; i++) { const cT = r2(total * (i + 1) / n), cN = r2(notax * (i + 1) / n); sch.push({ ym: ymAdd(start, i), d: 30, t: r2(cT - pT), nt: r2(cN - pN) }); pT = cT; pN = cN; } }
       const past = sch.filter(e => e.ym <= asOf), recT = r2(past.reduce((a, e) => a + e.t, 0)), recN = r2(past.reduce((a, e) => a + e.nt, 0));
       const done = day ? past.reduce((a, e) => a + e.d, 0) : past.length, left = D - done;
       out.push({ ...l, k: x.k, code: x.p.code, price: x.p.price, how: x.how, off: x.off, n, D, unit: day ? 'ngày' : 'tháng', start, end, startD, endD, done, left, sch,
-        mT: r2(total / n), mN: r2(notax / n), dT: day ? Math.round(total / D * 10000) / 10000 : null, recT, recN, ueT: r2(total - recT), ueN: r2(notax - recN), total, notax, ov: !!x.ov });
+        mT: r2(total / n), mN: r2(notax / n), dT: day ? Math.round(total / D * 10000) / 10000 : null, recT, recN, ueT: r2(total - recT), ueN: r2(notax - recN), total, notax, ov: !!x.ov, after });
     }
+    // nghi trùng: cùng account, cùng ngày, cùng số tiền (khác dòng) · cùng số HĐ xuất hiện nhiều dòng
+    const G = new Map(), GI = new Map(); for (const r of out) { const k = r.acc + '|' + s(r.pay_date).slice(0, 10) + '|' + r.total; G.set(k, (G.get(k) || 0) + 1); GI.set(r.k, (GI.get(r.k) || 0) + 1); }
+    const NA = new Map(); for (const r of out) NA.set(r.acc, (NA.get(r.acc) || 0) + 1);
+    for (const r of out) { r.dup = G.get(r.acc + '|' + s(r.pay_date).slice(0, 10) + '|' + r.total) > 1; r.sameInv = GI.get(r.k) > 1; r.nAcc = NA.get(r.acc); }
     return { rows: out, unk, C }; }
   // số dư TK doanh thu chưa thực hiện trên sổ (đối chiếu)
   const erpBal = (acc, asOf) => { try { const a = String(acc || '3387') + '%'; const r = get(`SELECT coalesce(sum(CASE WHEN acc_credit LIKE ? THEN amount ELSE 0 END),0) - coalesce(sum(CASE WHEN acc_debit LIKE ? THEN amount ELSE 0 END),0) b, count(*) n FROM entries WHERE ym<=? AND (acc_credit LIKE ? OR acc_debit LIKE ?)`, a, a, asOf, a, a); return r.n ? r2(r.b) : null; } catch { return null; } };
@@ -108,9 +115,9 @@ function make(db, all, get, run) {
   }
   function setOv(k, o) { if (!o || (!s(o.product) && !(+o.months > 0) && !s(o.start) && !o.excl && !s(o.note))) { run(`DELETE FROM ue_ov WHERE k=?`, k); return { ok: 1 }; }
     run(`INSERT OR REPLACE INTO ue_ov(k, product, months, start, excl, note, at) VALUES(?,?,?,?,?,?, datetime('now','localtime'))`, k, s(o.product), +o.months > 0 ? Math.round(+o.months) : null, s(o.start), o.excl ? 1 : 0, s(o.note)); return { ok: 1 }; }
-  function setCfg(c) { const cur = cfg(), v = { method: c.method === 'month' ? 'month' : 'day30', start: c.start === 'bill' ? 'bill' : 'pay', tol: Math.min(1, Math.max(0, +c.tol || cur.tol)), guess: !!c.guess, revAcc: s(c.revAcc) || '3387' }; put('ue_cfg', v); return v; }
-  const RULE = c => c.method === 'month' ? 'Theo tháng: số tháng = số tiền ÷ đơn giá gói; tháng bắt đầu (' + (c.start === 'bill' ? 'kỳ cước' : 'tháng nộp tiền') + ') ghi nhận 1 tháng doanh thu, các tháng sau mỗi tháng 1 phần'
-    : 'Theo ngày hóa đơn, 1 tháng = 30 ngày (30/360): số ngày dịch vụ = (số tiền ÷ đơn giá gói) × 30, bắt đầu từ ngày hóa đơn; doanh thu tháng = tổng tiền × số ngày dịch vụ trong tháng ÷ tổng số ngày (tháng đủ = 30 ngày, ngày 31 không tính thêm)';
+  function setCfg(c) { const cur = cfg(), v = { method: c.method === 'month' ? 'month' : 'day30', start: c.start === 'bill' ? 'bill' : 'pay', tol: Math.min(1, Math.max(0, +c.tol || cur.tol)), guess: !!c.guess, revAcc: s(c.revAcc) || '3387', chain: c.chain === undefined ? cur.chain !== false : !!c.chain }; put('ue_cfg', v); return v; }
+  const RULE = c => (c.chain !== false ? 'Account có nhiều hóa đơn: hóa đơn sau nối tiếp khi hóa đơn trước hết thời hạn (gia hạn). ' : 'Account có nhiều hóa đơn: mỗi hóa đơn tính riêng từ ngày của nó (chạy song song). ') + (c.method === 'month' ? 'Theo tháng: số tháng = số tiền ÷ đơn giá gói; tháng bắt đầu (' + (c.start === 'bill' ? 'kỳ cước' : 'tháng nộp tiền') + ') ghi nhận 1 tháng doanh thu, các tháng sau mỗi tháng 1 phần'
+    : 'Theo ngày hóa đơn, 1 tháng = 30 ngày (30/360): số ngày dịch vụ = (số tiền ÷ đơn giá gói) × 30, bắt đầu từ ngày hóa đơn; doanh thu tháng = tổng tiền × số ngày dịch vụ trong tháng ÷ tổng số ngày (tháng đủ = 30 ngày, ngày 31 không tính thêm)');
   // kỳ: tháng 'YYYY-MM' · quý 'YYYY-Qn' · năm 'YYYY'
   const PER = (ym, g) => g === 'q' ? ym.slice(0, 4) + '-Q' + Math.ceil(+ym.slice(5, 7) / 3) : g === 'y' ? ym.slice(0, 4) : ym;
   const PLBL = (k, g) => g === 'q' ? k.slice(5) + '/' + k.slice(0, 4) : g === 'y' ? 'Năm ' + k : k.slice(5) + '/' + k.slice(0, 4);
@@ -146,7 +153,7 @@ function make(db, all, get, run) {
         ['Phương pháp', RULE(C)], ['Phạm vi', 'Chỉ dòng thu cước có mã gói (cột Service / gói cước) nằm trong bảng giá gói trả trước']]],
       ['HD x ' + sfx, hd], ['Account x ' + sfx, am],
       ['Tong hop theo ' + sfx, au.byPeriod.map(x => ({ ['Kỳ (' + GN + ')']: x.lbl, ['Trạng thái tại ' + lbl(r.asOf)]: x.st === 'done' ? 'Đã thực hiện' : x.st === 'part' ? 'Một phần' : 'Chưa thực hiện', 'Doanh thu ghi nhận (gồm thuế)': x.t, 'Đã thực hiện': x.done, 'Chưa thực hiện': x.todo, 'Chưa thuế': x.nt, 'Số account': x.nAcc, 'Số hóa đơn': x.nInv }))],
-      ['Chi tiet', rows.map(x => ({ Account: x.acc, 'Khách hàng': x.cust, 'Số hóa đơn': x.invoice, 'Ngày hóa đơn': dmy(x.pay_date), 'Mã gói': x.code, 'Số tiền hóa đơn': x.total, ['Đã thực hiện đến ' + lbl(r.asOf)]: x.recT, 'Chưa thực hiện': x.ueT, 'Kỳ cước': x.ym_bill, Service: x.service, 'Payment staff': x.staff, 'Collection code': x.collection, 'Nhận diện gói': x.how, 'Đơn giá / tháng': x.price, 'Số tháng': x.n,
+      ['Chi tiet', rows.map(x => ({ Account: x.acc, 'Khách hàng': x.cust, 'Số hóa đơn': x.invoice, 'Ngày hóa đơn': dmy(x.pay_date), 'Mã gói': x.code, 'Số tiền hóa đơn': x.total, ['Đã thực hiện đến ' + lbl(r.asOf)]: x.recT, 'Chưa thực hiện': x.ueT, 'Kỳ cước': x.ym_bill, Service: x.service, 'Payment staff': x.staff, 'Collection code': x.collection, 'Nối tiếp sau HĐ': x.after || '', 'Nghi trùng (cùng account, ngày, số tiền)': x.dup ? 'Có' : '', 'Nhận diện gói': x.how, 'Đơn giá / tháng': x.price, 'Số tháng': x.n,
         ['Tổng số ' + U]: x.D, 'Từ': day ? dmy(x.startD) : x.start, 'Đến': day ? dmy(x.endD) : x.end, 'Tổng tiền': x.total, 'Chưa thuế': x.notax, ...(day ? { 'Doanh thu / ngày': x.dT } : { 'Phân bổ / tháng': x.mT }),
         ['Đã thực hiện (' + U + ')']: x.done, 'Đã thực hiện (tiền)': x.recT, ['Chưa thực hiện (' + U + ')']: x.left, 'Chưa thực hiện (gồm thuế)': x.ueT, 'Chưa thực hiện (chưa thuế)': x.ueN,
         ['Trạng thái tại ' + r.asOf]: x.left === 0 ? 'Đã thực hiện hết' : x.done === 0 ? 'Chưa bắt đầu' : 'Đang phân bổ',
