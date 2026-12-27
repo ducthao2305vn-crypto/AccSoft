@@ -232,6 +232,52 @@ function make(db, all, get, run) {
     const E = all(`SELECT ym, count(*) n, sum(CASE WHEN acc_debit=? THEN amount ELSE 0 END) dr, sum(CASE WHEN acc_credit=? THEN amount ELSE 0 END) cr FROM entries WHERE acc_debit=? OR acc_credit=? GROUP BY ym ORDER BY ym`, acc, acc, acc, acc);
     return { cells: C, erp: E, kinds: KIND };
   }
-  return { batches, batchRows, batchDel, coverage, importBook, customers, setMap, compare, cellDetail, erpPartners, bccsNeg, custTx, getRules, setRules };
+  // ---- Bàn làm việc map: gom account theo tên khách hàng, gợi ý mã ERP có điểm tin cậy ----
+  // Điểm: mã ERP xuất hiện trong tên (+12) · account cùng tên đã map (+10) · khớp số tiền tháng hóa đơn ↔ Nợ 138812 của đối tượng (+4/tháng, tối đa 16) · trùng từ trong tên (+3/từ)
+  function invByAcc() { const M = new Map(), add = (a, ym, v) => { if (!ym) return; const m = M.get(a) || M.set(a, {}).get(a); m[ym] = (m[ym] || 0) + v; };
+    const hasI = new Set(all(`SELECT DISTINCT acc FROM inv_issue`).map(r => r.acc));
+    for (const r of all(`SELECT acc, ym, sum(total) a FROM inv_issue GROUP BY 1,2`)) add(r.acc, r.ym, r.a);
+    for (const r of all(`SELECT acc, ym_bill ym, sum(total) a FROM inv_line GROUP BY 1,2`)) if (!hasI.has(r.acc)) add(r.acc, r.ym, r.a);
+    return M; }
+  function erpByPartner(acc = '138812') { const M = new Map(); for (const r of all(`SELECT partner_debit p, ym, sum(amount) a, count(*) n FROM entries WHERE acc_debit=? AND partner_debit IS NOT NULL AND partner_debit<>'' GROUP BY 1,2`, acc)) {
+      const k = codeOf(r.p), m = M.get(k) || M.set(k, {}).get(k); m[r.ym] = (m[r.ym] || 0) + r.a; } return M; }
+  function mapWork(o = {}) {
+    const acc = s(o.acc) || '138812', P = erpPartners(acc), byCode = new Map(P.map(p => [p.code, p])), IA = invByAcc(), EP = erpByPartner(acc);
+    const C = all(`SELECT c.acc, c.name, c.erp_code, c.erp_name, c.note, coalesce(l.n,0)+coalesce(b.n,0) n, coalesce(l.amt,0)+coalesce(b.amt,0) amt, max(coalesce(l.last,''), coalesce(b.last,'')) last,
+      CASE WHEN c.acc LIKE 'bccs:%' OR c.acc LIKE 'erp:%' OR c.note='BCCS' THEN 'bccs' ELSE 'cuoc' END srcK FROM inv_cust c
+      LEFT JOIN (SELECT acc, count(*) n, sum(total) amt, max(pay_date) last FROM inv_line GROUP BY acc) l ON l.acc=c.acc
+      LEFT JOIN (SELECT acc, count(*) n, sum(total) amt, max(issue_date) last FROM inv_issue GROUP BY acc) b ON b.acc=c.acc`);
+    // chỉ số số tiền ERP theo tháng → đối tượng (làm tròn đơn vị) để dò khớp nhanh
+    const AX = new Map(); for (const [code, m] of EP) for (const [ym, a] of Object.entries(m)) { if (Math.abs(a) < 0.5) continue; const k = ym + '|' + Math.round(a); (AX.get(k) || AX.set(k, []).get(k)).push([code, a]); }
+    const PN = P.map(p => ({ code: p.code, t: new Set(nz(p.name).split(' ').filter(w => w.length > 2 && !STOP.has(w))) }));
+    const G = new Map(); for (const c of C) { const k = nz(c.name) || ('#' + c.acc); const g = G.get(k) || G.set(k, { key: k, name: c.name || c.acc, accs: [], n: 0, amt: 0, last: '', src: new Set(), codes: new Set(), m: {} }).get(k);
+      g.accs.push({ acc: c.acc, code: c.erp_code || '', n: c.n, amt: c.amt, last: c.last }); g.n += c.n; g.amt += c.amt; if (c.last > g.last) g.last = c.last; g.src.add(c.srcK); if (c.erp_code) g.codes.add(c.erp_code);
+      for (const [ym, a] of Object.entries(IA.get(c.acc) || {})) g.m[ym] = (g.m[ym] || 0) + a; }
+    const mappedBy = new Map(); for (const c of C) if (c.erp_code) mappedBy.set(c.erp_code, (mappedBy.get(c.erp_code) || 0) + 1);
+    const rows = []; for (const g of G.values()) {
+      const unm = g.accs.filter(a => !a.code).length, code = g.codes.size === 1 ? [...g.codes][0] : '', S = new Map(), add = (c, sc, why) => { if (!byCode.has(c)) return; const x = S.get(c) || S.set(c, { code: c, score: 0, why: [] }).get(c); x.score += sc; x.why.push(why); };
+      if (unm || o.all) {
+        const cm = String(g.name).match(/^([A-Za-z]+_(?:[A-Za-z]+_)?[A-Za-z]*\d+)/); if (cm) add(cm[1].toUpperCase(), 12, 'mã ERP có trong tên');
+        if (g.codes.size) for (const c of g.codes) add(c, 10, 'account khác cùng tên đã map');
+        const hits = new Map(); for (const [ym, a] of Object.entries(g.m)) { if (Math.abs(a) < 0.5) continue; for (const d of [-1, 0, 1]) for (const [c, e] of AX.get(ym + '|' + (Math.round(a) + d)) || []) if (Math.abs(e - a) <= Math.max(0.5, Math.abs(a) * 0.002)) { const h = hits.get(c) || hits.set(c, new Set()).get(c); h.add(ym); } }
+        for (const [c, h] of hits) add(c, Math.min(16, 4 * h.size), `khớp số tiền ${h.size} tháng (${[...h].sort().slice(-3).map(y => y.slice(5) + '/' + y.slice(2, 4)).join(', ')})`);
+        const t = nz(g.name).split(' ').filter(w => w.length > 2 && !STOP.has(w)); if (t.length) for (const p of PN) { const w = t.filter(x => p.t.has(x)); if (w.length && (w.length >= Math.min(2, t.length) || w.some(x => x.length >= 6))) add(p.code, 3 * w.length + (w.length === t.length && t.length >= 2 ? 4 : 0), (w.length === t.length && t.length >= 2 ? 'tên khớp đủ: ' : 'trùng tên: ') + w.join(' ')); }
+      }
+      const sug = [...S.values()].sort((a, b) => b.score - a.score).slice(0, 3).map(x => ({ ...x, name: byCode.get(x.code).name, why: x.why.join(' · ') }));
+      const conf = sug.length ? (sug[0].score >= 12 && (!sug[1] || sug[0].score - sug[1].score >= 4) ? 'high' : sug[0].score >= 6 ? 'mid' : 'low') : '';
+      rows.push({ key: g.key, name: g.name, accs: g.accs, nAcc: g.accs.length, unm, n: g.n, amt: g.amt, last: g.last, src: [...g.src], code, mixed: g.codes.size > 1, codeName: code ? ((byCode.get(code) || {}).name || '(không có trên ERP 138812)') : '', sug, conf });
+    }
+    const T = { groups: rows.length, accs: C.length, mappedAcc: C.filter(c => c.erp_code).length, amt: C.reduce((a, c) => a + c.amt, 0), amtMapped: C.filter(c => c.erp_code).reduce((a, c) => a + c.amt, 0), high: rows.filter(r => r.unm && r.conf === 'high').length };
+    return { rows, partners: P.map(p => ({ code: p.code, name: p.name, n: p.n, k: mappedBy.get(p.code) || 0 })), T };
+  }
+  // so tháng: hóa đơn của nhóm account ↔ Nợ 138812 của các đối tượng ứng viên
+  function mapCompare(accs, codes, acc = '138812') { const IA = invByAcc(), EP = erpByPartner(acc), inv = {}; for (const a of [].concat(accs || [])) for (const [ym, v] of Object.entries(IA.get(a) || {})) inv[ym] = (inv[ym] || 0) + v;
+    const E = {}; for (const c of [].concat(codes || []).filter(Boolean)) E[c] = EP.get(c) || {};
+    const months = [...new Set([...Object.keys(inv), ...Object.values(E).flatMap(m => Object.keys(m))])].sort(); const others = {};
+    for (const c of Object.keys(E)) others[c] = all(`SELECT acc, name FROM inv_cust WHERE erp_code=?`, c);
+    return { months, inv, erp: E, others }; }
+  // lưu nhiều map một lần: [{accs, code, name}]
+  function setMapMany(L) { let n = 0; db.exec('BEGIN'); try { for (const x of [].concat(L || [])) n += setMap(x.accs, x.code, x.name || '').n; db.exec('COMMIT'); } catch (e) { db.exec('ROLLBACK'); throw e; } return { n }; }
+  return { mapWork, mapCompare, setMapMany, batches, batchRows, batchDel, coverage, importBook, customers, setMap, compare, cellDetail, erpPartners, bccsNeg, custTx, getRules, setRules };
 }
 module.exports = { make, codeOf };

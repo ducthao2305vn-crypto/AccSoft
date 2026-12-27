@@ -846,3 +846,5 @@ await p.evaluate(()=>window.api.q('stats'));
 - 5.60.0: go(p) đóng #drawer trước khi chuyển trang (ask nếu thấy chữ 'chưa lưu'); cfgGo bỏ x.click nếu PAGE đã đổi; drawerXl bỏ qua .ph[data-noxl]; bảng cfReviewDrawer dùng table-layout:fixed + colgroup.
 
 - 5.61.0: inv_batch + cột batch ở inv_issue / inv_line; importBook(sheets, mode, force=false|'skip'|'replace', file); INV.batches / batchRows / batchDel({batch|kind,ym}) / coverage; batch 'L|kind|src' = dữ liệu cũ chưa có batch; main inv:import(mode, force, again) giữ file vừa bị chặn (INVF).
+
+- 5.62.0: tab map 138812 = invMapTab (app.js) + INV.mapWork (gom theo nz(tên), sug score: mã trong tên 12, cùng tên đã map 10, khớp tiền 4/tháng ≤16, trùng từ 3/từ +4 khớp đủ; high ≥12 & cách ≥4) / mapCompare / setMapMany (WOPS). Nháp IVD Map; window.__pgDirty được go() kiểm tra. IVF.mv (bộ lọc), IVF.cs (sắp xếp).

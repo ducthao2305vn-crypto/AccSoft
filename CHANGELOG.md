@@ -1,5 +1,15 @@
 # Lịch sử phiên bản
 
+## 5.62.0
+- Đối chiếu hóa đơn 138812 → **Map khách hàng ↔ ERP** làm lại:
+  - Mặc định chỉ hiện khách hàng **chưa map**; nút chuyển nhanh có đếm: Chưa map / Gợi ý chắc chắn / Chưa map không có gợi ý / Cùng tên map khác nhau / Đã map / Tất cả (nhớ lựa chọn).
+  - Gộp các account cùng tên khách hàng thành 1 dòng – chọn mã một lần áp cho mọi account.
+  - Gợi ý có độ tin cậy (Chắc chắn / Khá chắc / Cần xem) và lý do: mã ERP trong tên, account cùng tên đã map, **khớp số tiền hóa đơn ↔ Nợ 138812 theo tháng**, trùng tên.
+  - Ô mã ERP gõ để tìm (mã hoặc tên); bỏ ô "Tìm mục…" thừa ở từng dòng.
+  - Sửa là nháp, thanh Lưu / Hoàn tác cố định cuối trang, lưu một lần; cảnh báo khi rời trang còn thay đổi chưa lưu.
+  - Nhấn đúp dòng: so số tiền theo tháng giữa hóa đơn và từng ứng viên ERP, bấm Chọn.
+  - Tìm kiếm gõ là lọc; sắp xếp theo số tiền (mặc định) / gần nhất / tên.
+
 ## 5.61.0
 - Đối chiếu hóa đơn – 138812: tab mới **Dữ liệu đã nạp** – bảng loại (BCCS / phát hành / thu cước) × tháng kèm số bút toán ERP 138812 theo tháng (báo "chưa có" nếu tháng chưa nạp sổ); nhật ký từng lần nạp (file, sheet, mới / thay / bỏ qua trùng, còn đang dùng); xem chi tiết và xoá theo lần nạp hoặc theo loại × tháng (giữ danh mục khách hàng, map ERP).
 - Nạp file trùng: thay vì chỉ dừng, cho chọn **Chỉ nạp dòng mới** hoặc **Thay dòng trùng bằng số liệu file mới** (giữ điều chỉnh âm BCCS đã đánh dấu), không phải chọn lại file.
