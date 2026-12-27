@@ -1,5 +1,10 @@
 # Lịch sử phiên bản
 
+## 5.64.0
+- Bảng giá gói cước (Doanh thu chưa thực hiện): sửa trực tiếp mã / đơn giá / tên, **+ Thêm gói**, **✕ Xoá** (khôi phục ↺ trước khi lưu), tìm gói; dòng mới / đã sửa / sẽ xoá có màu riêng.
+- Kiểm tra trùng mã, thiếu mã, đơn giá ≤ 0 – nút Lưu khoá tới khi hợp lệ; Lưu / Hoàn tác luôn ở đầu cửa sổ; hỏi xác nhận liệt kê thêm / sửa / xoá, cảnh báo khi xoá gói đang có giao dịch hoặc đổi đơn giá.
+- Cột "Đang dùng": số giao dịch thu cước đang nhận diện theo gói. Đổi mã gói → các giao dịch đã chọn gói tay chuyển theo mã mới.
+
 ## 5.63.0
 - Đối chiếu hóa đơn 138812 → tab mới **Doanh thu chưa thực hiện** (thu cước trả trước):
   - Bảng giá gói cước (nạp CSV / Excel có PRODUCT_CODE, PRICE hoặc nhập tay; gói mới được thêm, gói cũ cập nhật giá).

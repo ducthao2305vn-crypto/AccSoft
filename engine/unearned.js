@@ -19,7 +19,11 @@ function make(db, all, get, run) {
   const prices = () => setting('ue_prices', []).filter(p => s(p.code) && +p.price > 0);
   function setPrices(L) { const seen = new Set(), out = [];
     for (const p of [].concat(L || [])) { const code = s(p.code), price = +String(p.price ?? '').replace(/,/g, ''); if (!code || !(price > 0) || seen.has(nk(code))) continue; seen.add(nk(code)); out.push({ code, price: r2(price), name: s(p.name) }); }
+    // đổi mã gói → cập nhật các điều chỉnh tay đang trỏ tới mã cũ
+    for (const p of [].concat(L || [])) if (s(p.from) && s(p.code) && nk(p.from) !== nk(p.code)) run(`UPDATE ue_ov SET product=? WHERE upper(replace(replace(product,' ',''),'_',''))=?`, s(p.code), nk(p.from));
     put('ue_prices', out); return out; }
+  // số giao dịch thu cước đang nhận diện theo từng gói (để biết gói nào đang dùng trước khi sửa / xoá)
+  function priceUse() { const R = resolver(), M = {}; for (const l of all(`SELECT invoice, acc, total, amt_notax, service, product FROM inv_line`)) { const x = R.res(l); if (x.p && !(x.ov && x.ov.excl)) { const g = M[x.p.code] || (M[x.p.code] = { n: 0, pre: 0, amt: 0 }); g.n++; g.amt = r2(g.amt + (+l.total || 0)); if (x.n >= 2) g.pre++; } } return M; }
   // nạp bảng giá từ file: tìm dòng tiêu đề có cột mã gói + giá
   function importPrices(aoa, mode = 'merge') { const low = r => (r || []).map(c => s(c).toLowerCase()); const h = aoa.findIndex(r => { const L = low(r); return L.some(c => /product|gói|goi|package|code|mã/.test(c)) && L.some(c => /price|giá|gia|đơn giá/.test(c)); });
     if (h < 0) throw new Error('Không thấy cột mã gói (PRODUCT_CODE) và đơn giá (PRICE) trong file');
@@ -96,6 +100,6 @@ function make(db, all, get, run) {
       ['Lich phan bo', r.sched.map(x => ({ 'Tháng ghi nhận': x.ym, 'Doanh thu (gồm thuế)': x.t, 'Doanh thu (chưa thuế)': x.nt, 'Số GD': x.n }))],
       ['Xu huong', r.trend.map(x => ({ 'Cuối tháng': x.ym, 'Chưa thực hiện (gồm thuế)': x.t, 'Chưa thực hiện (chưa thuế)': x.nt, 'Số GD': x.n, ['Số dư sổ ' + r.cfg.revAcc]: x.erp ?? '' }))],
       ['Chua xac dinh goi', r.unk.map(x => ({ 'Ngày nộp': dmy(x.pay_date), Account: x.acc, 'Khách hàng': x.cust, 'Số hóa đơn': x.invoice, Service: x.service, 'Tổng tiền': x.total, 'Gói có thể': x.cand.join(', ') }))]]; }
-  return { report, book, prices, setPrices, importPrices, setOv, cfg, setCfg };
+  return { report, book, prices, priceUse, setPrices, importPrices, setOv, cfg, setCfg };
 }
 module.exports = { make, ymAdd, ymDiff };

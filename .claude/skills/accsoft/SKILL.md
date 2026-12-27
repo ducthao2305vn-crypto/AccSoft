@@ -850,3 +850,5 @@ await p.evaluate(()=>window.api.q('stats'));
 - 5.62.0: tab map 138812 = invMapTab (app.js) + INV.mapWork (gom theo nz(tên), sug score: mã trong tên 12, cùng tên đã map 10, khớp tiền 4/tháng ≤16, trùng từ 3/từ +4 khớp đủ; high ≥12 & cách ≥4) / mapCompare / setMapMany (WOPS). Nháp IVD Map; window.__pgDirty được go() kiểm tra. IVF.mv (bộ lọc), IVF.cs (sắp xếp).
 
 - 5.63.0: engine/unearned.js (settings ue_prices / ue_cfg, bảng ue_ov khoá invoice|acc); queries ueReport/ueBook/ueSetPrices/ueImportPrices/ueSetOv/ueSetCfg; IPC ue:prices, ue:export; inv_line.product; UI ueTab trong inv88 (IVF.tab='ue', IVF.ueAt).
+
+- 5.64.0: uePriceDrawer nháp (from = mã gốc, del = đánh dấu xoá), refresh tại chỗ khi gõ; UE.priceUse() đếm GD theo gói; setPrices đổi mã cập nhật ue_ov.product.
