@@ -14,7 +14,7 @@ function make(db, all, get, run) {
   try { db.exec(`ALTER TABLE inv_line ADD COLUMN product TEXT`); } catch { }
   const setting = (k, d) => { try { const v = (get(`SELECT v FROM settings WHERE k=?`, k) || {}).v; return v ? JSON.parse(v) : d; } catch { return d; } };
   const put = (k, v) => run(`INSERT INTO settings(k, v) VALUES(?, ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v`, k, JSON.stringify(v));
-  const CFG_DEF = { start: 'pay', tol: 0.02, inferAmt: true, revAcc: '3387' };
+  const CFG_DEF = { start: 'pay', tol: 0.02, guess: false, revAcc: '3387' }; // guess: đoán gói theo số tiền khi dòng không có mã gói (mặc định TẮT – chỉ tính gói có trong dữ liệu)
   const cfg = () => ({ ...CFG_DEF, ...setting('ue_cfg', {}) });
   const prices = () => setting('ue_prices', []).filter(p => s(p.code) && +p.price > 0);
   function setPrices(L) { const seen = new Set(), out = [];
@@ -43,10 +43,10 @@ function make(db, all, get, run) {
       const q = (+l.total || 0) / p.price; return { n: Math.max(1, Math.round(q)), base: 'total', off: true }; };
     return { P, C, OV, res(l) { const k = l.invoice + '|' + l.acc, ov = OV.get(k) || null; let p = null, how = '';
         if (ov && ov.product) { p = byK.get(nk(ov.product)) || null; how = 'người dùng chọn'; }
-        if (!p && l.product) { p = byK.get(nk(l.product)) || null; if (p) how = 'cột mã gói'; }
-        if (!p && l.service) { const t = nk(l.service); p = codesLong.find(x => t.includes(nk(x.code))) || null; if (p) how = 'cột Service'; }
-        if (!p) { const c = cust.get(l.acc); for (const f of c ? [c.fee, c.price] : []) { const L = byPrice.get(r2(f).toFixed(2)); if (f > 0 && L && L.length === 1) { p = L[0]; how = 'phí tháng trong danh mục KH'; break; } } }
-        let cand = []; if (!p && C.inferAmt && (+l.total || 0) > 0) { cand = P.filter(x => { const q = l.total / x.price; return q <= 60.5 && near(q, x.price); });
+        // gói theo DỮ LIỆU: cột gói cước của file thu cước (nếu có thì chỉ dùng cột này); không có → cột Service khớp đúng mã gói
+        if (!p && !(ov && ov.product)) { if (s(l.product)) { p = byK.get(nk(l.product)) || null; if (p) how = 'gói cước trong dữ liệu'; }
+          else if (l.service) { const t = nk(l.service), raw = ' ' + s(l.service).toUpperCase() + ' '; p = byK.get(t) || codesLong.find(x => raw.includes(' ' + s(x.code).toUpperCase() + ' ')) || null; if (p) how = 'cột Service'; } }
+        let cand = []; if (!p && !s(l.product) && C.guess && (+l.total || 0) > 0) { cand = P.filter(x => { const q = l.total / x.price; return q <= 60.5 && near(q, x.price); });
           if (cand.length === 1) { p = cand[0]; how = 'suy từ số tiền'; } }
         if (!p) return { k, ov, p: null, cand };
         const m = months(l, p), n = ov && +ov.months > 0 ? +ov.months : m.n;
@@ -84,12 +84,17 @@ function make(db, all, get, run) {
     const T = { asOf, n: pre.length, nLive: live.length, amt: r2(pre.reduce((a, r) => a + r.total, 0)), ueT: r2(live.reduce((a, r) => a + r.ueT, 0)), ueN: r2(live.reduce((a, r) => a + r.ueN, 0)), short, shortN,
       long: r2(live.reduce((a, r) => a + r.ueT, 0) - short), longN: r2(live.reduce((a, r) => a + r.ueN, 0) - shortN), off: live.filter(r => r.off).length, unk: unk.length, erp: erpBal(C.revAcc, asOf),
       newM: r2(pre.filter(r => r.ym_pay === asOf).reduce((a, r) => a + r.total, 0)), recM: r2(live.concat(rows.filter(r => r.left === 0 && r.end === asOf)).reduce((a, r) => a + (r.start <= asOf && r.end >= asOf ? r.total / r.n : 0), 0)) };
+    // gói cước có trong dữ liệu thu cước (đến mốc): trong danh mục → tính; ngoài danh mục → không tính
+    const PKM = new Map(prices().map(p => [nk(p.code), p.code])), PK = { has: k => PKM.has(k) }, dp = new Map(); let nProd = 0, nAll = 0;
+    for (const x of all(`SELECT coalesce(nullif(trim(product),''),'') pr, service sv, count(*) n, sum(total) a FROM inv_line WHERE ym_pay<=? GROUP BY 1,2`, asOf)) { nAll += x.n; if (x.pr) nProd += x.n;
+      const key = x.pr || x.sv || '', src = x.pr ? 'Gói cước' : 'Service', k = src + '|' + nk(key), g = dp.get(k) || dp.set(k, { code: PKM.get(nk(key)) || key, src, n: 0, amt: 0, inList: PK.has(nk(key)) }).get(k); g.n += x.n; g.amt = r2(g.amt + (+x.a || 0)); }
+    const dataPk = [...dp.values()].sort((a, b) => b.inList - a.inList || b.n - a.n).slice(0, 500);
     const months = all(`SELECT DISTINCT ym_pay m FROM inv_line WHERE ym_pay<>'' UNION SELECT ym FROM months`).map(x => x.m).filter(Boolean).sort();
-    return { months, asOf, T, rows: o.all ? rows.filter(r => r.n >= 2 || r.left > 0) : live, pkg: [...pk.values()].map(g => ({ ...g, amt: r2(g.amt), ueT: r2(g.ueT), ueN: r2(g.ueN) })).sort((a, b) => b.ueT - a.ueT || a.code.localeCompare(b.code)), sched, trend, unk: unk.slice(0, 3000), nUnk: unk.length, prices: prices(), cfg: C };
+    return { dataPk, nProd, nAll, months, asOf, T, rows: o.all ? rows.filter(r => r.n >= 2 || r.left > 0) : live, pkg: [...pk.values()].map(g => ({ ...g, amt: r2(g.amt), ueT: r2(g.ueT), ueN: r2(g.ueN) })).sort((a, b) => b.ueT - a.ueT || a.code.localeCompare(b.code)), sched, trend, unk: unk.slice(0, 3000), nUnk: unk.length, prices: prices(), cfg: C };
   }
   function setOv(k, o) { if (!o || (!s(o.product) && !(+o.months > 0) && !s(o.start) && !o.excl && !s(o.note))) { run(`DELETE FROM ue_ov WHERE k=?`, k); return { ok: 1 }; }
     run(`INSERT OR REPLACE INTO ue_ov(k, product, months, start, excl, note, at) VALUES(?,?,?,?,?,?, datetime('now','localtime'))`, k, s(o.product), +o.months > 0 ? Math.round(+o.months) : null, s(o.start), o.excl ? 1 : 0, s(o.note)); return { ok: 1 }; }
-  function setCfg(c) { const cur = cfg(), v = { start: c.start === 'bill' ? 'bill' : 'pay', tol: Math.min(1, Math.max(0, +c.tol || cur.tol)), inferAmt: c.inferAmt !== false, revAcc: s(c.revAcc) || '3387' }; put('ue_cfg', v); return v; }
+  function setCfg(c) { const cur = cfg(), v = { start: c.start === 'bill' ? 'bill' : 'pay', tol: Math.min(1, Math.max(0, +c.tol || cur.tol)), guess: !!c.guess, revAcc: s(c.revAcc) || '3387' }; put('ue_cfg', v); return v; }
   // sổ Excel: tổng hợp, theo gói, chi tiết, lịch phân bổ, xu hướng, chưa xác định gói
   function book(asOf) { const r = report(asOf, { all: true }), T = r.T, dmy = d => s(d).slice(0, 10).split('-').reverse().join('/');
     return [['Tong hop', [['DOANH THU CHƯA THỰC HIỆN – THU CƯỚC TRẢ TRƯỚC'], ['Tại cuối tháng', r.asOf], [], ['Chỉ tiêu', 'Tổng tiền (gồm thuế)', 'Chưa thuế'],

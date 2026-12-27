@@ -35,7 +35,7 @@ function make(db, all, get, run) {
     // Chống nạp trùng: hóa đơn (số HĐ + account) đã có trong dữ liệu từ lần nạp trước → cảnh báo, KHÔNG nạp cả file
     const FX = [], exL = new Set(all(`SELECT invoice||'|'||acc k FROM inv_line`).map(r => r.k)), exI = new Set(all(`SELECT invoice||'|'||acc k FROM inv_issue`).map(r => r.k)), dupEx = [];
     const chk = (set, inv, acc, info) => { if (set.has(inv + '|' + acc)) { dupEx.push(info); return true; } return false; };
-    let nC = 0, nL = 0, dup = 0, nI = 0, dupI = 0, nB = 0, dupB = 0, fixB = 0, sheetC = '', sheetL = '', sheetI = '', sheetB = '';
+    let prodCol = '', nC = 0, nL = 0, dup = 0, nI = 0, dupI = 0, nB = 0, dupB = 0, fixB = 0, sheetC = '', sheetL = '', sheetI = '', sheetB = '';
     db.exec('BEGIN'); try {
       BID = run(`INSERT INTO inv_batch(file, at, sheets, how) VALUES(?, datetime('now','localtime'), ?, ?)`, String(file || ''), Object.keys(sheets).join(', '), REP ? 'replace' : force ? 'skip' : 'new').lastInsertRowid;
       if (mode === 'replace') { run(`DELETE FROM inv_line`); } if (mode === 'replaceIssue') run(`DELETE FROM inv_issue`);
@@ -81,6 +81,12 @@ function make(db, all, get, run) {
         h = aoa.findIndex(r => low(r).some(c => c === 'invoice no') && low(r).some(c => c === 'subscriber'));
         if (h >= 0) { const H = low(aoa[h]), c = re => H.findIndex(x => re.test(x)); sheetL = name;
           const C = { pd: c(/^pay date$/), con: c(/^contract no$/), acc: c(/^subscriber$/), cust: c(/^customer name$/), nt: c(/amount not tax/), at: c(/^amount tax$/), tot: c(/^total amount$/), inv: c(/^invoice no$/), col: c(/collection code/), st: c(/payment staff/), svc: c(/^service$/), ymb: c(/year_month/), prod: c(/^product[ _]?(code|name)?$|^package|gói cước|goi cuoc|^plan$|tariff|^offer/) };
+          // không có tiêu đề gói cước quen thuộc → dò cột có giá trị trùng mã gói trong bảng giá (Doanh thu chưa thực hiện)
+          if (C.prod < 0) { let PK = new Set(); try { PK = new Set(JSON.parse((get(`SELECT v FROM settings WHERE k='ue_prices'`) || {}).v || '[]').map(p => String(p.code || '').toUpperCase().replace(/[\s_\-.]+/g, ''))); } catch { }
+            if (PK.size) { const used = new Set(Object.values(C).filter(i => i >= 0 && i !== C.svc)), body = aoa.slice(h + 1, h + 1001); let best = -1, bestN = 0;
+              for (let j = 0; j < H.length; j++) { if (used.has(j)) continue; let n = 0, ne = 0; for (const r of body) { const v = s(r[j]); if (!v) continue; ne++; if (PK.has(v.toUpperCase().replace(/[\s_\-.]+/g, ''))) n++; } if (n > bestN && n >= Math.max(3, ne * 0.05)) { best = j; bestN = n; } }
+              if (best >= 0 && best !== C.svc) C.prod = best; } }
+          prodCol = C.prod >= 0 ? (aoa[h][C.prod] || '') : '';
           for (const r of aoa.slice(h + 1)) { if (typeof r[0] !== 'number' && !/^\d+$/.test(s(r[0]))) continue; const acc = s(r[C.acc]).toLowerCase(); if (!acc) continue;
             const pd = dmy(r[C.pd]), ymb = ymOf(r[C.ymb]) || pd.slice(0, 7);
             if (C.prod >= 0 && s(r[C.prod])) run(`UPDATE inv_line SET product=? WHERE invoice=? AND acc=? AND coalesce(product,'')=''`, s(r[C.prod]), s(r[C.inv]), acc); // bổ sung mã gói cho dòng đã nạp
@@ -98,7 +104,7 @@ function make(db, all, get, run) {
       db.exec('COMMIT');
     } catch (e) { try { db.exec('ROLLBACK'); } catch { } throw e; }
     if (!sheetC && !sheetL && !sheetI && !sheetB) throw new Error('Không thấy sheet danh mục (Account + Code ERP), sheet thu cước (Invoice no + Subscriber + Pay date) hoặc sheet phát hành hóa đơn (số hóa đơn + account + ngày phát hành / kỳ cước)');
-    return { batch: BID, nRep, nSkipEx: REP ? 0 : dupEx.length, nC, nL, dup, nI, dupI, nB, dupB, fixB, sheetB, bccs: get(`SELECT count(*) n FROM inv_issue WHERE kind='bccs'`).n, sheetC, sheetL, sheetI, issues: get(`SELECT count(*) n FROM inv_issue`).n, cust: get(`SELECT count(*) n FROM inv_cust`).n, lines: get(`SELECT count(*) n FROM inv_line`).n };
+    return { prodCol: String(prodCol || ''), batch: BID, nRep, nSkipEx: REP ? 0 : dupEx.length, nC, nL, dup, nI, dupI, nB, dupB, fixB, sheetB, bccs: get(`SELECT count(*) n FROM inv_issue WHERE kind='bccs'`).n, sheetC, sheetL, sheetI, issues: get(`SELECT count(*) n FROM inv_issue`).n, cust: get(`SELECT count(*) n FROM inv_cust`).n, lines: get(`SELECT count(*) n FROM inv_line`).n };
   }
 
   // Đối tượng ERP của TK (mã + tên) để chọn khi map

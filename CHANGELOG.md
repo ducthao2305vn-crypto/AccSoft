@@ -1,5 +1,10 @@
 # Lịch sử phiên bản
 
+## 5.66.0
+- Doanh thu chưa thực hiện chỉ tính theo **gói cước có trong dữ liệu thu cước**: dòng có mã gói nằm trong bảng giá mới tính; gói ngoài bảng giá (trả sau, khuyến mại…) không tính. Bỏ đoán gói theo phí tháng / số tiền (còn tuỳ chọn "Đoán gói theo số tiền" cho dòng không có mã gói, mặc định tắt). Số tháng vẫn = số tiền ÷ đơn giá gói.
+- Nạp file thu cước lưu mã gói: nhận cột Product code / Package / Gói cước…; tiêu đề khác thì tự dò cột có giá trị trùng mã gói trong bảng giá. Thông báo nạp ghi rõ cột gói cước đã dùng. Nạp lại file (chọn "Chỉ nạp dòng mới") bổ sung mã gói cho dòng đã nạp.
+- Bảng mới **Gói cước trong dữ liệu thu cước**: từng gói, số giao dịch, tổng tiền, có / không trong bảng giá (tính / không tính), nút thêm gói vào bảng giá; cảnh báo khi dữ liệu chưa có cột gói cước.
+
 ## 5.65.0
 - Doanh thu chưa thực hiện: **Bảng tính từng hóa đơn** tại mốc báo cáo – tổng tiền, số tháng × phân bổ / tháng, từ → đến, đã thực hiện (tiền + số tháng), chưa thực hiện (tiền + số tháng), dòng cộng; lọc Còn số dư / Đã thực hiện hết / Tất cả hóa đơn trả trước; ghi rõ công thức.
 - Bấm một hóa đơn: lịch từng tháng (doanh thu tháng, lũy kế đã thực hiện, còn chưa thực hiện, trạng thái), đánh dấu tháng mốc báo cáo, diễn giải phép tính.

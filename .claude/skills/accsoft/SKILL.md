@@ -854,3 +854,5 @@ await p.evaluate(()=>window.api.q('stats'));
 - 5.64.0: uePriceDrawer nháp (from = mã gốc, del = đánh dấu xoá), refresh tại chỗ khi gõ; UE.priceUse() đếm GD theo gói; setPrices đổi mã cập nhật ue_ov.product.
 
 - 5.65.0: UE rows có mT/mN (làm tròn), recT/recN = mT×done (done≥n → tổng), ueT = total − recT; report {all:true} trả mọi HĐ trả trước; UI #ueDet + ueSchedDrawer (lịch từng tháng), IVF.ueShow.
+
+- 5.66.0: UE resolver: ov.product → inv_line.product (nếu có thì chỉ dùng cột này, ngoài bảng giá = không tính) → service khớp đúng mã; cfg.guess (mặc định false) mới suy theo số tiền. importBook dò cột gói theo giá trị khớp ue_prices khi không có tiêu đề, trả prodCol. report trả dataPk / nProd / nAll.
