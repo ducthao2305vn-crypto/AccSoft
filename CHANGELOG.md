@@ -1,5 +1,11 @@
 # Lịch sử phiên bản
 
+## 5.65.0
+- Doanh thu chưa thực hiện: **Bảng tính từng hóa đơn** tại mốc báo cáo – tổng tiền, số tháng × phân bổ / tháng, từ → đến, đã thực hiện (tiền + số tháng), chưa thực hiện (tiền + số tháng), dòng cộng; lọc Còn số dư / Đã thực hiện hết / Tất cả hóa đơn trả trước; ghi rõ công thức.
+- Bấm một hóa đơn: lịch từng tháng (doanh thu tháng, lũy kế đã thực hiện, còn chưa thực hiện, trạng thái), đánh dấu tháng mốc báo cáo, diễn giải phép tính.
+- Phân bổ / tháng làm tròn 2 số, tháng cuối nhận phần lẻ: đã thực hiện + chưa thực hiện = tổng tiền; lịch phân bổ khớp số dư.
+- Excel sheet Chi tiết: mọi hóa đơn trả trước, thêm Phân bổ / tháng, Đã thực hiện (tiền), Trạng thái, Cách tính.
+
 ## 5.64.0
 - Bảng giá gói cước (Doanh thu chưa thực hiện): sửa trực tiếp mã / đơn giá / tên, **+ Thêm gói**, **✕ Xoá** (khôi phục ↺ trước khi lưu), tìm gói; dòng mới / đã sửa / sẽ xoá có màu riêng.
 - Kiểm tra trùng mã, thiếu mã, đơn giá ≤ 0 – nút Lưu khoá tới khi hợp lệ; Lưu / Hoàn tác luôn ở đầu cửa sổ; hỏi xác nhận liệt kê thêm / sửa / xoá, cảnh báo khi xoá gói đang có giao dịch hoặc đổi đơn giá.

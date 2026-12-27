@@ -852,3 +852,5 @@ await p.evaluate(()=>window.api.q('stats'));
 - 5.63.0: engine/unearned.js (settings ue_prices / ue_cfg, bảng ue_ov khoá invoice|acc); queries ueReport/ueBook/ueSetPrices/ueImportPrices/ueSetOv/ueSetCfg; IPC ue:prices, ue:export; inv_line.product; UI ueTab trong inv88 (IVF.tab='ue', IVF.ueAt).
 
 - 5.64.0: uePriceDrawer nháp (from = mã gốc, del = đánh dấu xoá), refresh tại chỗ khi gõ; UE.priceUse() đếm GD theo gói; setPrices đổi mã cập nhật ue_ov.product.
+
+- 5.65.0: UE rows có mT/mN (làm tròn), recT/recN = mT×done (done≥n → tổng), ueT = total − recT; report {all:true} trả mọi HĐ trả trước; UI #ueDet + ueSchedDrawer (lịch từng tháng), IVF.ueShow.
