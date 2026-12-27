@@ -1,0 +1,101 @@
+'use strict';
+// Doanh thu chưa thực hiện của thu cước trả trước (inv_line – báo cáo thu cước).
+// Gói cước trả trước có trong bảng giá (người dùng nạp / sửa, thêm gói mới bất kỳ lúc nào).
+// Số tháng thu trước = số tiền ÷ đơn giá gói. Tháng bắt đầu ghi 1 tháng doanh thu, các tháng còn lại là doanh thu chưa thực hiện,
+// phân bổ đều mỗi tháng 1 phần. Tại cuối tháng M: chưa thực hiện = số tiền × (số tháng chưa tới hạn) / số tháng.
+const s = v => v == null ? '' : String(v).replace(/\s+/g, ' ').trim();
+const nk = v => s(v).toUpperCase().replace(/[\s_\-.]+/g, ''); // khoá so khớp mã gói: bỏ khoảng trắng, gạch
+const ymAdd = (ym, n) => { const [y, m] = ym.split('-').map(Number), t = y * 12 + (m - 1) + n; return `${Math.floor(t / 12)}-${String(t % 12 + 1).padStart(2, '0')}`; };
+const ymDiff = (a, b) => { const [y1, m1] = a.split('-').map(Number), [y2, m2] = b.split('-').map(Number); return (y2 - y1) * 12 + (m2 - m1); };
+const r2 = v => Math.round((+v || 0) * 100) / 100;
+
+function make(db, all, get, run) {
+  db.exec(`CREATE TABLE IF NOT EXISTS ue_ov(k TEXT PRIMARY KEY, product TEXT, months INTEGER, start TEXT, excl INTEGER, note TEXT, at TEXT)`);
+  try { db.exec(`ALTER TABLE inv_line ADD COLUMN product TEXT`); } catch { }
+  const setting = (k, d) => { try { const v = (get(`SELECT v FROM settings WHERE k=?`, k) || {}).v; return v ? JSON.parse(v) : d; } catch { return d; } };
+  const put = (k, v) => run(`INSERT INTO settings(k, v) VALUES(?, ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v`, k, JSON.stringify(v));
+  const CFG_DEF = { start: 'pay', tol: 0.02, inferAmt: true, revAcc: '3387' };
+  const cfg = () => ({ ...CFG_DEF, ...setting('ue_cfg', {}) });
+  const prices = () => setting('ue_prices', []).filter(p => s(p.code) && +p.price > 0);
+  function setPrices(L) { const seen = new Set(), out = [];
+    for (const p of [].concat(L || [])) { const code = s(p.code), price = +String(p.price ?? '').replace(/,/g, ''); if (!code || !(price > 0) || seen.has(nk(code))) continue; seen.add(nk(code)); out.push({ code, price: r2(price), name: s(p.name) }); }
+    put('ue_prices', out); return out; }
+  // nạp bảng giá từ file: tìm dòng tiêu đề có cột mã gói + giá
+  function importPrices(aoa, mode = 'merge') { const low = r => (r || []).map(c => s(c).toLowerCase()); const h = aoa.findIndex(r => { const L = low(r); return L.some(c => /product|gói|goi|package|code|mã/.test(c)) && L.some(c => /price|giá|gia|đơn giá/.test(c)); });
+    if (h < 0) throw new Error('Không thấy cột mã gói (PRODUCT_CODE) và đơn giá (PRICE) trong file');
+    const H = low(aoa[h]), ci = H.findIndex(c => /product|gói|goi|package|code|mã/.test(c)), pi = H.findIndex(c => /price|giá|gia/.test(c)), ni = H.findIndex((c, i) => i !== ci && /name|tên|mô tả|desc/.test(c));
+    const cur = mode === 'replace' ? [] : prices(), M = new Map(cur.map(p => [nk(p.code), p])); let nNew = 0, nUpd = 0;
+    for (const r of aoa.slice(h + 1)) { const code = s(r[ci]), price = +String(r[pi] ?? '').replace(/,/g, ''); if (!code || !(price > 0)) continue; const o = M.get(nk(code));
+      if (o) { if (r2(o.price) !== r2(price)) nUpd++; o.price = r2(price); if (ni >= 0 && s(r[ni])) o.name = s(r[ni]); } else { M.set(nk(code), { code, price: r2(price), name: ni >= 0 ? s(r[ni]) : '' }); nNew++; } }
+    const out = setPrices([...M.values()]); return { n: out.length, nNew, nUpd }; }
+
+  // ---- xác định gói / số tháng của từng dòng thu cước ----
+  function resolver() { const P = prices(), C = cfg(), byK = new Map(P.map(p => [nk(p.code), p])), codesLong = [...P].sort((a, b) => nk(b.code).length - nk(a.code).length);
+    const byPrice = new Map(); for (const p of P) { const k = r2(p.price).toFixed(2); (byPrice.get(k) || byPrice.set(k, []).get(k)).push(p); }
+    const cust = new Map(all(`SELECT acc, price, fee FROM inv_cust`).map(c => [c.acc, c])), OV = new Map(all(`SELECT * FROM ue_ov`).map(o => [o.k, o]));
+    const near = (q, p) => { const n = Math.round(q); return n >= 1 && Math.abs(q - n) * p <= Math.max(C.tol, Math.abs(q * p) * 0.0005); }; // lệch tối đa 0.02 USD / 0.05% số tiền
+    // số tháng theo giá: thử Tổng tiền rồi Chưa thuế; lệch giá → làm tròn, gắn cờ
+    const months = (l, p) => { for (const v of [l.total, l.amt_notax]) { const q = (+v || 0) / p.price; if (near(q, p.price)) return { n: Math.round(q), base: v === l.total ? 'total' : 'notax', off: false }; }
+      const q = (+l.total || 0) / p.price; return { n: Math.max(1, Math.round(q)), base: 'total', off: true }; };
+    return { P, C, OV, res(l) { const k = l.invoice + '|' + l.acc, ov = OV.get(k) || null; let p = null, how = '';
+        if (ov && ov.product) { p = byK.get(nk(ov.product)) || null; how = 'người dùng chọn'; }
+        if (!p && l.product) { p = byK.get(nk(l.product)) || null; if (p) how = 'cột mã gói'; }
+        if (!p && l.service) { const t = nk(l.service); p = codesLong.find(x => t.includes(nk(x.code))) || null; if (p) how = 'cột Service'; }
+        if (!p) { const c = cust.get(l.acc); for (const f of c ? [c.fee, c.price] : []) { const L = byPrice.get(r2(f).toFixed(2)); if (f > 0 && L && L.length === 1) { p = L[0]; how = 'phí tháng trong danh mục KH'; break; } } }
+        let cand = []; if (!p && C.inferAmt && (+l.total || 0) > 0) { cand = P.filter(x => { const q = l.total / x.price; return q <= 60.5 && near(q, x.price); });
+          if (cand.length === 1) { p = cand[0]; how = 'suy từ số tiền'; } }
+        if (!p) return { k, ov, p: null, cand };
+        const m = months(l, p), n = ov && +ov.months > 0 ? +ov.months : m.n;
+        return { k, ov, p, how, n, off: m.off && !(ov && +ov.months > 0), base: m.base, cand: [] }; } };
+  }
+  const C0 = () => cfg();
+  // dòng thu cước đến hết tháng asOf, đã gắn gói
+  function lines(asOf) { const R = resolver(), C = R.C, out = [], unk = [];
+    for (const l of all(`SELECT rowid rid, pay_date, ym_pay, ym_bill, acc, cust, amt_notax, amt_tax, total, invoice, service, product, collection, staff FROM inv_line WHERE ym_pay<=? ORDER BY pay_date`, asOf)) {
+      const x = R.res(l); if (x.ov && x.ov.excl) continue;
+      if (!x.p) { if (x.cand.length > 1) unk.push({ ...l, k: x.k, cand: x.cand.map(c => c.code) }); continue; }
+      const S = (x.ov && x.ov.start) || (C.start === 'bill' && l.ym_bill ? l.ym_bill : l.ym_pay), n = x.n, E = ymAdd(S, n - 1);
+      const done = Math.max(0, Math.min(n, ymDiff(S, asOf) + 1)), notax = +l.amt_notax || (+l.total || 0) - (+l.amt_tax || 0);
+      out.push({ ...l, k: x.k, code: x.p.code, price: x.p.price, how: x.how, off: x.off, n, start: S, end: E, done, left: n - done,
+        ueT: r2(l.total * (n - done) / n), ueN: r2(notax * (n - done) / n), recT: r2(l.total * done / n), notax: r2(notax), ov: !!x.ov });
+    }
+    return { rows: out, unk, C }; }
+  // số dư TK doanh thu chưa thực hiện trên sổ (đối chiếu)
+  const erpBal = (acc, asOf) => { try { const a = String(acc || '3387') + '%'; const r = get(`SELECT coalesce(sum(CASE WHEN acc_credit LIKE ? THEN amount ELSE 0 END),0) - coalesce(sum(CASE WHEN acc_debit LIKE ? THEN amount ELSE 0 END),0) b, count(*) n FROM entries WHERE ym<=? AND (acc_credit LIKE ? OR acc_debit LIKE ?)`, a, a, asOf, a, a); return r.n ? r2(r.b) : null; } catch { return null; } };
+  function report(asOf, o = {}) {
+    asOf = s(asOf) || (get(`SELECT max(ym_pay) m FROM inv_line`) || {}).m || ''; if (!asOf) return { asOf, rows: [], pkg: [], sched: [], trend: [], unk: [], prices: prices(), cfg: C0(), T: {} };
+    const { rows, unk, C } = lines(asOf), live = rows.filter(r => r.left > 0), pre = rows.filter(r => r.n >= 2);
+    const pk = new Map(); for (const r of pre) { const g = pk.get(r.code) || pk.set(r.code, { code: r.code, price: r.price, n: 0, nLive: 0, amt: 0, ueT: 0, ueN: 0, months: 0 }).get(r.code); g.n++; g.amt += r.total; g.months += r.n; if (r.left > 0) { g.nLive++; g.ueT += r.ueT; g.ueN += r.ueN; } }
+    for (const p of prices()) if (!pk.has(p.code)) pk.set(p.code, { code: p.code, price: p.price, n: 0, nLive: 0, amt: 0, ueT: 0, ueN: 0, months: 0 });
+    // lịch phân bổ: doanh thu sẽ ghi nhận từng tháng sau asOf
+    const SC = new Map(); for (const r of live) { const aT = r.total / r.n, aN = r.notax / r.n; for (let i = r.done; i < r.n; i++) { const m = ymAdd(r.start, i), mm = m <= asOf ? ymAdd(asOf, 1) : m, g = SC.get(mm) || SC.set(mm, { ym: mm, t: 0, nt: 0, n: 0 }).get(mm); g.t += aT; g.nt += aN; g.n++; } }
+    const sched = [...SC.values()].sort((a, b) => a.ym.localeCompare(b.ym)).map(x => ({ ...x, t: r2(x.t), nt: r2(x.nt) })), lim12 = ymAdd(asOf, 12);
+    const short = r2(sched.filter(x => x.ym <= lim12).reduce((a, x) => a + x.t, 0)), shortN = r2(sched.filter(x => x.ym <= lim12).reduce((a, x) => a + x.nt, 0));
+    // xu hướng số dư 12 tháng gần nhất (tính lại theo từng mốc)
+    const trend = []; if (o.trend !== false) { const L = lines(asOf).rows; for (let i = 11; i >= 0; i--) { const m = ymAdd(asOf, -i); let t = 0, nt = 0, n = 0;
+        for (const r of L) { if (r.ym_pay > m) continue; const d = Math.max(0, Math.min(r.n, ymDiff(r.start, m) + 1)); if (d < r.n) { t += r.total * (r.n - d) / r.n; nt += r.notax * (r.n - d) / r.n; n++; } }
+        trend.push({ ym: m, t: r2(t), nt: r2(nt), n, erp: erpBal(C.revAcc, m) }); } }
+    const T = { asOf, n: pre.length, nLive: live.length, amt: r2(pre.reduce((a, r) => a + r.total, 0)), ueT: r2(live.reduce((a, r) => a + r.ueT, 0)), ueN: r2(live.reduce((a, r) => a + r.ueN, 0)), short, shortN,
+      long: r2(live.reduce((a, r) => a + r.ueT, 0) - short), longN: r2(live.reduce((a, r) => a + r.ueN, 0) - shortN), off: live.filter(r => r.off).length, unk: unk.length, erp: erpBal(C.revAcc, asOf),
+      newM: r2(pre.filter(r => r.ym_pay === asOf).reduce((a, r) => a + r.total, 0)), recM: r2(live.concat(rows.filter(r => r.left === 0 && r.end === asOf)).reduce((a, r) => a + (r.start <= asOf && r.end >= asOf ? r.total / r.n : 0), 0)) };
+    const months = all(`SELECT DISTINCT ym_pay m FROM inv_line WHERE ym_pay<>'' UNION SELECT ym FROM months`).map(x => x.m).filter(Boolean).sort();
+    return { months, asOf, T, rows: o.all ? rows : live, pkg: [...pk.values()].map(g => ({ ...g, amt: r2(g.amt), ueT: r2(g.ueT), ueN: r2(g.ueN) })).sort((a, b) => b.ueT - a.ueT || a.code.localeCompare(b.code)), sched, trend, unk: unk.slice(0, 3000), nUnk: unk.length, prices: prices(), cfg: C };
+  }
+  function setOv(k, o) { if (!o || (!s(o.product) && !(+o.months > 0) && !s(o.start) && !o.excl && !s(o.note))) { run(`DELETE FROM ue_ov WHERE k=?`, k); return { ok: 1 }; }
+    run(`INSERT OR REPLACE INTO ue_ov(k, product, months, start, excl, note, at) VALUES(?,?,?,?,?,?, datetime('now','localtime'))`, k, s(o.product), +o.months > 0 ? Math.round(+o.months) : null, s(o.start), o.excl ? 1 : 0, s(o.note)); return { ok: 1 }; }
+  function setCfg(c) { const cur = cfg(), v = { start: c.start === 'bill' ? 'bill' : 'pay', tol: Math.min(1, Math.max(0, +c.tol || cur.tol)), inferAmt: c.inferAmt !== false, revAcc: s(c.revAcc) || '3387' }; put('ue_cfg', v); return v; }
+  // sổ Excel: tổng hợp, theo gói, chi tiết, lịch phân bổ, xu hướng, chưa xác định gói
+  function book(asOf) { const r = report(asOf), T = r.T, dmy = d => s(d).slice(0, 10).split('-').reverse().join('/');
+    return [['Tong hop', [['DOANH THU CHƯA THỰC HIỆN – THU CƯỚC TRẢ TRƯỚC'], ['Tại cuối tháng', r.asOf], [], ['Chỉ tiêu', 'Tổng tiền (gồm thuế)', 'Chưa thuế'],
+        ['Doanh thu chưa thực hiện cuối kỳ', T.ueT, T.ueN], ['  – Phân bổ trong 12 tháng tới (ngắn hạn)', T.short, T.shortN], ['  – Phân bổ sau 12 tháng (dài hạn)', T.long, T.longN],
+        ['Số giao dịch còn số dư', T.nLive], ['Số dư TK ' + r.cfg.revAcc + ' trên sổ', T.erp ?? 'không có'], ['Chênh lệch (bảng tính − sổ)', T.erp == null ? '' : r2(T.ueN - T.erp)], [],
+        ['Quy tắc', 'Số tháng = số tiền ÷ đơn giá gói; tháng bắt đầu (' + (r.cfg.start === 'bill' ? 'kỳ cước' : 'tháng nộp tiền') + ') ghi nhận 1 tháng doanh thu, phần còn lại phân bổ đều các tháng sau']]],
+      ['Theo goi', r.pkg.map(g => ({ 'Mã gói': g.code, 'Đơn giá': g.price, 'Số GD trả trước': g.n, 'Tổng thu': g.amt, 'Tổng số tháng': g.months, 'GD còn số dư': g.nLive, 'Chưa thực hiện (gồm thuế)': g.ueT, 'Chưa thực hiện (chưa thuế)': g.ueN }))],
+      ['Chi tiet', r.rows.map(x => ({ 'Ngày nộp': dmy(x.pay_date), 'Kỳ cước': x.ym_bill, Account: x.acc, 'Khách hàng': x.cust, 'Số hóa đơn': x.invoice, Service: x.service, 'Mã gói': x.code, 'Nhận diện gói': x.how, 'Đơn giá': x.price, 'Số tháng': x.n,
+        'Tháng bắt đầu': x.start, 'Tháng kết thúc': x.end, 'Tổng tiền': x.total, 'Chưa thuế': x.notax, 'Đã ghi nhận (tháng)': x.done, 'Còn lại (tháng)': x.left, 'Chưa thực hiện (gồm thuế)': x.ueT, 'Chưa thực hiện (chưa thuế)': x.ueN, 'Lệch giá gói': x.off ? 'x' : '', 'Điều chỉnh tay': x.ov ? 'x' : '' }))],
+      ['Lich phan bo', r.sched.map(x => ({ 'Tháng ghi nhận': x.ym, 'Doanh thu (gồm thuế)': x.t, 'Doanh thu (chưa thuế)': x.nt, 'Số GD': x.n }))],
+      ['Xu huong', r.trend.map(x => ({ 'Cuối tháng': x.ym, 'Chưa thực hiện (gồm thuế)': x.t, 'Chưa thực hiện (chưa thuế)': x.nt, 'Số GD': x.n, ['Số dư sổ ' + r.cfg.revAcc]: x.erp ?? '' }))],
+      ['Chua xac dinh goi', r.unk.map(x => ({ 'Ngày nộp': dmy(x.pay_date), Account: x.acc, 'Khách hàng': x.cust, 'Số hóa đơn': x.invoice, Service: x.service, 'Tổng tiền': x.total, 'Gói có thể': x.cand.join(', ') }))]]; }
+  return { report, book, prices, setPrices, importPrices, setOv, cfg, setCfg };
+}
+module.exports = { make, ymAdd, ymDiff };

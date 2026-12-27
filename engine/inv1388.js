@@ -12,6 +12,7 @@ function make(db, all, get, run) {
     CREATE INDEX IF NOT EXISTS ix_inv_issue_acc ON inv_issue(acc)`);
   for (const c of ['kind TEXT', 'shop TEXT', 'staff TEXT', 'txtype TEXT', 'neg_adj INTEGER', 'batch INTEGER']) { try { db.exec(`ALTER TABLE inv_issue ADD COLUMN ${c}`); } catch { } }
   try { db.exec(`ALTER TABLE inv_line ADD COLUMN batch INTEGER`); } catch { }
+  try { db.exec(`ALTER TABLE inv_line ADD COLUMN product TEXT`); } catch { }
   // Nhật ký các lần nạp file (xem lại / xoá theo lần nạp)
   db.exec(`CREATE TABLE IF NOT EXISTS inv_batch(id INTEGER PRIMARY KEY, file TEXT, at TEXT, sheets TEXT, how TEXT, n_new INTEGER, n_rep INTEGER, n_skip INTEGER, n_cust INTEGER, n_fix INTEGER);
     CREATE INDEX IF NOT EXISTS ix_inv_issue_b ON inv_issue(batch); CREATE INDEX IF NOT EXISTS ix_inv_line_b ON inv_line(batch)`);
@@ -79,12 +80,13 @@ function make(db, all, get, run) {
             continue; } }
         h = aoa.findIndex(r => low(r).some(c => c === 'invoice no') && low(r).some(c => c === 'subscriber'));
         if (h >= 0) { const H = low(aoa[h]), c = re => H.findIndex(x => re.test(x)); sheetL = name;
-          const C = { pd: c(/^pay date$/), con: c(/^contract no$/), acc: c(/^subscriber$/), cust: c(/^customer name$/), nt: c(/amount not tax/), at: c(/^amount tax$/), tot: c(/^total amount$/), inv: c(/^invoice no$/), col: c(/collection code/), st: c(/payment staff/), svc: c(/^service$/), ymb: c(/year_month/) };
+          const C = { pd: c(/^pay date$/), con: c(/^contract no$/), acc: c(/^subscriber$/), cust: c(/^customer name$/), nt: c(/amount not tax/), at: c(/^amount tax$/), tot: c(/^total amount$/), inv: c(/^invoice no$/), col: c(/collection code/), st: c(/payment staff/), svc: c(/^service$/), ymb: c(/year_month/), prod: c(/^product[ _]?(code|name)?$|^package|gói cước|goi cuoc|^plan$|tariff|^offer/) };
           for (const r of aoa.slice(h + 1)) { if (typeof r[0] !== 'number' && !/^\d+$/.test(s(r[0]))) continue; const acc = s(r[C.acc]).toLowerCase(); if (!acc) continue;
             const pd = dmy(r[C.pd]), ymb = ymOf(r[C.ymb]) || pd.slice(0, 7);
+            if (C.prod >= 0 && s(r[C.prod])) run(`UPDATE inv_line SET product=? WHERE invoice=? AND acc=? AND coalesce(product,'')=''`, s(r[C.prod]), s(r[C.inv]), acc); // bổ sung mã gói cho dòng đã nạp
             if (dupHandle(exL, 'inv_line', s(r[C.inv]), acc, { sheet: name, kind: 'Thu cước', invoice: s(r[C.inv]), acc, ym: ymb, amt: num(r[C.tot]) })) continue;
-            const x = run(`INSERT OR IGNORE INTO inv_line(pay_date, ym_pay, ym_bill, contract, acc, cust, amt_notax, amt_tax, total, invoice, collection, staff, service, src, batch) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-              pd, pd.slice(0, 7), ymb, s(r[C.con]), acc, s(r[C.cust]), num(r[C.nt]), num(r[C.at]), num(r[C.tot]), s(r[C.inv]), s(r[C.col]), s(r[C.st]), s(r[C.svc]), name, BID);
+            const x = run(`INSERT OR IGNORE INTO inv_line(pay_date, ym_pay, ym_bill, contract, acc, cust, amt_notax, amt_tax, total, invoice, collection, staff, service, src, batch, product) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+              pd, pd.slice(0, 7), ymb, s(r[C.con]), acc, s(r[C.cust]), num(r[C.nt]), num(r[C.at]), num(r[C.tot]), s(r[C.inv]), s(r[C.col]), s(r[C.st]), s(r[C.svc]), name, BID, C.prod >= 0 ? s(r[C.prod]) : null);
             if (x.changes) nL++; else dup++;
             if (!get(`SELECT 1 x FROM inv_cust WHERE acc=?`, acc)) run(`INSERT INTO inv_cust(acc, name, erp_code, updated_at) VALUES(?,?, '', datetime('now','localtime'))`, acc, s(r[C.cust])); }
         }

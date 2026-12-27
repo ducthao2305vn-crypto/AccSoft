@@ -1,5 +1,15 @@
 # Lịch sử phiên bản
 
+## 5.63.0
+- Đối chiếu hóa đơn 138812 → tab mới **Doanh thu chưa thực hiện** (thu cước trả trước):
+  - Bảng giá gói cước (nạp CSV / Excel có PRODUCT_CODE, PRICE hoặc nhập tay; gói mới được thêm, gói cũ cập nhật giá).
+  - Nhận diện gói của từng dòng thu cước: cột mã gói (Product code / Package nếu file có) → cột Service → phí tháng trong danh mục khách hàng → suy từ số tiền (chỉ khi khớp duy nhất 1 gói).
+  - Số tháng = số tiền ÷ đơn giá; tháng bắt đầu (tháng nộp tiền hoặc kỳ cước) ghi 1 tháng doanh thu, phần còn lại phân bổ đều.
+  - Chọn mốc cuối tháng bất kỳ: số dư chưa thực hiện (gồm thuế / chưa thuế), tách ≤ 12 tháng và > 12 tháng, theo gói, lịch ghi nhận các tháng tới, số dư 12 tháng gần nhất, so với số dư TK 3387 trên sổ.
+  - Cảnh báo giao dịch lệch giá gói và giao dịch khớp nhiều gói (bấm chọn gói / loại trừ); nhấn đúp để sửa gói, số tháng, tháng bắt đầu – giữ khi nạp lại.
+  - Xuất Excel: Tổng hợp, Theo gói, Chi tiết, Lịch phân bổ, Xu hướng, Chưa xác định gói.
+- Nạp file thu cước: đọc thêm cột mã gói (Product code / Package / Gói cước) nếu có.
+
 ## 5.62.0
 - Đối chiếu hóa đơn 138812 → **Map khách hàng ↔ ERP** làm lại:
   - Mặc định chỉ hiện khách hàng **chưa map**; nút chuyển nhanh có đếm: Chưa map / Gợi ý chắc chắn / Chưa map không có gợi ý / Cùng tên map khác nhau / Đã map / Tất cả (nhớ lựa chọn).
