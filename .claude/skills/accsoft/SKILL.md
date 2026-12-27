@@ -816,3 +816,9 @@ await p.evaluate(()=>window.api.q('stats'));
   - worker: khớp quy tắc → _cfAdj (bỏ CF_WRONG); mã khác quy tắc → _cfRule → rule CF_RULE (RULES_VERSION 18).
   - fin.ruleMonths đặt analyzed_ver = NULL cho tháng bị ảnh hưởng khi đổi quy tắc.
   - smart: profile 'C|' + khách hàng (disp / o711 → 22 / mix); KW 138 / 338 / 335 → sg.kw (khoá nhóm + điều kiện quy tắc).
+
+- 5.55.0 Cấu hình gợi ý dòng tiền:
+  - settings 'cf_cfg' {capVen, capMix, dispC, dispMix, o711 (%), capUsers[], kwOn, kw[{ctr, dir, words, code, lab, on}]}.
+  - fin.cfCfg / cfCfgSet / cfCfgReset / cashUsers; smart(r, P, C) với C.isCap (capUserOf: khớp mã hoặc phần trước '_') và C.kw (kwCompile).
+  - UI: cfCfgDrawer(back). cf_rule có trong cfgbackup TABLES.
+  - Không ghi tên người dùng thật vào repo.

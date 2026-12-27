@@ -204,27 +204,49 @@ function make(all, okYm, INC, plRange, run) {
       const o = c.get(r.p) || c.set(r.p, { tot: 0, disp: 0, o711: 0 }).get(r.p); o.tot += r.a; if (disp.has(r.d)) o.disp += r.a; if (String(r.cr).startsWith('711')) o.o711 += r.a; }
     for (const [p, o] of c) if (o.tot > 0.005) m.set('C|' + p, { disp: o.disp / o.tot, o711: o.o711 / o.tot });
     PROF = m; PROFK = k; return m; };
-  // Nhận diện theo diễn giải cho TK 138 / 338 / 335 (vay, cho vay, lãi, cổ tức) – từ khoá tìm thấy được dùng làm điều kiện của quy tắc
-  const KW = [[/^138|^1288|^244/, 'Chi', /(cho vay|lend|loan)/i, '23', 'cho vay'], [/^138|^1288/, 'Thu', /(lãi|interest)/i, '27', 'thu lãi'], [/^138|^1288/, 'Thu', /(vay|loan)/i, '24', 'thu hồi cho vay'],
-    [/^338|^335/, 'Chi', /(cổ tức|lợi nhuận được chia|chia lợi nhuận|dividend)/i, '36', 'trả cổ tức / lợi nhuận'], [/^338|^335/, 'Chi', /(lãi vay|lãi|interest)/i, '04', 'trả lãi vay'],
-    [/^338/, 'Chi', /(vay|loan)/i, '34', 'trả nợ gốc vay'], [/^338/, 'Thu', /(đi vay|nhận tiền vay|vay|loan|borrow)/i, '33', 'đi vay']];
-  const smart = (r, P) => { const auto = autoCode(r.dr, r.cr);
-    if (!CASH(r.dr) && String(r.dr).startsWith('331') && r.bp && P.has(r.bp)) { const x = P.get(r.bp);
-      if (x.cap >= 0.8) return { code: '21', byBp: true, why: `Nhà cung cấp có ${Math.round(x.cap * 100)}% công nợ 331 từ mua TSCĐ / XDCB (211, 213, 241)` };
-      if (x.cap >= 0.2) return { code: auto, why: `Nhà cung cấp hỗn hợp: ${Math.round(x.cap * 100)}% công nợ từ TSCĐ / XDCB – cần xem từng khoản`, mix: true, byBp: true }; }
-    if (CASH(r.dr) && String(r.cr).startsWith('131') && r.bpCr && P.has('C|' + r.bpCr)) { const x = P.get('C|' + r.bpCr);
-      if (x.disp >= 0.8) return { code: '22', byBp: true, why: `Khách hàng có ${Math.round(x.disp * 100)}% công nợ 131 từ chứng từ thanh lý TSCĐ (Có 211 / 213 hoặc Nợ 811)` };
-      if (x.disp >= 0.2 || x.o711 >= 0.8) return { code: auto, mix: true, byBp: true, why: x.disp >= 0.2 ? `Khách hàng hỗn hợp: ${Math.round(x.disp * 100)}% công nợ từ thanh lý TSCĐ – cần xem từng khoản` : `Công nợ 131 chủ yếu ghi Có 711 (thu nhập khác) – có thể là thu thanh lý TSCĐ (mã 22)` }; }
+  // ===== Cấu hình gợi ý dòng tiền (settings 'cf_cfg') =====
+  const KW_DEF = [{ ctr: '138, 1288, 244', dir: 'Chi', words: 'cho vay, lend, loan', code: '23', lab: 'cho vay' }, { ctr: '138, 1288', dir: 'Thu', words: 'lãi, interest', code: '27', lab: 'thu lãi' },
+    { ctr: '138, 1288', dir: 'Thu', words: 'vay, loan', code: '24', lab: 'thu hồi cho vay' }, { ctr: '338, 335', dir: 'Chi', words: 'cổ tức, lợi nhuận được chia, chia lợi nhuận, dividend', code: '36', lab: 'trả cổ tức / lợi nhuận' },
+    { ctr: '338, 335', dir: 'Chi', words: 'lãi vay, lãi, interest', code: '04', lab: 'trả lãi vay' }, { ctr: '338', dir: 'Chi', words: 'vay, loan', code: '34', lab: 'trả nợ gốc vay' },
+    { ctr: '338', dir: 'Thu', words: 'đi vay, nhận tiền vay, vay, loan, borrow', code: '33', lab: 'đi vay' }].map(x => ({ ...x, on: true }));
+  const CFG_DEF = { capVen: 80, capMix: 20, dispC: 80, dispMix: 20, o711: 80, capUsers: [], kwOn: true, kw: KW_DEF };
+  const cfCfg = () => { let o = {}; try { o = JSON.parse((all(`SELECT v FROM settings WHERE k='cf_cfg'`)[0] || {}).v || '{}') || {}; } catch { }
+    const c = { ...CFG_DEF, ...o }; c.kw = Array.isArray(o.kw) && o.kw.length ? o.kw : KW_DEF; c.capUsers = Array.isArray(c.capUsers) ? c.capUsers : []; return c; };
+  const pc = (v, d) => { v = +v; return isFinite(v) && v >= 0 && v <= 100 ? v : d; };
+  function cfCfgSet(o) { const c = { capVen: pc(o.capVen, 80), capMix: pc(o.capMix, 20), dispC: pc(o.dispC, 80), dispMix: pc(o.dispMix, 20), o711: pc(o.o711, 80), kwOn: o.kwOn !== false,
+      capUsers: [...new Set([].concat(o.capUsers || []).map(x => String(x || '').trim()).filter(Boolean))],
+      kw: [].concat(o.kw || []).map(x => ({ ctr: String(x.ctr || '').trim(), dir: x.dir === 'Thu' ? 'Thu' : 'Chi', words: String(x.words || '').trim(), code: VALID.has(String(x.code)) ? String(x.code) : '', lab: String(x.lab || '').trim(), on: x.on !== false })).filter(x => x.ctr && x.words && x.code) };
+    if (c.capMix > c.capVen) c.capMix = c.capVen; if (c.dispMix > c.dispC) c.dispMix = c.dispC;
+    run(`INSERT OR REPLACE INTO settings(k, v) VALUES('cf_cfg', ?)`, JSON.stringify(c)); return cfCfg(); }
+  const cfCfgReset = () => { run(`DELETE FROM settings WHERE k='cf_cfg'`); return cfCfg(); };
+  const esc = w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const kwCompile = c => !c.kwOn ? [] : c.kw.filter(x => x.on !== false).map(x => [new RegExp('^(' + x.ctr.split(/[,;\s]+/).filter(Boolean).map(esc).join('|') + ')'), x.dir, new RegExp('(' + x.words.split(/[,;]+/).map(w => w.trim()).filter(Boolean).map(esc).join('|') + ')', 'i'), x.code, x.lab || x.code]);
+  // người nhập phụ trách mua sắm TSCĐ / XDCB: so khớp đúng mã người dùng hoặc phần trước dấu "_" (không phân biệt hoa thường)
+  const uKey = u => String(u || '').trim().toLowerCase(), uShort = u => uKey(u).split('_')[0];
+  const capUserOf = c => { const S = new Set(c.capUsers.map(uKey)), S2 = new Set(c.capUsers.map(uShort)); return u => !c.capUsers.length || S.has(uKey(u)) || S2.has(uShort(u)); };
+  // Người nhập có bút toán thu/chi tiền (gợi ý chọn trong cấu hình)
+  const cashUsers = () => all(`SELECT created_by u, count(*) n, sum(CASE WHEN acc_debit LIKE '211%' OR acc_debit LIKE '213%' OR acc_debit LIKE '241%' OR cashflow LIKE '0201%' THEN 1 ELSE 0 END) cap FROM entries WHERE ${CASHW} AND ifnull(created_by,'')<>'' GROUP BY 1 ORDER BY cap DESC, n DESC LIMIT 300`);
+  const smart = (r, P, C) => { const auto = autoCode(r.dr, r.cr), cfg = C.cfg, isCap = C.isCap(r.u), pay331 = !CASH(r.dr) && String(r.dr).startsWith('331');
+    if (pay331 && r.bp && P.has(r.bp)) { const x = P.get(r.bp), p = Math.round(x.cap * 100);
+      if (p >= cfg.capVen) return isCap ? { code: '21', byBp: true, why: `Nhà cung cấp có ${p}% công nợ 331 từ mua TSCĐ / XDCB (211, 213, 241)` }
+        : { code: auto, mix: true, byBp: true, why: `Nhà cung cấp có ${p}% công nợ từ TSCĐ / XDCB nhưng người nhập ${short(r.u)} không phụ trách mua TSCĐ – xem lại` };
+      if (p >= cfg.capMix && isCap) return { code: auto, why: `Nhà cung cấp hỗn hợp: ${p}% công nợ từ TSCĐ / XDCB – cần xem từng khoản`, mix: true, byBp: true }; }
+    // nhân viên không phụ trách TSCĐ chọn mã 21 cho khoản không ghi thẳng TK tài sản → nghi ngờ
+    if (!isCap && ERP(r.cf) === '21' && auto !== '21') return { code: auto, why: `Người nhập ${short(r.u)} không phụ trách mua TSCĐ / XDCB – mã 21 cần xem lại; theo TK đối ứng ${CASH(r.dr) ? r.cr : r.dr}` };
+    if (CASH(r.dr) && String(r.cr).startsWith('131') && r.bpCr && P.has('C|' + r.bpCr)) { const x = P.get('C|' + r.bpCr), d = Math.round(x.disp * 100), o7 = Math.round(x.o711 * 100);
+      if (d >= cfg.dispC) return { code: '22', byBp: true, why: `Khách hàng có ${d}% công nợ 131 từ chứng từ thanh lý TSCĐ (Có 211 / 213 hoặc Nợ 811)` };
+      if (d >= cfg.dispMix || o7 >= cfg.o711) return { code: auto, mix: true, byBp: true, why: d >= cfg.dispMix ? `Khách hàng hỗn hợp: ${d}% công nợ từ thanh lý TSCĐ – cần xem từng khoản` : `Công nợ 131 có ${o7}% ghi Có 711 (thu nhập khác) – có thể là thu thanh lý TSCĐ (mã 22)` }; }
     { const dir = CASH(r.dr) ? 'Thu' : 'Chi', acc = CASH(r.dr) ? r.cr : r.dr;
-      for (const [ra, d, rk, code, lab] of KW) { if (d !== dir || !ra.test(String(acc))) continue; const m = rk.exec(String(r.ds || '')); if (m) return { code, kw: m[0].toLowerCase(), why: `Diễn giải chứa “${m[0]}” → ${lab}` }; } }
+      for (const [ra, d, rk, code, lab] of C.kw) { if (d !== dir || !ra.test(String(acc))) continue; const m = rk.exec(String(r.ds || '')); if (m) return { code, kw: m[0].toLowerCase(), why: `Diễn giải chứa “${m[0]}” → ${lab}` }; } }
     return { code: auto, why: `Theo TK đối ứng ${CASH(r.dr) ? r.cr : r.dr}` }; };
+  const short = u => String(u || '').split('_')[0];
   // Bút toán thu/chi tiền: trước điều chỉnh (NV chọn, chưa chọn thì gợi ý), quy tắc, điều chỉnh từng dòng → sau điều chỉnh
   function cashLines(from, to) {
-    const adj = new Map(adjRows(from, to).map(a => [a.sig, a])), rule = ruleOf(rulesOn()), P = profile(), out = [];
+    const adj = new Map(adjRows(from, to).map(a => [a.sig, a])), rule = ruleOf(rulesOn()), P = profile(), cfg = cfCfg(), C = { cfg, isCap: capUserOf(cfg), kw: kwCompile(cfg) }, out = [];
     for (const r of all(`SELECT id, ym, account_date d, document_no doc, acc_debit dr, acc_credit cr, acc_debit_name drName, acc_credit_name crName, amount a, coalesce(amount_acc, amount) aa, partner_debit bp, partner_credit bpCr, description ds, created_by u, cashflow cf, type_of_cost t, department dep
         FROM entries WHERE ym>=? AND ym<=? AND ${CASHW} AND amount<>0 ORDER BY account_date, id`, ...rngP(from, to))) {
       if (CASH(r.dr) && CASH(r.cr)) continue; const inflow = CASH(r.dr), x = { ...r, dir: inflow ? 'Thu' : 'Chi', other: inflow ? r.cr : r.dr, bpo: inflow ? r.bpCr : r.bp };
-      const sg = smart(r, P), e = ERP(r.cf), before = e && e !== 'TR' ? e : sg.code, sig = sigOf(r), ad = adj.get(sig), ru = ad ? null : rule(x);
+      const sg = smart(r, P, C), e = ERP(r.cf), before = e && e !== 'TR' ? e : sg.code, sig = sigOf(r), ad = adj.get(sig), ru = ad ? null : rule(x);
       out.push({ ...x, sig, v: inflow ? r.a : -r.a, cash: inflow ? r.dr : r.cr, otherName: inflow ? r.crName : r.drName, erp: e, before, auto: sg.code, why: sg.why, mix: !!sg.mix, byBp: !!sg.byBp, kw: sg.kw || '',
         after: ad ? ad.code : ru ? ru.code : before, adj: !!ad, adjNote: ad ? ad.note : '', rule: ru ? ru.id : null, ruleNote: ru ? (ru.note || '') : '', diff: before !== sg.code, noCf: !r.cf || e === 'TR' || !e }); }
     return out;
@@ -433,6 +455,6 @@ function make(all, okYm, INC, plRange, run) {
   }
   // Mã dòng tiền B03 hiệu lực (sau điều chỉnh) cho danh sách bút toán {doc,d,dr,cr,a,aa,bp,bpCr,cf}
   function cfAfter(rows, from, to) { const m = new Map(cashLines(from, to).map(r => [r.sig, r.after])); return rows.map(r => m.get(sigOf(r)) || baseCode(r.dr, r.cr, r.cf)); }
-  return { setLt, trial, balanceSheet, income, cashFlow, notes, status, cfRows, cfReview, cfRuleSet, cfRuleDel, cfRuleToggle, cfRuleList, cfAdjSet, cfAdjRemove, cfAdjList, drill, cfAfter, CFN, closeAt };
+  return { setLt, trial, balanceSheet, income, cashFlow, notes, status, cfRows, cfReview, cfCfg, cfCfgSet, cfCfgReset, cashUsers, cfRuleSet, cfRuleDel, cfRuleToggle, cfRuleList, cfAdjSet, cfAdjRemove, cfAdjList, drill, cfAfter, CFN, closeAt };
 }
 module.exports = { make, L1 };

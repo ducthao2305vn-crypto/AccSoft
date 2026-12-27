@@ -1,5 +1,18 @@
 # Lịch sử phiên bản
 
+## 5.55.0
+- **Cấu hình gợi ý dòng tiền**: nút "Cấu hình gợi ý" ở B03 và trong Rà soát theo nhóm.
+  - **Người nhập phụ trách mua sắm TSCĐ / XDCB (capex)**: chọn từ danh sách người có bút toán thu / chi tiền, kèm số bút toán liên quan TSCĐ của từng người. So khớp theo mã người dùng hoặc phần trước dấu "_".
+    - Chỉ những người này mới được gợi ý mã 21 khi trả tiền nhà cung cấp TSCĐ qua 331.
+    - Người khác trả cho nhà cung cấp đó → đánh dấu "xem lại".
+    - Người khác tự chọn mã 21 cho khoản không ghi thẳng TK tài sản → gợi ý theo TK đối ứng và nêu lý do.
+    - Bút toán ghi thẳng Nợ 211 / 213 / 241 vẫn là mã 21 với mọi người.
+    - Không chọn ai = không giới hạn.
+  - **Ngưỡng truy nguồn công nợ** (%): nhà cung cấp TSCĐ, nhà cung cấp hỗn hợp, khách hàng thanh lý TSCĐ, khách hàng hỗn hợp, tỷ lệ ghi Có 711.
+  - **Từ khoá diễn giải**: bật / tắt toàn bộ hoặc từng dòng; sửa TK đối ứng, từ khoá, mã, nhãn; thêm, xoá, đổi thứ tự ưu tiên.
+  - Khôi phục mặc định.
+- Cấu hình gợi ý (settings cf_cfg) và bảng quy tắc dòng tiền có trong file sao lưu cấu hình.
+
 ## 5.54.0
 - **Lỗi người nhập đồng bộ với quy tắc dòng tiền**:
   - Dòng khớp quy tắc mà nhân viên chọn đúng mã (kể cả nhóm đã bấm "Giữ NV chọn") **không còn bị báo CF_WRONG**.

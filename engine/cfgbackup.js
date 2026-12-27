@@ -3,7 +3,7 @@
 // Dùng khi chuyển sang máy khác, chia sẻ cấu hình cho người khác, hoặc lưu lại trước khi thử nghiệm.
 const TABLES = {
   dept_cat: 'Danh mục phòng ban', dept_map: 'Ánh xạ phòng ban dữ liệu gốc', dept_head: 'Trưởng phòng ban', cost_cat: 'Danh mục khoản mục chi phí',
-  tc_dept: 'Quy tắc khoản mục → phòng ban', or_cat: 'Danh mục kết quả hoạt động', kq_map: 'Ánh xạ mẫu KQKD', td_tpl: 'Mẫu báo cáo phòng ban', bank_acc: 'Tài khoản ngân hàng',
+  tc_dept: 'Quy tắc khoản mục → phòng ban', or_cat: 'Danh mục kết quả hoạt động', kq_map: 'Ánh xạ mẫu KQKD', td_tpl: 'Mẫu báo cáo phòng ban', bank_acc: 'Tài khoản ngân hàng', cf_rule: 'Quy tắc dòng tiền',
 };
 // khoá settings là bộ nhớ đệm / cờ nội bộ – không sao lưu
 const SKIP = /(^|_)(built|cache|tzfix|ver|v\d+)$|^err_sum|^taxacc_df|^cf_same|^fin_built|^qc_|^persist_|^rules_version$|^taxacc_datefirst$/i;
