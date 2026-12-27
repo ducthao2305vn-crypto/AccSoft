@@ -1,5 +1,10 @@
 # Lịch sử phiên bản
 
+## 5.69.0
+- Báo cáo kiểm toán doanh thu chưa thực hiện: **Theo hóa đơn** (mới, mặc định) – Account, Khách hàng, Số HĐ, **Ngày hóa đơn** (Pay date), Gói, **Số tiền HĐ**, **Đã thực hiện** đến mốc, Chưa thực hiện, rồi các kỳ chưa thực hiện; **Theo account** cùng thứ tự cột (cộng các hóa đơn); **Tổng hợp theo kỳ** (đã / một phần / chưa thực hiện).
+- Chọn xem theo **Tháng / Quý / Năm**; kỳ chứa mốc ghi "(còn lại)". Nút **Xuất Excel kiểm toán** xuất theo kỳ đang chọn: HD x kỳ, Account x kỳ, Tổng hợp theo kỳ.
+- Sheet Chi tiết: thứ tự cột Account → Khách hàng → Số HĐ → Ngày HĐ → Gói → Số tiền HĐ → Đã thực hiện → Chưa thực hiện → …
+
 ## 5.68.0
 - Doanh thu chưa thực hiện: cách phân bổ mới (mặc định) **từ ngày hóa đơn, 1 tháng = 30 ngày** (quy ước 30/360): số ngày dịch vụ = số tháng × 30 bắt đầu từ ngày hóa đơn; doanh thu tháng = tổng tiền × số ngày dịch vụ trong tháng ÷ tổng số ngày; tháng đủ tính 30 ngày, ngày 31 không tính thêm. Vẫn chọn được cách cũ "Theo tháng".
 - Bảng tính từng hóa đơn và lịch từng tháng hiện ngày bắt đầu / kết thúc, số ngày trong tháng, lũy kế ngày, đã / chưa thực hiện theo ngày. Sửa tay được ngày bắt đầu.

@@ -111,36 +111,42 @@ function make(db, all, get, run) {
   function setCfg(c) { const cur = cfg(), v = { method: c.method === 'month' ? 'month' : 'day30', start: c.start === 'bill' ? 'bill' : 'pay', tol: Math.min(1, Math.max(0, +c.tol || cur.tol)), guess: !!c.guess, revAcc: s(c.revAcc) || '3387' }; put('ue_cfg', v); return v; }
   const RULE = c => c.method === 'month' ? 'Theo tháng: số tháng = số tiền ÷ đơn giá gói; tháng bắt đầu (' + (c.start === 'bill' ? 'kỳ cước' : 'tháng nộp tiền') + ') ghi nhận 1 tháng doanh thu, các tháng sau mỗi tháng 1 phần'
     : 'Theo ngày hóa đơn, 1 tháng = 30 ngày (30/360): số ngày dịch vụ = (số tiền ÷ đơn giá gói) × 30, bắt đầu từ ngày hóa đơn; doanh thu tháng = tổng tiền × số ngày dịch vụ trong tháng ÷ tổng số ngày (tháng đủ = 30 ngày, ngày 31 không tính thêm)';
-  // theo account: còn ghi nhận doanh thu những tháng nào (cho kiểm toán)
-  function accounts(rows, asOf) { const A = new Map(); for (const r of rows) { const g = A.get(r.acc) || A.set(r.acc, { acc: r.acc, cust: r.cust, inv: [], codes: new Set(), total: 0, recT: 0, ueT: 0, ueN: 0, from: '', to: '', m: {} }).get(r.acc);
-      g.inv.push(r.invoice); g.codes.add(r.code); g.total += r.total; g.recT += r.recT; g.ueT += r.ueT; g.ueN += r.ueN; if (!g.from || r.start < g.from) g.from = r.start; if (r.end > g.to) g.to = r.end;
-      for (const e of r.sch) if (e.ym > asOf) g.m[e.ym] = r2((g.m[e.ym] || 0) + e.t); }
-    return [...A.values()].map(g => { const fut = Object.keys(g.m).sort(); return { ...g, codes: [...g.codes].join(', '), nInv: g.inv.length, inv: g.inv.join(', '), total: r2(g.total), recT: r2(g.recT), ueT: r2(g.ueT), ueN: r2(g.ueN), next: fut[0] || '', last: fut.at(-1) || '', nFut: fut.length }; }).sort((a, b) => b.ueT - a.ueT); }
-  function audit(asOf, o = {}) { const r = report(asOf, { all: true, trend: false }), rows = r.rows; const A = accounts(rows.filter(x => o.allAcc || x.left > 0), r.asOf);
-    const ms = [...new Set(rows.flatMap(x => x.sch.map(e => e.ym)))].sort(), byM = ms.map(m => { let t = 0, nt = 0; const acc = new Set(), inv = new Set(); for (const x of rows) for (const e of x.sch) if (e.ym === m) { t += e.t; nt += e.nt; acc.add(x.acc); inv.add(x.k); } return { ym: m, t: r2(t), nt: r2(nt), nAcc: acc.size, nInv: inv.size, done: m <= r.asOf }; });
-    return { asOf: r.asOf, cfg: r.cfg, rule: RULE(r.cfg), T: r.T, accounts: A, byMonth: byM, rows: o.rows ? rows : undefined }; }
-  // sổ Excel cho kiểm toán
-  function book(asOf) { const r = report(asOf, { all: true }), T = r.T, dmy = d => s(d).slice(0, 10).split('-').reverse().join('/'), C = r.cfg, day = C.method !== 'month', U = day ? 'ngày' : 'tháng', au = audit(r.asOf);
-    const lbl = m => m.slice(5) + '/' + m.slice(0, 4), rows = r.rows, MS = [...new Set(rows.flatMap(x => x.sch.map(e => e.ym)))].sort();
-    // ma trận hóa đơn × tháng
-    const mat = [['MA TRẬN GHI NHẬN DOANH THU THEO THÁNG – thu cước trả trước (gồm thuế)', '', '', '', '', '', '', '', '', ...MS.map(() => '')], ['Mốc báo cáo: cuối ' + lbl(r.asOf) + ' · cột tháng ≤ mốc = ĐÃ thực hiện, sau mốc = CHƯA thực hiện'],
-      ['', '', '', '', '', '', '', '', '', ...MS.map(m => m <= r.asOf ? 'Đã thực hiện' : 'Chưa thực hiện'), '', ''],
-      ['Account', 'Khách hàng', 'Số hóa đơn', 'Payment staff', 'Mã gói', 'Ngày hóa đơn', 'Từ', 'Đến', 'Tổng tiền', ...MS.map(lbl), 'Đã thực hiện', 'Chưa thực hiện']];
-    for (const x of rows) { const M = Object.fromEntries(x.sch.map(e => [e.ym, e.t])); mat.push([x.acc, x.cust, x.invoice, x.staff, x.code, dmy(x.pay_date), day ? dmy(x.startD) : x.start, day ? dmy(x.endD) : x.end, x.total, ...MS.map(m => M[m] ?? ''), x.recT, x.ueT]); }
-    mat.push(['Cộng', '', '', '', '', '', '', '', r2(rows.reduce((a, x) => a + x.total, 0)), ...MS.map(m => r2(rows.reduce((a, x) => a + (x.sch.find(e => e.ym === m) || { t: 0 }).t, 0))), r2(rows.reduce((a, x) => a + x.recT, 0)), r2(rows.reduce((a, x) => a + x.ueT, 0))]);
-    // ma trận account × tháng còn lại
-    const FM = [...new Set(au.accounts.flatMap(a => Object.keys(a.m)))].sort();
-    const am = [['ACCOUNT CÒN GHI NHẬN DOANH THU CÁC THÁNG SAU ' + lbl(r.asOf) + ' (gồm thuế)'], [], ['Account', 'Khách hàng', 'Số HĐ', 'Mã gói', 'Tổng thu', 'Đã thực hiện', 'Chưa thực hiện', 'Ghi nhận tiếp từ', 'Đến hết', ...FM.map(lbl)]];
-    for (const a of au.accounts) am.push([a.acc, a.cust, a.inv, a.codes, a.total, a.recT, a.ueT, a.next ? lbl(a.next) : '', a.last ? lbl(a.last) : '', ...FM.map(m => a.m[m] ?? '')]);
-    am.push(['Cộng', '', '', '', r2(au.accounts.reduce((x, a) => x + a.total, 0)), r2(au.accounts.reduce((x, a) => x + a.recT, 0)), r2(au.accounts.reduce((x, a) => x + a.ueT, 0)), '', '', ...FM.map(m => r2(au.accounts.reduce((x, a) => x + (a.m[m] || 0), 0)))]);
+  // kỳ: tháng 'YYYY-MM' · quý 'YYYY-Qn' · năm 'YYYY'
+  const PER = (ym, g) => g === 'q' ? ym.slice(0, 4) + '-Q' + Math.ceil(+ym.slice(5, 7) / 3) : g === 'y' ? ym.slice(0, 4) : ym;
+  const PLBL = (k, g) => g === 'q' ? k.slice(5) + '/' + k.slice(0, 4) : g === 'y' ? 'Năm ' + k : k.slice(5) + '/' + k.slice(0, 4);
+  // theo hóa đơn / account: đã thực hiện đến mốc + doanh thu chưa thực hiện theo từng kỳ sau mốc (cho kiểm toán)
+  function invRows(rows, asOf, g) { return rows.filter(x => x.left > 0).map(x => { const m = {}; for (const e of x.sch) if (e.ym > asOf) { const k = PER(e.ym, g); m[k] = r2((m[k] || 0) + e.t); } const ks = Object.keys(m).sort();
+      return { k: x.k, acc: x.acc, cust: x.cust, invoice: x.invoice, date: x.pay_date, code: x.code, price: x.price, staff: x.staff, total: x.total, startD: x.startD || x.start, endD: x.endD || x.end, recT: x.recT, ueT: x.ueT, ueN: x.ueN, m, next: ks[0] || '', last: ks.at(-1) || '' }; })
+      .sort((a, b) => String(a.acc).localeCompare(b.acc) || String(a.date).localeCompare(b.date)); }
+  function accounts(rows, asOf, g = 'm') { const A = new Map(); for (const r of invRows(rows, asOf, g)) { const x = A.get(r.acc) || A.set(r.acc, { acc: r.acc, cust: r.cust, inv: [], dates: [], codes: new Set(), total: 0, recT: 0, ueT: 0, ueN: 0, m: {} }).get(r.acc);
+      x.inv.push(r.invoice); x.dates.push(r.date); x.codes.add(r.code); x.total += r.total; x.recT += r.recT; x.ueT += r.ueT; x.ueN += r.ueN; for (const [k, v] of Object.entries(r.m)) x.m[k] = r2((x.m[k] || 0) + v); }
+    return [...A.values()].map(x => { const fut = Object.keys(x.m).sort(); return { ...x, codes: [...x.codes].join(', '), nInv: x.inv.length, inv: x.inv.join(', '), dates: x.dates.sort().join(', '), total: r2(x.total), recT: r2(x.recT), ueT: r2(x.ueT), ueN: r2(x.ueN), next: fut[0] || '', last: fut.at(-1) || '', nFut: fut.length }; }).sort((a, b) => b.ueT - a.ueT); }
+  function audit(asOf, o = {}) { const g = ['q', 'y'].includes(o.gran) ? o.gran : 'm', r = report(asOf, { all: true, trend: false }), rows = r.rows;
+    const inv = invRows(rows, r.asOf, g), A = accounts(rows, r.asOf, g), cols = [...new Set(inv.flatMap(x => Object.keys(x.m)))].sort();
+    // tổng hợp theo kỳ (mọi kỳ): đã / một phần / chưa thực hiện tại mốc
+    const P = new Map(); for (const x of rows) for (const e of x.sch) { const k = PER(e.ym, g), p = P.get(k) || P.set(k, { k, t: 0, nt: 0, tDone: 0, acc: new Set(), inv: new Set(), m1: e.ym, m2: e.ym }).get(k); p.t += e.t; p.nt += e.nt; if (e.ym <= r.asOf) p.tDone += e.t; p.acc.add(x.acc); p.inv.add(x.k); if (e.ym < p.m1) p.m1 = e.ym; if (e.ym > p.m2) p.m2 = e.ym; }
+    const byPeriod = [...P.values()].sort((a, b) => a.k.localeCompare(b.k)).map(p => ({ k: p.k, lbl: PLBL(p.k, g), t: r2(p.t), nt: r2(p.nt), done: r2(p.tDone), todo: r2(p.t - p.tDone), nAcc: p.acc.size, nInv: p.inv.size, st: p.tDone >= p.t - 0.004 ? 'done' : p.tDone > 0.004 ? 'part' : 'todo' }));
+    return { asOf: r.asOf, gran: g, cols, colLbl: cols.map(k => PLBL(k, g) + (g !== 'm' && k === PER(r.asOf, g) ? ' (còn lại)' : '')), cfg: r.cfg, rule: RULE(r.cfg), T: r.T, inv, accounts: A, byPeriod, byMonth: g === 'm' ? byPeriod : undefined }; }
+  // sổ Excel cho kiểm toán (kỳ: tháng / quý / năm)
+  function book(asOf, gran) { const r = report(asOf, { all: true }), T = r.T, dmy = d => s(d).slice(0, 10).split('-').reverse().join('/'), C = r.cfg, day = C.method !== 'month', U = day ? 'ngày' : 'tháng';
+    const lbl = m => m.slice(5) + '/' + m.slice(0, 4), rows = r.rows, au = audit(r.asOf, { gran }), G = au.gran, GN = { m: 'tháng', q: 'quý', y: 'năm' }[G], CL = au.colLbl, sum = f => r2(f.reduce((a, b) => a + b, 0));
+    const sfx = G === 'm' ? 'thang' : G === 'q' ? 'quy' : 'nam';
+    // hóa đơn × kỳ: thông tin hóa đơn → đã thực hiện → các kỳ chưa thực hiện
+    const hd = [['DOANH THU CHƯA THỰC HIỆN THEO HÓA ĐƠN – tại cuối ' + lbl(r.asOf) + ' (gồm thuế) – các kỳ chưa thực hiện theo ' + GN], [],
+      ['Account', 'Khách hàng', 'Số hóa đơn', 'Ngày hóa đơn', 'Mã gói', 'Đơn giá / tháng', 'Số tiền hóa đơn', 'Từ ngày', 'Đến ngày', 'Payment staff', 'Đã thực hiện đến ' + lbl(r.asOf), 'Chưa thực hiện', ...CL]];
+    for (const x of au.inv) hd.push([x.acc, x.cust, x.invoice, dmy(x.date), x.code, x.price, x.total, day ? dmy(x.startD) : x.startD, day ? dmy(x.endD) : x.endD, x.staff, x.recT, x.ueT, ...au.cols.map(k => x.m[k] ?? '')]);
+    hd.push(['Cộng ' + au.inv.length + ' hóa đơn', '', '', '', '', '', sum(au.inv.map(x => x.total)), '', '', '', sum(au.inv.map(x => x.recT)), sum(au.inv.map(x => x.ueT)), ...au.cols.map(k => sum(au.inv.map(x => x.m[k] || 0)))]);
+    const am = [['DOANH THU CHƯA THỰC HIỆN THEO ACCOUNT – tại cuối ' + lbl(r.asOf) + ' (gồm thuế) – các kỳ chưa thực hiện theo ' + GN], [],
+      ['Account', 'Khách hàng', 'Số HĐ', 'Các số hóa đơn', 'Ngày hóa đơn', 'Mã gói', 'Số tiền hóa đơn', 'Đã thực hiện đến ' + lbl(r.asOf), 'Chưa thực hiện', 'Ghi nhận tiếp từ', 'Đến hết', ...CL]];
+    for (const a of au.accounts) am.push([a.acc, a.cust, a.nInv, a.inv, a.dates.split(', ').map(dmy).join(', '), a.codes, a.total, a.recT, a.ueT, a.next ? PLBL(a.next, G) : '', a.last ? PLBL(a.last, G) : '', ...au.cols.map(k => a.m[k] ?? '')]);
+    am.push(['Cộng ' + au.accounts.length + ' account', '', sum(au.accounts.map(a => a.nInv)), '', '', '', sum(au.accounts.map(a => a.total)), sum(au.accounts.map(a => a.recT)), sum(au.accounts.map(a => a.ueT)), '', '', ...au.cols.map(k => sum(au.accounts.map(a => a.m[k] || 0)))]);
     return [['Tong hop', [['DOANH THU CHƯA THỰC HIỆN – THU CƯỚC TRẢ TRƯỚC'], ['Tại cuối tháng', r.asOf], [], ['Chỉ tiêu', 'Tổng tiền (gồm thuế)', 'Chưa thuế'],
         ['Doanh thu chưa thực hiện cuối kỳ', T.ueT, T.ueN], ['  – Ghi nhận trong 12 tháng tới (ngắn hạn)', T.short, T.shortN], ['  – Ghi nhận sau 12 tháng (dài hạn)', T.long, T.longN],
         ['Số hóa đơn còn số dư', T.nLive], ['Số account còn số dư', au.accounts.length], ['Số dư TK ' + C.revAcc + ' trên sổ', T.erp ?? 'không có'], ['Chênh lệch (bảng tính − sổ)', T.erp == null ? '' : r2(T.ueN - T.erp)], [],
         ['Phương pháp', RULE(C)], ['Phạm vi', 'Chỉ dòng thu cước có mã gói (cột Service / gói cước) nằm trong bảng giá gói trả trước']]],
-      ['Tong hop theo thang', au.byMonth.map(x => ({ 'Tháng': lbl(x.ym), ['Trạng thái tại ' + lbl(r.asOf)]: x.done ? 'Đã thực hiện' : 'Chưa thực hiện', 'Doanh thu ghi nhận (gồm thuế)': x.t, 'Chưa thuế': x.nt, 'Số account': x.nAcc, 'Số hóa đơn': x.nInv }))],
-      ['Theo account', au.accounts.map(a => ({ Account: a.acc, 'Khách hàng': a.cust, 'Số HĐ còn số dư': a.nInv, 'Các số HĐ': a.inv, 'Mã gói': a.codes, 'Tổng thu': a.total, ['Đã thực hiện đến ' + lbl(r.asOf)]: a.recT, 'Chưa thực hiện (gồm thuế)': a.ueT, 'Chưa thực hiện (chưa thuế)': a.ueN, 'Ghi nhận tiếp từ tháng': a.next ? lbl(a.next) : '', 'Ghi nhận đến tháng': a.last ? lbl(a.last) : '', 'Số tháng còn ghi nhận': a.nFut }))],
-      ['Account x thang', am], ['Ma tran HD x thang', mat],
-      ['Chi tiet', rows.map(x => ({ 'Ngày hóa đơn': dmy(x.pay_date), 'Kỳ cước': x.ym_bill, Account: x.acc, 'Khách hàng': x.cust, 'Số hóa đơn': x.invoice, Service: x.service, 'Payment staff': x.staff, 'Collection code': x.collection, 'Mã gói': x.code, 'Nhận diện gói': x.how, 'Đơn giá / tháng': x.price, 'Số tháng': x.n,
+      ['HD x ' + sfx, hd], ['Account x ' + sfx, am],
+      ['Tong hop theo ' + sfx, au.byPeriod.map(x => ({ ['Kỳ (' + GN + ')']: x.lbl, ['Trạng thái tại ' + lbl(r.asOf)]: x.st === 'done' ? 'Đã thực hiện' : x.st === 'part' ? 'Một phần' : 'Chưa thực hiện', 'Doanh thu ghi nhận (gồm thuế)': x.t, 'Đã thực hiện': x.done, 'Chưa thực hiện': x.todo, 'Chưa thuế': x.nt, 'Số account': x.nAcc, 'Số hóa đơn': x.nInv }))],
+      ['Chi tiet', rows.map(x => ({ Account: x.acc, 'Khách hàng': x.cust, 'Số hóa đơn': x.invoice, 'Ngày hóa đơn': dmy(x.pay_date), 'Mã gói': x.code, 'Số tiền hóa đơn': x.total, ['Đã thực hiện đến ' + lbl(r.asOf)]: x.recT, 'Chưa thực hiện': x.ueT, 'Kỳ cước': x.ym_bill, Service: x.service, 'Payment staff': x.staff, 'Collection code': x.collection, 'Nhận diện gói': x.how, 'Đơn giá / tháng': x.price, 'Số tháng': x.n,
         ['Tổng số ' + U]: x.D, 'Từ': day ? dmy(x.startD) : x.start, 'Đến': day ? dmy(x.endD) : x.end, 'Tổng tiền': x.total, 'Chưa thuế': x.notax, ...(day ? { 'Doanh thu / ngày': x.dT } : { 'Phân bổ / tháng': x.mT }),
         ['Đã thực hiện (' + U + ')']: x.done, 'Đã thực hiện (tiền)': x.recT, ['Chưa thực hiện (' + U + ')']: x.left, 'Chưa thực hiện (gồm thuế)': x.ueT, 'Chưa thực hiện (chưa thuế)': x.ueN,
         ['Trạng thái tại ' + r.asOf]: x.left === 0 ? 'Đã thực hiện hết' : x.done === 0 ? 'Chưa bắt đầu' : 'Đang phân bổ',

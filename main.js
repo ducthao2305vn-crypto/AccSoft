@@ -455,7 +455,7 @@ async function init() {
   handle('ue:prices', async (_e, mode) => { const { canceled, filePaths } = await dialog.showOpenDialog(win, { title: 'Chọn file bảng giá gói cước trả trước (PRODUCT_CODE, PRICE)', filters: [{ name: 'Excel / CSV', extensions: ['csv', 'xlsx', 'xls'] }] });
     if (canceled) return null; const wb = R.XLSX.read(fs.readFileSync(filePaths[0]), { type: 'buffer' }), aoa = R.XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' });
     return { ...(await qa('ueImportPrices', aoa, mode || 'merge')), file: path.basename(filePaths[0]) }; });
-  handle('ue:export', async (_e, asOf) => saveXlsx(`AccSoft_DoanhThuChuaThucHien_${String(asOf || '').replace('-', '')}.xlsx`, R.book(await qa('ueBook', asOf))));
+  handle('ue:export', async (_e, asOf, gran) => saveXlsx(`AccSoft_DoanhThuChuaThucHien_${String(asOf || '').replace('-', '')}${gran === 'q' ? '_Quy' : gran === 'y' ? '_Nam' : ''}.xlsx`, R.book(await qa('ueBook', asOf, gran))));
   // force ('skip' | 'replace') kèm again=true: dùng lại file vừa chọn bị dừng vì trùng, không phải chọn lại
   let INVF = null;
   handle('inv:import', async (_e, mode, force, again) => {
