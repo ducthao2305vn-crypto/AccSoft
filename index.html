@@ -518,7 +518,9 @@ body.mini #navFind{display:none}
 /* Thanh trên hẹp (cửa sổ nhỏ hoặc cỡ chữ lớn): ẩn chữ trên nút phụ, giữ biểu tượng – tiêu đề trang không bị ép xuống dòng */
 .topbar{container-type:inline-size}
 @container (max-width:1150px){.topbar .tl1{display:none}}
+@container (max-width:1250px){.topbar .btn:not(.primary) .tl{display:none}}
 @container (max-width:1000px){.topbar .tl{display:none}}
+.topbar>div:first-child{min-width:170px}
 .fkt th.fkl,.fkt td.fkl{position:sticky;left:0;background:#fff;z-index:2;min-width:300px;max-width:420px;text-align:left;white-space:normal}
 .fkt thead th.fkl{z-index:4}.fkt td.fkl.b{font-weight:700}.fkt tr.fksec td{background:#FFF6F1;font-weight:700;color:var(--brand-700)}.fkt tr.fksec td.fkl{background:#FFF6F1}
 .fkt td.fkcur,.fkt th.fkcur{background:#FFFAF5}.fkt th.fkcur{color:var(--brand-700)}.fkt td.fktot{font-weight:600;background:var(--gray-50)}.fkt td.fkplan,.fkt th.fkplan{color:var(--gray-500)}

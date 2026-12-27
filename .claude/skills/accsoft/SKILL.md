@@ -842,3 +842,5 @@ await p.evaluate(()=>window.api.q('stats'));
   - worker.gstate(excl) / affectedMonths(before, after): temp.chg (bút toán thêm / sửa / bỏ cả bản cũ + mới); keep.before chụp trước deleteMonths (loại import mới).
   - Quy tắc toàn cục mới phải bổ sung điều kiện vào affectedMonths.
   - Setting auto_analyze (autoAnaGet / autoAnaSet, monthsNeed) → main tự runTask('analyze') sau khi nạp.
+
+- 5.60.0: go(p) đóng #drawer trước khi chuyển trang (ask nếu thấy chữ 'chưa lưu'); cfgGo bỏ x.click nếu PAGE đã đổi; drawerXl bỏ qua .ph[data-noxl]; bảng cfReviewDrawer dùng table-layout:fixed + colgroup.

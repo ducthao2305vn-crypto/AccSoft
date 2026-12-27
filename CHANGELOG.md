@@ -1,5 +1,14 @@
 # Lịch sử phiên bản
 
+## 5.60.0
+- Rà soát dòng tiền theo nhóm: cột Xử lý không còn bị tràn ở màn 1366px (bảng cố định độ rộng, nút xuống dòng).
+- Chuyển trang tự đóng cửa sổ chi tiết của trang cũ (hỏi lại nếu đang có thay đổi chưa lưu) – trước đây cửa sổ chi tiết che trang mới, bấm không được.
+- Cấu hình chung → "Mở →": không còn tự bấm nút của trang đích khi người dùng đã chuyển sang trang khác.
+- Thanh trên: ẩn chữ trên các nút phụ sớm hơn để tiêu đề trang không bị cắt.
+- ECL → Phân công & cảnh báo: không lỗi khi chưa có kế hoạch gửi; Sao chép thuyết minh có phương án dự phòng.
+- Báo cáo nhân viên: thiếu email → chỉ rõ nhân viên và đánh dấu ô cần nhập; Lưu ngưỡng không đổi → không đánh dấu phân tích lại.
+- Drawer Cấu hình gợi ý dòng tiền không hiện nút Xuất Excel thừa.
+
 ## 5.59.0
 - **Nạp lại nhanh hơn: chỉ tính lại quy tắc toàn cục cho tháng thật sự bị ảnh hưởng**, thay vì mọi tháng có cùng cặp TK. Phần mềm so trạng thái trước / sau khi nạp của từng quy tắc:
   - nghi trùng lặp: tháng có bút toán cùng TK và số tiền;
