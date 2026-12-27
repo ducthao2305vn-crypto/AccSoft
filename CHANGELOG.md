@@ -1,5 +1,10 @@
 # Lịch sử phiên bản
 
+## 5.61.0
+- Đối chiếu hóa đơn – 138812: tab mới **Dữ liệu đã nạp** – bảng loại (BCCS / phát hành / thu cước) × tháng kèm số bút toán ERP 138812 theo tháng (báo "chưa có" nếu tháng chưa nạp sổ); nhật ký từng lần nạp (file, sheet, mới / thay / bỏ qua trùng, còn đang dùng); xem chi tiết và xoá theo lần nạp hoặc theo loại × tháng (giữ danh mục khách hàng, map ERP).
+- Nạp file trùng: thay vì chỉ dừng, cho chọn **Chỉ nạp dòng mới** hoặc **Thay dòng trùng bằng số liệu file mới** (giữ điều chỉnh âm BCCS đã đánh dấu), không phải chọn lại file.
+- Dữ liệu nạp trước bản này được gom theo sheet nguồn để xem / xoá.
+
 ## 5.60.0
 - Rà soát dòng tiền theo nhóm: cột Xử lý không còn bị tràn ở màn 1366px (bảng cố định độ rộng, nút xuống dòng).
 - Chuyển trang tự đóng cửa sổ chi tiết của trang cũ (hỏi lại nếu đang có thay đổi chưa lưu) – trước đây cửa sổ chi tiết che trang mới, bấm không được.

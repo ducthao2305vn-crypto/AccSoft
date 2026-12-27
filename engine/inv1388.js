@@ -10,7 +10,11 @@ function make(db, all, get, run) {
     CREATE INDEX IF NOT EXISTS ix_inv_line_acc ON inv_line(acc);
     CREATE TABLE IF NOT EXISTS inv_issue(issue_date TEXT, ym TEXT, ym_bill TEXT, acc TEXT, cust TEXT, contract TEXT, invoice TEXT, service TEXT, amt_notax REAL, amt_tax REAL, total REAL, src TEXT, UNIQUE(invoice, acc, ym, total));
     CREATE INDEX IF NOT EXISTS ix_inv_issue_acc ON inv_issue(acc)`);
-  for (const c of ['kind TEXT', 'shop TEXT', 'staff TEXT', 'txtype TEXT', 'neg_adj INTEGER']) { try { db.exec(`ALTER TABLE inv_issue ADD COLUMN ${c}`); } catch { } }
+  for (const c of ['kind TEXT', 'shop TEXT', 'staff TEXT', 'txtype TEXT', 'neg_adj INTEGER', 'batch INTEGER']) { try { db.exec(`ALTER TABLE inv_issue ADD COLUMN ${c}`); } catch { } }
+  try { db.exec(`ALTER TABLE inv_line ADD COLUMN batch INTEGER`); } catch { }
+  // Nhật ký các lần nạp file (xem lại / xoá theo lần nạp)
+  db.exec(`CREATE TABLE IF NOT EXISTS inv_batch(id INTEGER PRIMARY KEY, file TEXT, at TEXT, sheets TEXT, how TEXT, n_new INTEGER, n_rep INTEGER, n_skip INTEGER, n_cust INTEGER, n_fix INTEGER);
+    CREATE INDEX IF NOT EXISTS ix_inv_issue_b ON inv_issue(batch); CREATE INDEX IF NOT EXISTS ix_inv_line_b ON inv_line(batch)`);
   try { db.exec(`UPDATE inv_issue SET kind='cuoc' WHERE kind IS NULL`); } catch { }
   const s = v => v == null ? '' : String(v).replace(/\s+/g, ' ').trim(), num = v => { if (typeof v === 'number') return Number.isFinite(v) ? v : 0; let t = String(v || '').replace(/[\s\u00a0,]/g, '').replace(/[\u2212\u2012\u2013\u2014]/g, '-'), neg = false;
     if (/^\(.*\)$/.test(t)) { neg = true; t = t.slice(1, -1); } if (/-$/.test(t)) { neg = true; t = t.slice(0, -1); } const n = +t; return Number.isFinite(n) ? (neg ? -Math.abs(n) : n) : 0; };
@@ -19,12 +23,20 @@ function make(db, all, get, run) {
   const ymOf = v => { const t = s(v), m = t.match(/^(\d{4})[_\-\/.](\d{1,2})$/); return m ? `${m[1]}-${m[2].padStart(2, '0')}` : ''; };
 
   // Nạp workbook: sheets = { name: aoa }. Nhận sheet danh mục (có cột "Account" + "Code ERP") và sheet hóa đơn (có "Invoice no" + "Subscriber")
-  function importBook(sheets, mode = 'merge', force = false) {
+  // force: false → gặp hóa đơn đã nạp thì DỪNG cả file; 'skip' (hoặc true) → bỏ qua dòng trùng, chỉ nạp dòng mới;
+  // 'replace' → thay dòng cũ bằng dòng của file mới (giữ điều chỉnh âm BCCS người dùng đã đánh dấu)
+  function importBook(sheets, mode = 'merge', force = false, file = '') {
+    const REP = force === 'replace', repDone = new Set(); let nRep = 0, BID = 0;
+    // dòng trùng: chế độ thay thế → xoá dòng cũ (1 lần / khoá) rồi cho nạp dòng mới; trả về true nếu phải bỏ qua dòng
+    const dupHandle = (set, tbl, inv, acc, info) => { const k = inv + '|' + acc; if (!set.has(k)) return false; if (!REP) { dupEx.push(info); return true; }
+      if (!repDone.has(tbl + k)) { repDone.add(tbl + k); const old = all(`SELECT ${tbl === 'inv_issue' ? 'neg_adj' : '0 neg_adj'} FROM ${tbl} WHERE invoice=? AND acc=?`, inv, acc); nRep += old.length; if (old.some(o => o.neg_adj)) NEG.add(k); run(`DELETE FROM ${tbl} WHERE invoice=? AND acc=?`, inv, acc); } return false; };
+    const NEG = new Set();
     // Chống nạp trùng: hóa đơn (số HĐ + account) đã có trong dữ liệu từ lần nạp trước → cảnh báo, KHÔNG nạp cả file
     const FX = [], exL = new Set(all(`SELECT invoice||'|'||acc k FROM inv_line`).map(r => r.k)), exI = new Set(all(`SELECT invoice||'|'||acc k FROM inv_issue`).map(r => r.k)), dupEx = [];
     const chk = (set, inv, acc, info) => { if (set.has(inv + '|' + acc)) { dupEx.push(info); return true; } return false; };
     let nC = 0, nL = 0, dup = 0, nI = 0, dupI = 0, nB = 0, dupB = 0, fixB = 0, sheetC = '', sheetL = '', sheetI = '', sheetB = '';
     db.exec('BEGIN'); try {
+      BID = run(`INSERT INTO inv_batch(file, at, sheets, how) VALUES(?, datetime('now','localtime'), ?, ?)`, String(file || ''), Object.keys(sheets).join(', '), REP ? 'replace' : force ? 'skip' : 'new').lastInsertRowid;
       if (mode === 'replace') { run(`DELETE FROM inv_line`); } if (mode === 'replaceIssue') run(`DELETE FROM inv_issue`);
       for (const [name, aoa] of Object.entries(sheets)) {
         const low = r => (r || []).map(c => s(c).toLowerCase());
@@ -45,10 +57,10 @@ function make(db, all, get, run) {
               const d = dmy(r[C.d]), REV = /return|refund|cancel|destroy|revers|credit note|adjust.*(down|decrease)|hủy|huỷ|trả lại|điều chỉnh giảm/i.test(s(r[C.tt]) + ' ' + st + ' ' + s(r[C.reason])), sg = x => { const n = num(x); return REV && n > 0 ? -n : n; }, tot = sg(r[C.at]);
               // Tháng ghi nhận = tháng / năm trên hóa đơn (cột Năm_tháng hoặc Năm + Tháng), không phải ngày lập / ngày nạp
               const ymI = (C.ym >= 0 && ymOf(r[C.ym])) || (C.yy >= 0 && C.mm >= 0 && +r[C.yy] > 1990 && +r[C.mm] >= 1 && +r[C.mm] <= 12 ? `${+r[C.yy]}-${String(+r[C.mm]).padStart(2, '0')}` : '') || d.slice(0, 7);
-              const invK = inv + (C.txc >= 0 && s(r[C.txc]) ? '#' + s(r[C.txc]) : ''); if (tot < 0 && run(`UPDATE inv_issue SET total=?, amt_notax=-abs(amt_notax), amt_tax=-abs(amt_tax) WHERE kind='bccs' AND invoice=? AND acc=? AND total=?`, tot, invK, acc, -tot).changes) { fixB++; FX.push([tot, invK, acc]); continue; } if (chk(exI, invK, acc, { sheet: name, kind: 'BCCS', invoice: inv, acc: cust, ym: ymI, amt: tot })) continue; run(`DELETE FROM inv_issue WHERE kind='bccs' AND invoice=? AND acc=? AND ym<>?`, invK, acc, ymI); // bản nạp cũ theo ngày lập → sửa theo tháng hóa đơn
-              const x = run(`INSERT INTO inv_issue(issue_date, ym, ym_bill, acc, cust, contract, invoice, service, amt_notax, amt_tax, total, src, kind, shop, staff, txtype) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(invoice, acc, ym, total) DO NOTHING`,
-                d, ymI, ymI, acc, cust, s(r[C.con]) || s(r[C.isdn]), inv + (C.txc >= 0 && s(r[C.txc]) ? '#' + s(r[C.txc]) : ''), s(r[C.tt]), sg(r[C.bt]), sg(r[C.tx]), tot, name, 'bccs', s(r[C.shop]), s(r[C.st]), s(r[C.tt]));
-              if (x.changes) nB++; else dupB++;
+              const invK = inv + (C.txc >= 0 && s(r[C.txc]) ? '#' + s(r[C.txc]) : ''); if (tot < 0 && run(`UPDATE inv_issue SET total=?, amt_notax=-abs(amt_notax), amt_tax=-abs(amt_tax) WHERE kind='bccs' AND invoice=? AND acc=? AND total=?`, tot, invK, acc, -tot).changes) { fixB++; FX.push([tot, invK, acc]); continue; } if (dupHandle(exI, 'inv_issue', invK, acc, { sheet: name, kind: 'BCCS', invoice: inv, acc: cust, ym: ymI, amt: tot })) continue; run(`DELETE FROM inv_issue WHERE kind='bccs' AND invoice=? AND acc=? AND ym<>?`, invK, acc, ymI); // bản nạp cũ theo ngày lập → sửa theo tháng hóa đơn
+              const x = run(`INSERT INTO inv_issue(issue_date, ym, ym_bill, acc, cust, contract, invoice, service, amt_notax, amt_tax, total, src, kind, shop, staff, txtype, batch) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(invoice, acc, ym, total) DO NOTHING`,
+                d, ymI, ymI, acc, cust, s(r[C.con]) || s(r[C.isdn]), inv + (C.txc >= 0 && s(r[C.txc]) ? '#' + s(r[C.txc]) : ''), s(r[C.tt]), sg(r[C.bt]), sg(r[C.tx]), tot, name, 'bccs', s(r[C.shop]), s(r[C.st]), s(r[C.tt]), BID);
+              if (x.changes) { nB++; if (NEG.has(invK + '|' + acc) && tot > 0) run(`UPDATE inv_issue SET total=-abs(total), amt_notax=-abs(amt_notax), amt_tax=-abs(amt_tax), neg_adj=1 WHERE rowid=?`, x.lastInsertRowid); } else dupB++;
               if (!get(`SELECT 1 x FROM inv_cust WHERE acc=?`, acc)) run(`INSERT INTO inv_cust(acc, name, erp_code, erp_name, note, updated_at) VALUES(?,?,?,?,?, datetime('now','localtime'))`, acc, cust, code, s(r[C.ename]), 'BCCS');
               else if (code) run(`UPDATE inv_cust SET erp_code=? WHERE acc=? AND (erp_code IS NULL OR erp_code='')`, code, acc); }
             continue; } }
@@ -60,8 +72,8 @@ function make(db, all, get, run) {
             for (const r of aoa.slice(hi + 1)) { const acc = s(r[C.acc]).toLowerCase(), inv = s(r[C.inv]); if (!acc || !inv || /^\d+$/.test(acc) && acc.length < 3) continue;
               const d = dmy(r[C.d]), ymb = ymOf(r[C.cyc]) || (C.cyc >= 0 ? dmy(r[C.cyc]).slice(0, 7) : '') || d.slice(0, 7), tot = num(r[C.tot]) || (num(r[C.nt]) + num(r[C.tx]));
               if (!tot && !num(r[C.nt])) continue;
-              if (chk(exI, inv, acc, { sheet: name, kind: 'Phát hành', invoice: inv, acc, ym: ymb, amt: tot })) continue;
-              const x = run(`INSERT OR IGNORE INTO inv_issue(issue_date, ym, ym_bill, acc, cust, contract, invoice, service, amt_notax, amt_tax, total, src) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)`, d, (d || ymb).slice(0, 7), ymb, acc, s(r[C.cust]), s(r[C.con]), inv, s(r[C.svc]), num(r[C.nt]), num(r[C.tx]), tot, name); run(`UPDATE inv_issue SET kind='cuoc' WHERE kind IS NULL`);
+              if (dupHandle(exI, 'inv_issue', inv, acc, { sheet: name, kind: 'Phát hành', invoice: inv, acc, ym: ymb, amt: tot })) continue;
+              const x = run(`INSERT OR IGNORE INTO inv_issue(issue_date, ym, ym_bill, acc, cust, contract, invoice, service, amt_notax, amt_tax, total, src, batch) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)`, d, (d || ymb).slice(0, 7), ymb, acc, s(r[C.cust]), s(r[C.con]), inv, s(r[C.svc]), num(r[C.nt]), num(r[C.tx]), tot, name, BID); run(`UPDATE inv_issue SET kind='cuoc' WHERE kind IS NULL`);
               if (x.changes) nI++; else dupI++;
               if (!get(`SELECT 1 x FROM inv_cust WHERE acc=?`, acc)) run(`INSERT INTO inv_cust(acc, name, erp_code, updated_at) VALUES(?,?, '', datetime('now','localtime'))`, acc, s(r[C.cust])); }
             continue; } }
@@ -70,18 +82,21 @@ function make(db, all, get, run) {
           const C = { pd: c(/^pay date$/), con: c(/^contract no$/), acc: c(/^subscriber$/), cust: c(/^customer name$/), nt: c(/amount not tax/), at: c(/^amount tax$/), tot: c(/^total amount$/), inv: c(/^invoice no$/), col: c(/collection code/), st: c(/payment staff/), svc: c(/^service$/), ymb: c(/year_month/) };
           for (const r of aoa.slice(h + 1)) { if (typeof r[0] !== 'number' && !/^\d+$/.test(s(r[0]))) continue; const acc = s(r[C.acc]).toLowerCase(); if (!acc) continue;
             const pd = dmy(r[C.pd]), ymb = ymOf(r[C.ymb]) || pd.slice(0, 7);
-            if (chk(exL, s(r[C.inv]), acc, { sheet: name, kind: 'Cước', invoice: s(r[C.inv]), acc, ym: ymb, amt: num(r[C.tot]) })) continue;
-            const x = run(`INSERT OR IGNORE INTO inv_line(pay_date, ym_pay, ym_bill, contract, acc, cust, amt_notax, amt_tax, total, invoice, collection, staff, service, src) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-              pd, pd.slice(0, 7), ymb, s(r[C.con]), acc, s(r[C.cust]), num(r[C.nt]), num(r[C.at]), num(r[C.tot]), s(r[C.inv]), s(r[C.col]), s(r[C.st]), s(r[C.svc]), name);
+            if (dupHandle(exL, 'inv_line', s(r[C.inv]), acc, { sheet: name, kind: 'Thu cước', invoice: s(r[C.inv]), acc, ym: ymb, amt: num(r[C.tot]) })) continue;
+            const x = run(`INSERT OR IGNORE INTO inv_line(pay_date, ym_pay, ym_bill, contract, acc, cust, amt_notax, amt_tax, total, invoice, collection, staff, service, src, batch) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+              pd, pd.slice(0, 7), ymb, s(r[C.con]), acc, s(r[C.cust]), num(r[C.nt]), num(r[C.at]), num(r[C.tot]), s(r[C.inv]), s(r[C.col]), s(r[C.st]), s(r[C.svc]), name, BID);
             if (x.changes) nL++; else dup++;
             if (!get(`SELECT 1 x FROM inv_cust WHERE acc=?`, acc)) run(`INSERT INTO inv_cust(acc, name, erp_code, updated_at) VALUES(?,?, '', datetime('now','localtime'))`, acc, s(r[C.cust])); }
         }
       }
       if (dupEx.length && !force) { db.exec('ROLLBACK'); for (const [t, i, a] of FX) run(`UPDATE inv_issue SET total=?, amt_notax=-abs(amt_notax), amt_tax=-abs(amt_tax) WHERE kind='bccs' AND invoice=? AND acc=? AND total=?`, t, i, a, -t); return { fixB, blocked: true, nDup: dupEx.length, sample: dupEx.slice(0, 60), months: [...new Set(dupEx.map(d => d.ym))].sort(), kinds: [...new Set(dupEx.map(d => d.kind))] }; }
+      if (!sheetC && !sheetL && !sheetI && !sheetB) { db.exec('ROLLBACK'); throw new Error('Không thấy sheet danh mục (Account + Code ERP), sheet thu cước (Invoice no + Subscriber + Pay date), sheet phát hành hóa đơn (số hóa đơn + account + ngày phát hành / kỳ cước) hoặc sheet doanh thu BCCS (Transaction code + Invoice no + After tax)'); }
+      const nNew = nL + nI + nB, nSkip = dup + dupI + dupB + (REP ? 0 : dupEx.length);
+      if (!nNew && !nRep && !fixB && !nC) run(`DELETE FROM inv_batch WHERE id=?`, BID); else run(`UPDATE inv_batch SET n_new=?, n_rep=?, n_skip=?, n_cust=?, n_fix=? WHERE id=?`, nNew, nRep, nSkip, nC, fixB, BID);
       db.exec('COMMIT');
-    } catch (e) { db.exec('ROLLBACK'); throw e; }
+    } catch (e) { try { db.exec('ROLLBACK'); } catch { } throw e; }
     if (!sheetC && !sheetL && !sheetI && !sheetB) throw new Error('Không thấy sheet danh mục (Account + Code ERP), sheet thu cước (Invoice no + Subscriber + Pay date) hoặc sheet phát hành hóa đơn (số hóa đơn + account + ngày phát hành / kỳ cước)');
-    return { nC, nL, dup, nI, dupI, nB, dupB, fixB, sheetB, bccs: get(`SELECT count(*) n FROM inv_issue WHERE kind='bccs'`).n, sheetC, sheetL, sheetI, issues: get(`SELECT count(*) n FROM inv_issue`).n, cust: get(`SELECT count(*) n FROM inv_cust`).n, lines: get(`SELECT count(*) n FROM inv_line`).n };
+    return { batch: BID, nRep, nSkipEx: REP ? 0 : dupEx.length, nC, nL, dup, nI, dupI, nB, dupB, fixB, sheetB, bccs: get(`SELECT count(*) n FROM inv_issue WHERE kind='bccs'`).n, sheetC, sheetL, sheetI, issues: get(`SELECT count(*) n FROM inv_issue`).n, cust: get(`SELECT count(*) n FROM inv_cust`).n, lines: get(`SELECT count(*) n FROM inv_line`).n };
   }
 
   // Đối tượng ERP của TK (mã + tên) để chọn khi map
@@ -179,6 +194,44 @@ function make(db, all, get, run) {
   function custTx(acc, lim = 100) { const c = get(`SELECT * FROM inv_cust WHERE acc=?`, acc) || { acc };
     const issue = all(`SELECT rowid rid, * FROM inv_issue WHERE acc=? ORDER BY issue_date DESC LIMIT ${+lim}`, acc), pay = all(`SELECT rowid rid, * FROM inv_line WHERE acc=? ORDER BY pay_date DESC LIMIT ${+lim}`, acc);
     return { c, issue, pay, nIssue: get(`SELECT count(*) n FROM inv_issue WHERE acc=?`, acc).n, nPay: get(`SELECT count(*) n FROM inv_line WHERE acc=?`, acc).n }; }
-  return { importBook, customers, setMap, compare, cellDetail, erpPartners, bccsNeg, custTx, getRules, setRules };
+  // ---- Dữ liệu đã nạp: theo lần nạp, theo loại × tháng ----
+  const KIND = { bccs: 'Doanh thu BCCS', cuoc: 'Phát hành hóa đơn', line: 'Thu cước (Payment)' };
+  // các dòng hiện có, gom theo lần nạp; dòng nạp trước khi có nhật ký → gom theo sheet nguồn ('L|loại|sheet')
+  const UNI = `SELECT CASE WHEN batch IS NULL THEN 'L|'||coalesce(kind,'cuoc')||'|'||coalesce(src,'') ELSE batch END b, coalesce(kind,'cuoc') k, ym, total FROM inv_issue
+    UNION ALL SELECT CASE WHEN batch IS NULL THEN 'L|line|'||coalesce(src,'') ELSE batch END, 'line', ym_pay, total FROM inv_line`;
+  function batches() {
+    const B = new Map(all(`SELECT * FROM inv_batch ORDER BY id DESC`).map(b => [String(b.id), { ...b, id: String(b.id), legacy: false, kinds: {}, n: 0, amt: 0, m1: '', m2: '' }]));
+    for (const r of all(`SELECT b, k, min(ym) m1, max(ym) m2, count(*) n, sum(total) a FROM (${UNI}) GROUP BY b, k`)) {
+      const id = String(r.b); let o = B.get(id); if (!o) { const [, k, src] = id.split('|'); o = { id, legacy: true, file: '(nạp trước khi có nhật ký)', sheets: src, at: '', how: '', kinds: {}, n: 0, amt: 0, m1: '', m2: '' }; B.set(id, o); }
+      o.kinds[r.k] = { n: r.n, amt: r.a, m1: r.m1, m2: r.m2 }; o.n += r.n; o.amt += r.a; o.m1 = !o.m1 || r.m1 < o.m1 ? r.m1 : o.m1; o.m2 = r.m2 > o.m2 ? r.m2 : o.m2; }
+    return [...B.values()].sort((a, b) => (b.legacy - a.legacy) * -1 || (+b.id || 0) - (+a.id || 0));
+  }
+  // điều kiện chọn dòng: theo lần nạp (id) hoặc theo loại + tháng
+  const sel = o => { const W = { issue: [], line: [] }, A = { issue: [], line: [] };
+    if (o.batch != null) { const id = String(o.batch); if (id.startsWith('L|')) { const [, k, src] = id.split('|'); if (k === 'line') { W.line.push('batch IS NULL AND coalesce(src,\'\')=?'); A.line.push(src); W.issue.push('0'); } else { W.issue.push('batch IS NULL AND coalesce(kind,\'cuoc\')=? AND coalesce(src,\'\')=?'); A.issue.push(k, src); W.line.push('0'); } }
+      else { W.issue.push('batch=?'); A.issue.push(+id); W.line.push('batch=?'); A.line.push(+id); } }
+    if (o.kind) { if (o.kind === 'line') W.issue.push('0'); else { W.line.push('0'); W.issue.push('coalesce(kind,\'cuoc\')=?'); A.issue.push(o.kind); } }
+    if (o.ym) { W.issue.push('ym=?'); A.issue.push(o.ym); W.line.push('ym_pay=?'); A.line.push(o.ym); }
+    if (!W.issue.length && !W.line.length) throw new Error('Thiếu điều kiện chọn dữ liệu');
+    return { wi: W.issue.join(' AND ') || '1', ai: A.issue, wl: W.line.join(' AND ') || '1', al: A.line }; };
+  function batchRows(o = {}, lim = 5000) { const q = sel(o);
+    const I = all(`SELECT coalesce(kind,'cuoc') k, ym, issue_date d, acc, cust, invoice, service, total, src, batch, neg_adj FROM inv_issue WHERE ${q.wi} ORDER BY ym, issue_date LIMIT ${+lim}`, ...q.ai);
+    const L = all(`SELECT 'line' k, ym_pay ym, pay_date d, acc, cust, invoice, service, total, src, batch, 0 neg_adj FROM inv_line WHERE ${q.wl} ORDER BY ym_pay, pay_date LIMIT ${+lim}`, ...q.al);
+    const n = get(`SELECT count(*) n FROM inv_issue WHERE ${q.wi}`, ...q.ai).n + get(`SELECT count(*) n FROM inv_line WHERE ${q.wl}`, ...q.al).n;
+    return { n, rows: I.concat(L).slice(0, lim), amt: get(`SELECT coalesce(sum(total),0) a FROM inv_issue WHERE ${q.wi}`, ...q.ai).a + get(`SELECT coalesce(sum(total),0) a FROM inv_line WHERE ${q.wl}`, ...q.al).a };
+  }
+  function batchDel(o = {}) { const q = sel(o); let n = 0; db.exec('BEGIN'); try {
+      n += run(`DELETE FROM inv_issue WHERE ${q.wi}`, ...q.ai).changes; n += run(`DELETE FROM inv_line WHERE ${q.wl}`, ...q.al).changes;
+      if (o.batch != null && !String(o.batch).startsWith('L|') && !o.kind && !o.ym) run(`DELETE FROM inv_batch WHERE id=?`, +o.batch);
+      db.exec('COMMIT'); } catch (e) { db.exec('ROLLBACK'); throw e; }
+    return { n }; // danh mục khách hàng và map ERP được giữ nguyên
+  }
+  // phủ dữ liệu: loại × tháng (số dòng, tổng tiền, số lần nạp) + số bút toán ERP 138812 theo tháng
+  function coverage(acc = '138812') {
+    const C = all(`SELECT k, ym, count(*) n, sum(total) a, count(DISTINCT b) nb FROM (${UNI}) GROUP BY k, ym ORDER BY ym`);
+    const E = all(`SELECT ym, count(*) n, sum(CASE WHEN acc_debit=? THEN amount ELSE 0 END) dr, sum(CASE WHEN acc_credit=? THEN amount ELSE 0 END) cr FROM entries WHERE acc_debit=? OR acc_credit=? GROUP BY ym ORDER BY ym`, acc, acc, acc, acc);
+    return { cells: C, erp: E, kinds: KIND };
+  }
+  return { batches, batchRows, batchDel, coverage, importBook, customers, setMap, compare, cellDetail, erpPartners, bccsNeg, custTx, getRules, setRules };
 }
 module.exports = { make, codeOf };

@@ -844,3 +844,5 @@ await p.evaluate(()=>window.api.q('stats'));
   - Setting auto_analyze (autoAnaGet / autoAnaSet, monthsNeed) → main tự runTask('analyze') sau khi nạp.
 
 - 5.60.0: go(p) đóng #drawer trước khi chuyển trang (ask nếu thấy chữ 'chưa lưu'); cfgGo bỏ x.click nếu PAGE đã đổi; drawerXl bỏ qua .ph[data-noxl]; bảng cfReviewDrawer dùng table-layout:fixed + colgroup.
+
+- 5.61.0: inv_batch + cột batch ở inv_issue / inv_line; importBook(sheets, mode, force=false|'skip'|'replace', file); INV.batches / batchRows / batchDel({batch|kind,ym}) / coverage; batch 'L|kind|src' = dữ liệu cũ chưa có batch; main inv:import(mode, force, again) giữ file vừa bị chặn (INVF).

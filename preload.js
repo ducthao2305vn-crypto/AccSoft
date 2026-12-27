@@ -93,7 +93,7 @@ contextBridge.exposeInMainWorld('api', {
   piExport: () => ipcRenderer.invoke('pi:export'),
   piImportBanks: () => ipcRenderer.invoke('pi:importBanks'),
   piImport: () => ipcRenderer.invoke('pi:import'),
-  invImport: mode => ipcRenderer.invoke('inv:import', mode),
+  invImport: (mode, force, again) => ipcRenderer.invoke('inv:import', mode, force, again),
   llImport: () => ipcRenderer.invoke('ll:import'),
   advReconBook: (keys, o) => ipcRenderer.invoke('adv:reconBook', keys, o),
   advReconMail: (keys, o) => ipcRenderer.invoke('adv:reconMail', keys, o),
