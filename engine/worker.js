@@ -282,8 +282,8 @@ function scanRange({ lo, hi, sc }) { // chạy trong luồng phụ
   }
   return { n };
 }
-async function analyze({ from = '', to = '' } = {}) {
-  const sc = (from ? ` AND e.ym>='${from}'` : '') + (to ? ` AND e.ym<='${to}'` : '');
+async function analyze({ from = '', to = '', todo = false } = {}) {
+  const sc0 = (from ? ` AND e.ym>='${from}'` : '') + (to ? ` AND e.ym<='${to}'` : ''), sc = sc0 + (todo ? ' AND e.id IN (SELECT id FROM scan_todo)' : '');
   const total = db.prepare(`SELECT count(*) n FROM entries e WHERE 1${sc}`).get().n;
   const t0 = Date.now();
   post({ type: 'progress', label: 'Đang xoá kết quả phân tích cũ của kỳ', pct: 0 });
@@ -291,6 +291,8 @@ async function analyze({ from = '', to = '' } = {}) {
   if (big) dropErrIndexes(db);
   db.exec('BEGIN');
   if (sc) db.exec(`DELETE FROM errors WHERE entry_id IN (SELECT e.id FROM entries e WHERE 1${sc})`); else db.exec('DELETE FROM errors');
+  // phân tích bổ sung: quy tắc toàn cục của kỳ được tính lại (trừ lỗi ghi nhận thủ công)
+  if (todo) db.exec(`DELETE FROM errors WHERE rule IN (${require('./rules').SET_RULES.map(r => r.k).filter(k => k !== 'CF_MANUAL').map(k => `'${k}'`).join(',')}) AND entry_id IN (SELECT e.id FROM entries e WHERE 1${sc0})`);
   db.exec('COMMIT');
   const rv = new Map(db.prepare(`SELECT err_key k, status s FROM reviews WHERE ifnull(status,'')<>''`).all().map(r => [r.k, r.s]));
   const ids = db.prepare(`SELECT min(e.id) lo, max(e.id) hi FROM entries e WHERE 1${sc}`).get();
@@ -316,7 +318,7 @@ async function analyze({ from = '', to = '' } = {}) {
   db.exec(`DELETE FROM errors WHERE entry_id IN (SELECT id FROM entries WHERE source_table='OPENING_BALANCE')`); // số dư đầu kỳ không phải bút toán của nhân viên
   post({ type: 'progress', label: big ? 'Đang dựng chỉ mục kết quả rà soát…' : 'Đang hoàn tất…', pct: 95 });
   require('./db').fillErrCols(db); if (big) createErrIndexes(db); require('./db').rebuildErrSum(db, from, to); db.exec('PRAGMA optimize');
-  const ms = db.prepare(`UPDATE months SET analyzed_ver=? WHERE 1${sc.replace(/e\.ym/g, 'ym')} RETURNING ym`).all(RULES_VERSION).map(r => r.ym);
+  const ms = db.prepare(`UPDATE months SET analyzed_ver=? WHERE 1${sc0.replace(/e\.ym/g, 'ym')} RETURNING ym`).all(RULES_VERSION).map(r => r.ym);
   return { rows: total, months: ms.length, secs: (Date.now() - t0) / 1000 };
 }
 
@@ -403,24 +405,36 @@ const FULLX = COLS.map(c => c[1]).filter(c => !ENR.includes(c) && !['amount', 'a
 const SIGE = `document_no||'|'||account_date||'|'||acc_debit||'|'||acc_credit||'|'||cast(round(coalesce(amount_acc,amount)*100) AS INTEGER)||'|'||ifnull(partner_debit,'')||'|'||ifnull(partner_credit,'')`;
 const KEEP_T = [['field_adj', 'id'], ['fa_ok', 'id'], ['lg_line', 'id'], ['dim_mark', 'id'], ['tax_period', 'id'], ['tax_auto', 'id'], ['r1388_wrong', 'id'], ['r1388_exempt', 'id'], ['adv_backup', 'id'], ['err_manual', 'entry_id']];
 function carryOver(months, importId) {
-  const has = t => !!db.prepare(`SELECT 1 FROM sqlite_master WHERE type='table' AND name=?`).get(t), res = { same: [], changed: [], pairs: 0, adj: 0, errs: 0 };
+  const has = t => !!db.prepare(`SELECT 1 FROM sqlite_master WHERE type='table' AND name=?`).get(t), res = { same: [], changed: [], pairs: 0, adj: 0, errs: 0, resig: [] };
   db.exec('CREATE TEMP TABLE IF NOT EXISTS idmap(o INTEGER PRIMARY KEY, n INTEGER, full INTEGER); DELETE FROM idmap;');
   const ins = db.prepare('INSERT OR IGNORE INTO idmap(o, n, full) VALUES(?,?,?)');
   db.exec('BEGIN');
   try {
     for (const m of months) { post({ type: 'progress', label: 'Đang ghép bút toán cũ – mới tháng ' + m });
-      const q = w => db.prepare(`SELECT id, ${SIGE} s, ${FULLX} f FROM entries WHERE ym=? AND ${w} ORDER BY line_no, id`);
+      const q = w => db.prepare(`SELECT id, document_no doc, line_no ln, ${SIGE} s, ${FULLX} f FROM entries WHERE ym=? AND ${w} ORDER BY line_no, id`);
       const old = q('import_id<>?').all(m, importId), neu = q('import_id=?').all(m, importId);
       if (!old.length) continue; const byF = new Map(), used = new Set(), rest = [];
       for (const o of old) (byF.get(o.f) || byF.set(o.f, []).get(o.f)).push(o.id);
       for (const n of neu) { const L = byF.get(n.f); if (L && L.length) { const o = L.shift(); used.add(o); ins.run(o, n.id, 1); res.pairs++; } else rest.push(n); }
       const bySig = new Map(); for (const o of old) if (!used.has(o.id)) (bySig.get(o.s) || bySig.set(o.s, []).get(o.s)).push(o.id);
-      let sig = 0; for (const n of rest) { const L = bySig.get(n.s); if (L && L.length) { ins.run(L.shift(), n.id, 0); res.pairs++; sig++; } }
+      let sig = 0; const rest2 = [];
+      for (const n of rest) { const L = bySig.get(n.s); if (L && L.length) { used.add(L[0]); ins.run(L.shift(), n.id, 0); res.pairs++; sig++; } else rest2.push(n); }
+      // bút toán bị sửa trên ERP (số tiền / TK / đối tượng): ghép theo số chứng từ + line khi cặp này là duy nhất ở cả hai phía
+      const O = new Map(old.map(o => [o.id, o])), key = x => x.doc != null && x.ln != null ? x.doc + '\u0001' + x.ln : null, cntO = new Map(), cntN = new Map(), byDL = new Map();
+      for (const o of old) { const k = key(o); if (k) cntO.set(k, (cntO.get(k) || 0) + 1); } for (const n of neu) { const k = key(n); if (k) cntN.set(k, (cntN.get(k) || 0) + 1); }
+      for (const o of old) { const k = key(o); if (k && !used.has(o.id) && cntO.get(k) === 1) byDL.set(k, o.id); }
+      for (const n of rest2) { const k = key(n), o = k && cntN.get(k) === 1 ? byDL.get(k) : null; if (o) { byDL.delete(k); used.add(o); ins.run(o, n.id, 0); res.pairs++; sig++; if (O.get(o).s !== n.s) res.resig.push([O.get(o).s, n.id]); } }
       const leftOld = old.length - used.size;
-      if (!rest.length && !leftOld) res.same.push(m); else res.changed.push({ ym: m, add: rest.length - sig, edit: sig, del: leftOld - sig }); }
+      if (!rest.length && !leftOld) res.same.push(m); else res.changed.push({ ym: m, add: rest.length - sig, edit: sig, del: leftOld }); }
     // điều chỉnh / đánh dấu của người dùng
     for (const [t, c] of KEEP_T) { if (!has(t)) continue;
       res.adj += db.prepare(`UPDATE OR REPLACE ${t} SET ${c}=(SELECT n FROM idmap WHERE o=${t}.${c}) WHERE ${c} IN (SELECT o FROM idmap)`).run().changes; }
+    // điều chỉnh khoá theo chữ ký nội dung (dòng tiền, bên liên quan) của bút toán bị sửa → chữ ký mới
+    if (res.resig.length) { const ns = db.prepare(`SELECT ${SIGE} s, document_no doc, account_date d, acc_debit dr, acc_credit cr, coalesce(amount_acc,amount) a, partner_debit bp, partner_credit bpCr, ym FROM entries WHERE id=?`);
+      const cf = has('cf_adj') && db.prepare(`UPDATE OR REPLACE cf_adj SET sig=?, doc=?, d=?, dr=?, cr=?, a=?, bp=?, bpCr=?, ym=? WHERE sig=?`), ig = has('ig_adj') && db.prepare(`UPDATE OR REPLACE ig_adj SET sig=?, doc=?, d=?, a=? WHERE sig=?`);
+      for (const [os, nid] of res.resig) { const e = ns.get(nid); if (!e || e.s === os) continue;
+        if (cf) res.adj += cf.run('c:' + e.s, e.doc, e.d, e.dr, e.cr, e.a, e.bp, e.bpCr, e.ym, 'c:' + os).changes; if (ig) res.adj += ig.run('r:' + e.s, e.doc, e.d, e.a, 'r:' + os).changes; } }
+    if (has('field_adj')) db.exec(`UPDATE field_adj SET sig=(SELECT ${SIGE} FROM entries e WHERE e.id=field_adj.id) WHERE id IN (SELECT n FROM idmap WHERE full=0)`);
     if (has('r1388_exempt')) db.exec(`UPDATE OR REPLACE r1388_exempt SET k='e:'||id WHERE kind='e' AND id IS NOT NULL AND k<>'e:'||id`);
     // kết quả phân tích của bút toán giữ nguyên nội dung
     res.errs = db.prepare(`UPDATE errors SET entry_id=(SELECT n FROM idmap WHERE o=errors.entry_id) WHERE entry_id IN (SELECT o FROM idmap WHERE full=1)`).run().changes;
@@ -429,6 +443,10 @@ function carryOver(months, importId) {
     db.exec(`UPDATE entries SET ${ENR.map(c => `${c}=coalesce(entries.${c}, o.${c})`).join(', ')}, enriched=max(ifnull(entries.enriched,0), ifnull(o.enriched,0)),
       amount=CASE WHEN entries.amount_src IS NULL AND o.amount_src IS NOT NULL THEN o.amount ELSE entries.amount END
       FROM idmap m JOIN entries o ON o.id=m.o WHERE entries.id=m.n`);
+    // bút toán mới / sửa của tháng có thay đổi → chỉ phân tích các dòng này
+    db.exec(`CREATE TABLE IF NOT EXISTS scan_todo(id INTEGER PRIMARY KEY); DELETE FROM scan_todo;`);
+    for (const c of res.changed) db.prepare(`INSERT OR IGNORE INTO scan_todo(id) SELECT id FROM entries WHERE import_id=? AND ym=? AND id NOT IN (SELECT n FROM idmap WHERE full=1)`).run(importId, c.ym);
+    res.resig = res.resig.length;
     db.exec('COMMIT');
   } catch (e) { try { db.exec('ROLLBACK'); } catch { } throw e; }
   return res;
@@ -440,11 +458,11 @@ const TASKS = {
   enrich: enrichFile,
   opening: importOpening,
   // mode: 'replace' = thay dữ liệu tháng trùng; 'merge' = giữ dữ liệu cũ, chỉ thêm bút toán chưa có; khác = tháng mới
-  finalize({ importId, replace, mode }) {
+  async finalize({ importId, replace, mode }) {
     if (replace) mode = 'replace';
     const months = db.prepare('SELECT DISTINCT ym FROM entries WHERE import_id=? AND ym IS NOT NULL').all(importId).map(r => r.ym);
     let merged = 0;
-    let keep = null;
+    let keep = null; const prevOk = new Set(db.prepare('SELECT ym FROM months WHERE analyzed_ver=?').all(RULES_VERSION).map(r => r.ym));
     if (mode === 'replace') { try { keep = carryOver(months, importId); } catch (e) { keep = { err: String(e.message || e) }; } deleteMonths(months, importId); }
     if (mode === 'merge') {
       post({ type: 'progress', label: 'Đang gộp – bỏ các bút toán đã có…' });
@@ -458,6 +476,11 @@ const TASKS = {
     post({ type: 'progress', label: 'Đang cập nhật bảng tổng hợp báo cáo…' }); rebuildAgg(db, months);
     // tháng mới nạp: chưa phân tích – trừ tháng nạp lại có nội dung y hệt (kết quả phân tích đã được chuyển sang bút toán mới)
     const same = new Set(keep && keep.same || []), mark = db.prepare('UPDATE months SET analyzed_ver=NULL WHERE ym=?'); for (const m of months) if (!same.has(m)) mark.run(m);
+    // tháng có thay đổi đã phân tích trước đó: chỉ phân tích các bút toán mới / sửa (+ quy tắc toàn cục của tháng) thay vì cả tháng
+    if (keep && !keep.err && keep.changed.length) { keep.inc = [];
+      for (const c of keep.changed) { if (!prevOk.has(c.ym)) continue; const n = db.prepare('SELECT count(*) n FROM scan_todo t JOIN entries e ON e.id=t.id WHERE e.ym=?').get(c.ym).n;
+        try { await analyze({ from: c.ym, to: c.ym, todo: true }); keep.inc.push({ ym: c.ym, n }); } catch (e) { keep.incErr = String(e.message || e); } }
+      try { db.exec('DELETE FROM scan_todo'); } catch { } }
     db.exec('PRAGMA optimize');
     return { months, merged, keep, kept: db.prepare('SELECT count(*) n FROM entries WHERE import_id=?').get(importId).n };
   },

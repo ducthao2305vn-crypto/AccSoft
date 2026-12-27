@@ -828,3 +828,8 @@ await p.evaluate(()=>window.api.q('stats'));
   - Remap KEEP_T (field_adj, fa_ok, lg_line, dim_mark, tax_period, tax_auto, r1388_wrong, r1388_exempt (+k), adv_backup, err_manual); errors / err_doc theo full = 1; copy cột ENR (coalesce) + amount khi Source Amount cũ.
   - Tháng y hệt giữ nguyên analyzed_ver.
   - Bảng mới khoá theo id bút toán phải thêm vào KEEP_T (worker) và KEEP (queries).
+
+- 5.57.0 Nạp lại:
+  - carryOver có pass 3 (doc + line duy nhất) → res.resig: đổi sig cf_adj ('c:') / ig_adj ('r:'), field_adj.sig.
+  - scan_todo (bút toán mới / sửa của tháng đổi) → finalize (async) gọi analyze({from, to, todo: true}) cho tháng đã phân tích đúng RULES_VERSION; todo xoá SET_RULES của tháng (trừ CF_MANUAL) rồi setRules.
+  - queries.orphanAdj / orphanDel; UI orphanDraw ở vData.

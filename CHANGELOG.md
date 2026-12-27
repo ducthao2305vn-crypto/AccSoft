@@ -1,5 +1,17 @@
 # Lịch sử phiên bản
 
+## 5.57.0
+- **Bút toán bị sửa trên ERP vẫn giữ được điều chỉnh khi nạp lại**:
+  - Đổi số tiền, TK hoặc đối tượng mà không ghép được theo nội dung → ghép theo **số chứng từ + line** (khi cặp này duy nhất ở cả dữ liệu cũ và mới).
+  - Điều chỉnh khoá theo bút toán, điều chỉnh dòng tiền và loại / gán lại giao dịch bên liên quan được chuyển sang chữ ký mới.
+- **Không phải phân tích lại cả tháng có thay đổi**: tháng đã phân tích trước đó chỉ phân tích các bút toán mới / sửa, rồi tính lại quy tắc toàn cục (trùng lặp, bất thường…) của tháng.
+  - Kết quả giống hệt phân tích lại toàn tháng.
+  - Tháng đó giữ trạng thái "Đã phân tích".
+  - Tháng chưa từng phân tích (hoặc phân tích bằng bộ quy tắc cũ) vẫn cần phân tích đầy đủ.
+- **Thẻ "Điều chỉnh chưa gắn được vào dữ liệu"** (trang Nạp dữ liệu): liệt kê điều chỉnh / đánh dấu mà bút toán gốc không còn (đã xoá, hoặc sửa số chứng từ / ngày).
+  - Có loại, chứng từ, ngày, TK, số tiền, nội dung điều chỉnh.
+  - Các mục được giữ và tự gắn lại nếu sau này nạp lại đúng bút toán; xoá được các mục không còn dùng.
+
 ## 5.56.0
 - **Nạp lại dữ liệu (thay thế tháng) giữ nguyên mọi chỉnh sửa và kết quả rà soát**:
   - **Ghép bút toán cũ → mới**:
