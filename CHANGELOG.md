@@ -1,5 +1,10 @@
 # Lịch sử phiên bản
 
+## 5.67.0
+- Doanh thu chưa thực hiện: mã gói lấy từ cột **Service** của file thu cước (đã lưu khi nạp); cột gói cước khác (nếu có) chỉ dùng khi giá trị nằm trong bảng giá, không thì vẫn xét Service.
+- **Payment staff** (đã lưu khi nạp): thêm bảng **Theo nhân viên thu** (số GD, tổng thu, chưa thực hiện – bấm để lọc), cột và bộ lọc Payment staff trong bảng tính từng hóa đơn, hiện trong lịch từng tháng; Excel thêm sheet Theo NV thu và cột Payment staff / Collection code ở Chi tiết.
+- Bảng Gói cước trong dữ liệu: ghi rõ mã gói lấy từ cột Service; thêm được cả giá trị Service vào bảng giá.
+
 ## 5.66.0
 - Doanh thu chưa thực hiện chỉ tính theo **gói cước có trong dữ liệu thu cước**: dòng có mã gói nằm trong bảng giá mới tính; gói ngoài bảng giá (trả sau, khuyến mại…) không tính. Bỏ đoán gói theo phí tháng / số tiền (còn tuỳ chọn "Đoán gói theo số tiền" cho dòng không có mã gói, mặc định tắt). Số tháng vẫn = số tiền ÷ đơn giá gói.
 - Nạp file thu cước lưu mã gói: nhận cột Product code / Package / Gói cước…; tiêu đề khác thì tự dò cột có giá trị trùng mã gói trong bảng giá. Thông báo nạp ghi rõ cột gói cước đã dùng. Nạp lại file (chọn "Chỉ nạp dòng mới") bổ sung mã gói cho dòng đã nạp.
