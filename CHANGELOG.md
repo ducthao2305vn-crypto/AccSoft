@@ -1,5 +1,9 @@
 # Lịch sử phiên bản
 
+## 5.70.1
+- Báo cáo kiểm toán **Theo account**: cột Hóa đơn liệt kê từng **số hóa đơn** · ngày HĐ · gói · số tiền (mỗi HĐ 1 dòng), kèm "↪ nối tiếp sau HĐ …" và cảnh báo nghi trùng. Excel sheet Account x kỳ có cột tương ứng.
+- **Theo hóa đơn**: thêm cột Từ → Đến (thời gian dịch vụ của từng HĐ, cho thấy HĐ nối tiếp).
+
 ## 5.70.0
 - Doanh thu chưa thực hiện: **account (thuê bao) có nhiều hóa đơn** – mặc định **nối tiếp (gia hạn)**: hóa đơn sau bắt đầu ngay khi hóa đơn trước hết thời hạn, không chạy song song (trước đây mỗi hóa đơn tính từ ngày của nó → 1 thuê bao ghi nhận 2 lần doanh thu / tháng và hết sớm). Chọn được "Song song" ở ô "Account nhiều HĐ". Sửa tay ngày bắt đầu vẫn được ưu tiên.
 - Cờ **nghi trùng** (cùng account, cùng ngày, cùng số tiền) và **HĐ nhiều dòng**; lọc nhanh "Account có nhiều HĐ", "Nghi trùng". Bảng tính / lịch từng tháng ghi "nối tiếp sau HĐ …". Sheet Chi tiết thêm 2 cột tương ứng.

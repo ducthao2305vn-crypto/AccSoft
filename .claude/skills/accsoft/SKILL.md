@@ -866,3 +866,5 @@ await p.evaluate(()=>window.api.q('stats'));
 - 5.69.1: các section trang ẩn vẫn nằm trong DOM → ID trong drawer phải khác ID mọi trang (dimDetail dùng tiền tố dd*, Danh mục báo cáo dùng dm*). Kiểm tra: smokedup.js in ra DUP id trùng giữa các section.
 
 - 5.70.0: UE cfg.chain (mặc định true): lines() duyệt theo pay_date, rowid; LAST acc→{e,inv}; HĐ sau start = e+1 (ngày 30/360 hoặc tháng) nếu chồng lấn, trừ khi có ov.start; row.after, dup (acc|ngày|tiền), sameInv, nAcc. UI #ueCh, lọc ueF 'multi'/'dup'.
+
+- 5.70.1: UE accounts() thêm items[] (invoice, date, code, total, startD, endD, after, dup); invRows có after/dup.
