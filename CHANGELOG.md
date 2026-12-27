@@ -1,5 +1,9 @@
 # Lịch sử phiên bản
 
+## 5.69.1
+- Sửa lỗi: cửa sổ chi tiết đổi phòng ban / vị trí / biển số không tích được "chọn tất cả", số dòng chọn không cập nhật, nếu trước đó đã mở tab "Ánh xạ phòng ban dữ liệu gốc" ở Danh mục báo cáo (trùng ID phần tử). Lỗi này còn có thể làm nút "Đổi phòng ban" đọc nhầm giá trị chọn ở trang Danh mục – nay đã tách riêng.
+- Sửa trùng ID tab ở trang Danh mục nhân viên với trang Lỗi nhập liệu.
+
 ## 5.69.0
 - Báo cáo kiểm toán doanh thu chưa thực hiện: **Theo hóa đơn** (mới, mặc định) – Account, Khách hàng, Số HĐ, **Ngày hóa đơn** (Pay date), Gói, **Số tiền HĐ**, **Đã thực hiện** đến mốc, Chưa thực hiện, rồi các kỳ chưa thực hiện; **Theo account** cùng thứ tự cột (cộng các hóa đơn); **Tổng hợp theo kỳ** (đã / một phần / chưa thực hiện).
 - Chọn xem theo **Tháng / Quý / Năm**; kỳ chứa mốc ghi "(còn lại)". Nút **Xuất Excel kiểm toán** xuất theo kỳ đang chọn: HD x kỳ, Account x kỳ, Tổng hợp theo kỳ.

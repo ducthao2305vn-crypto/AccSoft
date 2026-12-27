@@ -862,3 +862,5 @@ await p.evaluate(()=>window.api.q('stats'));
 - 5.68.0: UE cfg.method 'day30' (mặc định, idx30/dateOf30 30/360, bắt đầu pay_date hoặc ov.start ngày) | 'month'; mỗi row có sch [{ym,d,t,nt}] làm tròn cộng dồn, D/unit/startD/endD/dT; recT = Σ sch ≤ asOf. UE.audit → accounts (m: tháng sau mốc), byMonth; book thêm sheet kiểm toán. UI #ueAud (IVF.ueA).
 
 - 5.69.0: UE.audit(asOf,{gran:'m'|'q'|'y'}) → inv (theo HĐ), accounts, cols/colLbl, byPeriod; book(asOf, gran); IPC ue:export(asOf, gran). UI ueAudDraw: IVF.ueA ('inv'|'mat'|'mon'), IVF.ueG.
+
+- 5.69.1: các section trang ẩn vẫn nằm trong DOM → ID trong drawer phải khác ID mọi trang (dimDetail dùng tiền tố dd*, Danh mục báo cáo dùng dm*). Kiểm tra: smokedup.js in ra DUP id trùng giữa các section.
