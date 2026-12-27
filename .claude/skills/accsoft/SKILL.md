@@ -822,3 +822,9 @@ await p.evaluate(()=>window.api.q('stats'));
   - fin.cfCfg / cfCfgSet / cfCfgReset / cashUsers; smart(r, P, C) với C.isCap (capUserOf: khớp mã hoặc phần trước '_') và C.kw (kwCompile).
   - UI: cfCfgDrawer(back). cf_rule có trong cfgbackup TABLES.
   - Không ghi tên người dùng thật vào repo.
+
+- 5.56.0 Nạp lại (replace): worker.carryOver(months, importId) chạy TRƯỚC deleteMonths.
+  - idmap (o, n, full): ghép theo FULLX (cột gốc, không kể ENR), sau đó theo SIGE.
+  - Remap KEEP_T (field_adj, fa_ok, lg_line, dim_mark, tax_period, tax_auto, r1388_wrong, r1388_exempt (+k), adv_backup, err_manual); errors / err_doc theo full = 1; copy cột ENR (coalesce) + amount khi Source Amount cũ.
+  - Tháng y hệt giữ nguyên analyzed_ver.
+  - Bảng mới khoá theo id bút toán phải thêm vào KEEP_T (worker) và KEEP (queries).

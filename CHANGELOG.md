@@ -1,5 +1,16 @@
 # Lịch sử phiên bản
 
+## 5.56.0
+- **Nạp lại dữ liệu (thay thế tháng) giữ nguyên mọi chỉnh sửa và kết quả rà soát**:
+  - **Ghép bút toán cũ → mới**:
+    - trước theo toàn bộ nội dung gốc;
+    - còn lại theo chữ ký (chứng từ, ngày, TK Nợ / Có, số tiền, đối tượng);
+    - các dòng trùng nội dung được ghép lần lượt theo số line, không còn dồn vào một dòng.
+  - **Điều chỉnh / đánh dấu được gắn sang bút toán mới**: điều chỉnh dữ liệu (hợp đồng, vị trí, biển số, tài sản, phòng ban, dòng tiền), xác nhận dòng tiền, đối chiếu sổ chi tiết, đánh dấu chi phí vị trí, kỳ thuế, phải thu 1388 (sai đối tượng / miễn theo dõi), **tạm ứng dự phòng** (trước đây bị mất), lỗi ghi nhận thủ công.
+  - **Dữ liệu đã bổ sung được giữ** khi file nạp lại không có: mã hàng, ĐVT, kho, vị trí, dự án, biển số, tài sản, Sales Region, tài khoản ngân hàng, Source Amount, Code Booking.
+  - **Không phải phân tích lại tháng không đổi**: tháng nạp lại có nội dung y hệt giữ nguyên kết quả rà soát (và trạng thái xử lý). Tháng có thay đổi giữ kết quả của các bút toán không đổi và được đánh dấu cần phân tích lại.
+  - Thông báo sau khi nạp cho biết số điều chỉnh, số kết quả rà soát được giữ, tháng không đổi, và tháng có thay đổi (số dòng mới / sửa / bỏ).
+
 ## 5.55.0
 - **Cấu hình gợi ý dòng tiền**: nút "Cấu hình gợi ý" ở B03 và trong Rà soát theo nhóm.
   - **Người nhập phụ trách mua sắm TSCĐ / XDCB (capex)**: chọn từ danh sách người có bút toán thu / chi tiền, kèm số bút toán liên quan TSCĐ của từng người. So khớp theo mã người dùng hoặc phần trước dấu "_".

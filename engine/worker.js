@@ -396,6 +396,44 @@ async function importOpening({ file, name }) {
   return { rows: n, skipped };
 }
 
+/* ---------- Nạp lại (thay thế tháng): giữ mọi điều chỉnh, dữ liệu bổ sung và kết quả phân tích của bút toán không đổi ---------- */
+// Ghép bút toán cũ → mới: trước theo toàn bộ nội dung gốc (không kể cột bổ sung), còn lại theo chữ ký (chứng từ, ngày, TK, số tiền, đối tượng); dòng trùng nhau ghép lần lượt theo line.
+const ENR = ['product', 'uom', 'locator', 'locator_credit', 'dist_from', 'dist_to', 'currency', 'rate', 'rate_vnd', 'group_cost', 'services', 'location', 'project', 'period', 'plate', 'asset', 'sales_region', 'bank_account', 'bank_account_cr', 'amount_src', 'code_booking'];
+const FULLX = COLS.map(c => c[1]).filter(c => !ENR.includes(c) && !['amount', 'amount_acc'].includes(c)).map(c => `ifnull(${c},'')`).join("||char(31)||") + "||char(31)||cast(round(coalesce(amount_acc,amount)*100) AS INTEGER)";
+const SIGE = `document_no||'|'||account_date||'|'||acc_debit||'|'||acc_credit||'|'||cast(round(coalesce(amount_acc,amount)*100) AS INTEGER)||'|'||ifnull(partner_debit,'')||'|'||ifnull(partner_credit,'')`;
+const KEEP_T = [['field_adj', 'id'], ['fa_ok', 'id'], ['lg_line', 'id'], ['dim_mark', 'id'], ['tax_period', 'id'], ['tax_auto', 'id'], ['r1388_wrong', 'id'], ['r1388_exempt', 'id'], ['adv_backup', 'id'], ['err_manual', 'entry_id']];
+function carryOver(months, importId) {
+  const has = t => !!db.prepare(`SELECT 1 FROM sqlite_master WHERE type='table' AND name=?`).get(t), res = { same: [], changed: [], pairs: 0, adj: 0, errs: 0 };
+  db.exec('CREATE TEMP TABLE IF NOT EXISTS idmap(o INTEGER PRIMARY KEY, n INTEGER, full INTEGER); DELETE FROM idmap;');
+  const ins = db.prepare('INSERT OR IGNORE INTO idmap(o, n, full) VALUES(?,?,?)');
+  db.exec('BEGIN');
+  try {
+    for (const m of months) { post({ type: 'progress', label: 'Đang ghép bút toán cũ – mới tháng ' + m });
+      const q = w => db.prepare(`SELECT id, ${SIGE} s, ${FULLX} f FROM entries WHERE ym=? AND ${w} ORDER BY line_no, id`);
+      const old = q('import_id<>?').all(m, importId), neu = q('import_id=?').all(m, importId);
+      if (!old.length) continue; const byF = new Map(), used = new Set(), rest = [];
+      for (const o of old) (byF.get(o.f) || byF.set(o.f, []).get(o.f)).push(o.id);
+      for (const n of neu) { const L = byF.get(n.f); if (L && L.length) { const o = L.shift(); used.add(o); ins.run(o, n.id, 1); res.pairs++; } else rest.push(n); }
+      const bySig = new Map(); for (const o of old) if (!used.has(o.id)) (bySig.get(o.s) || bySig.set(o.s, []).get(o.s)).push(o.id);
+      let sig = 0; for (const n of rest) { const L = bySig.get(n.s); if (L && L.length) { ins.run(L.shift(), n.id, 0); res.pairs++; sig++; } }
+      const leftOld = old.length - used.size;
+      if (!rest.length && !leftOld) res.same.push(m); else res.changed.push({ ym: m, add: rest.length - sig, edit: sig, del: leftOld - sig }); }
+    // điều chỉnh / đánh dấu của người dùng
+    for (const [t, c] of KEEP_T) { if (!has(t)) continue;
+      res.adj += db.prepare(`UPDATE OR REPLACE ${t} SET ${c}=(SELECT n FROM idmap WHERE o=${t}.${c}) WHERE ${c} IN (SELECT o FROM idmap)`).run().changes; }
+    if (has('r1388_exempt')) db.exec(`UPDATE OR REPLACE r1388_exempt SET k='e:'||id WHERE kind='e' AND id IS NOT NULL AND k<>'e:'||id`);
+    // kết quả phân tích của bút toán giữ nguyên nội dung
+    res.errs = db.prepare(`UPDATE errors SET entry_id=(SELECT n FROM idmap WHERE o=errors.entry_id) WHERE entry_id IN (SELECT o FROM idmap WHERE full=1)`).run().changes;
+    try { db.exec(`UPDATE err_doc SET eid=(SELECT n FROM idmap WHERE o=err_doc.eid) WHERE eid IN (SELECT o FROM idmap)`); } catch { }
+    // dữ liệu đã bổ sung (mã hàng, kho, vị trí, biển số, tài sản, Source Amount, Code Booking…): file mới không có thì giữ giá trị cũ
+    db.exec(`UPDATE entries SET ${ENR.map(c => `${c}=coalesce(entries.${c}, o.${c})`).join(', ')}, enriched=max(ifnull(entries.enriched,0), ifnull(o.enriched,0)),
+      amount=CASE WHEN entries.amount_src IS NULL AND o.amount_src IS NOT NULL THEN o.amount ELSE entries.amount END
+      FROM idmap m JOIN entries o ON o.id=m.o WHERE entries.id=m.n`);
+    db.exec('COMMIT');
+  } catch (e) { try { db.exec('ROLLBACK'); } catch { } throw e; }
+  return res;
+}
+
 /* ---------- Điều phối ---------- */
 const TASKS = {
   import: importFile,
@@ -406,7 +444,8 @@ const TASKS = {
     if (replace) mode = 'replace';
     const months = db.prepare('SELECT DISTINCT ym FROM entries WHERE import_id=? AND ym IS NOT NULL').all(importId).map(r => r.ym);
     let merged = 0;
-    if (mode === 'replace') deleteMonths(months, importId);
+    let keep = null;
+    if (mode === 'replace') { try { keep = carryOver(months, importId); } catch (e) { keep = { err: String(e.message || e) }; } deleteMonths(months, importId); }
     if (mode === 'merge') {
       post({ type: 'progress', label: 'Đang gộp – bỏ các bút toán đã có…' });
       db.exec('BEGIN');
@@ -417,9 +456,10 @@ const TASKS = {
     db.prepare(`UPDATE imports SET status='ok' WHERE id=?`).run(importId);
     refreshImports();
     post({ type: 'progress', label: 'Đang cập nhật bảng tổng hợp báo cáo…' }); rebuildAgg(db, months);
-    const mark = db.prepare('UPDATE months SET analyzed_ver=NULL WHERE ym=?'); for (const m of months) mark.run(m); // tháng mới nạp: chưa phân tích
+    // tháng mới nạp: chưa phân tích – trừ tháng nạp lại có nội dung y hệt (kết quả phân tích đã được chuyển sang bút toán mới)
+    const same = new Set(keep && keep.same || []), mark = db.prepare('UPDATE months SET analyzed_ver=NULL WHERE ym=?'); for (const m of months) if (!same.has(m)) mark.run(m);
     db.exec('PRAGMA optimize');
-    return { months, merged, kept: db.prepare('SELECT count(*) n FROM entries WHERE import_id=?').get(importId).n };
+    return { months, merged, keep, kept: db.prepare('SELECT count(*) n FROM entries WHERE import_id=?').get(importId).n };
   },
   cancel({ importId }) { post({ type: 'progress', label: 'Đang huỷ lần nạp…' }); db.prepare('DELETE FROM imports WHERE id=?').run(importId); refreshImports(); return {}; },
   deleteMonth({ ym }) { deleteMonths([ym]); refreshImports(); rebuildAgg(db, [ym]); return {}; },
