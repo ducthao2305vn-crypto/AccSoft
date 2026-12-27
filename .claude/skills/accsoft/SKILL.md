@@ -837,3 +837,8 @@ await p.evaluate(()=>window.api.q('stats'));
 - 5.58.0:
   - queries.orphanCands(x) (điểm; +3 cùng nội dung khác chứng từ; −3 busy) / orphanAttach(x, id) / orphanAuto (≥ 10, cách ≥ 3), tự chạy sau faRebind ở main.
   - worker: carryOver gom res.pk (cặp TK thêm / sửa / bỏ → temp.pk_todo); finalize chạy analyze({todo: true}) với scan_todo rỗng theo dải tháng đã phân tích có cặp TK đó (keep.cross).
+
+- 5.59.0:
+  - worker.gstate(excl) / affectedMonths(before, after): temp.chg (bút toán thêm / sửa / bỏ cả bản cũ + mới); keep.before chụp trước deleteMonths (loại import mới).
+  - Quy tắc toàn cục mới phải bổ sung điều kiện vào affectedMonths.
+  - Setting auto_analyze (autoAnaGet / autoAnaSet, monthsNeed) → main tự runTask('analyze') sau khi nạp.

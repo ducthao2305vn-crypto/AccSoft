@@ -931,6 +931,7 @@ async function vData(){catSyncDraw().catch(()=>{});
   aq('overview').then(o=>o&&o.dmax?aq('inventory',o.dmax,'product','l1'):{}).then(r=>{$('#enrichInfo').innerHTML=r.oldImportRows?`<span class=neg>${num(r.oldImportRows)} dòng hàng tồn kho chưa có mã hàng/kho (nạp bằng phiên bản cũ).</span>`:'<span class=pos>✓ Tất cả dòng hàng tồn kho đã có thông tin mã hàng/kho.</span>'});
   loadTh();loadBk();
   orphanDraw().catch(()=>{});
+  aq('autoAnaGet').then(v=>{const c=$('#autoAna');if(c){c.checked=!!v;c.onchange=async e=>{e.stopPropagation();try{await aq('autoAnaSet',c.checked);toastOk(c.checked?'Sẽ tự phân tích các tháng mới nạp':'Đã tắt tự phân tích sau khi nạp')}catch(er){c.checked=!c.checked}}}}).catch(()=>{});
   $('#dbInfo').innerHTML=`<div>File CSDL</div><div><code>${esc(info.dbFile)}</code>${info.fallback?'<div class="neg" style="font-size:12px">Không ghi được vào thư mục ứng dụng ('+esc(info.appDir)+') nên đang lưu ở thư mục người dùng. Hãy đặt AccSoft ở thư mục có quyền ghi (vd D:\\AccSoft).</div>':''}${info.migratedFrom?'<div class="pos" style="font-size:12px">Đã chuyển dữ liệu từ '+esc(info.migratedFrom)+'</div>':''}</div><div>Dòng hạch toán</div><div>${num(s.entries)}</div><div>Cảnh báo</div><div>${num(s.errors)}</div><div>Phiên bản</div><div>${esc(info.version)}</div>`;
 }
 /* Điều chỉnh không còn khớp bút toán nào sau khi nạp lại */

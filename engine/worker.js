@@ -169,7 +169,7 @@ function setRules(scope = {}) {
   const dups = db.prepare(`SELECT e.id, e.document_no doc, e.line_no line, e.acc_debit dr, e.acc_credit cr, e.amount amt, dg.nd, dg.ds
     FROM ${scope.from || scope.to ? 'entries e CROSS JOIN dg' : 'dg CROSS JOIN entries e'} ON dg.a=e.acc_debit AND dg.b=e.acc_credit AND dg.m=e.amount AND dg.p=ifnull(e.partner_debit,'')
       AND dg.q=ifnull(e.partner_credit,'') AND dg.d=lower(trim(ifnull(e.description,''))) WHERE ${F('e.')}${S('e.')}`).all(); // chỉ các dòng trong kỳ; danh sách chứng từ trùng đã gom sẵn ở dg
-  for (const r of dups) insErr.run(r.id, 'DUPLICATE', 'H', `${r.nd} chứng từ: ${String(r.ds || '').split(',').slice(0, 4).join(', ')}`, keyOf('DUPLICATE', r));
+  for (const r of dups) insErr.run(r.id, 'DUPLICATE', 'H', `${r.nd} chứng từ: ${String(r.ds || '').split(',').sort().slice(0, 4).join(', ')}`, keyOf('DUPLICATE', r));
   post({ type: 'progress', label: 'Quy tắc toàn cục: số tiền bất thường (so với trung vị khoản mục)…' });
   const EXP = `substr(acc_debit,1,1) IN ('6','8') AND acc_debit NOT LIKE '911%' AND type_of_cost IS NOT NULL AND amount>0
     AND ifnull(source_table,'') NOT LIKE '%Depreciation%' AND ifnull(source_table,'') NOT LIKE '%Distribution%' AND ifnull(source_table,'') NOT LIKE '%CIP%'`;
@@ -190,7 +190,7 @@ function setRules(scope = {}) {
   // Chứng từ có dòng thuộc nhiều tháng
   for (const r of db.prepare(`SELECT ${SELR}, d.ms FROM entries e JOIN (SELECT document_no, group_concat(DISTINCT ym) ms FROM entries
       WHERE document_no IS NOT NULL GROUP BY document_no HAVING count(DISTINCT ym)>1) d ON d.document_no=e.document_no WHERE 1${S('e.')}`).all())
-    insErr.run(r.id, 'DOC_MULTI_MONTH', 'M', `Các tháng: ${r.ms}`, keyOf('DOC_MULTI_MONTH', r));
+    insErr.run(r.id, 'DOC_MULTI_MONTH', 'M', `Các tháng: ${String(r.ms).split(',').sort().join(',')}`, keyOf('DOC_MULTI_MONTH', r));
   post({ type: 'progress', label: 'Quy tắc toàn cục: nghi chia nhỏ khoản chi…' });
   // Nhiều khoản chi tiền cho cùng đối tượng trong một ngày
   for (const r of db.prepare(`SELECT ${SELR}, g.n, g.tot FROM entries e JOIN (SELECT partner_debit p, account_date d, count(DISTINCT document_no) n, sum(amount) tot FROM entries
@@ -404,8 +404,39 @@ const ENR = ['product', 'uom', 'locator', 'locator_credit', 'dist_from', 'dist_t
 const FULLX = COLS.map(c => c[1]).filter(c => !ENR.includes(c) && !['amount', 'amount_acc'].includes(c)).map(c => `ifnull(${c},'')`).join("||char(31)||") + "||char(31)||cast(round(coalesce(amount_acc,amount)*100) AS INTEGER)";
 const SIGE = `document_no||'|'||account_date||'|'||acc_debit||'|'||acc_credit||'|'||cast(round(coalesce(amount_acc,amount)*100) AS INTEGER)||'|'||ifnull(partner_debit,'')||'|'||ifnull(partner_credit,'')`;
 const KEEP_T = [['field_adj', 'id'], ['fa_ok', 'id'], ['lg_line', 'id'], ['dim_mark', 'id'], ['tax_period', 'id'], ['tax_auto', 'id'], ['r1388_wrong', 'id'], ['r1388_exempt', 'id'], ['adv_backup', 'id'], ['err_manual', 'entry_id']];
+// Trạng thái các quy tắc toàn cục liên quan tới bút toán thay đổi (temp.chg): trung vị khoản mục (OUTLIER), TK chủ đạo / TK ít dùng (TCOST / TREV_ACC_ODD),
+// số lần cặp TK cấp 3 (RARE_PAIR), tỷ lệ ghi số TK ngân hàng (CASH_NO_BANK). excl = import đang nạp (trạng thái trước khi thay).
+function gstate(excl) { const X = excl ? ` AND import_id<>${+excl}` : '', st = { med: {}, odd: {}, rare: {}, bank: '' };
+  const EXP = `substr(acc_debit,1,1) IN ('6','8') AND acc_debit NOT LIKE '911%' AND amount>0 AND ifnull(source_table,'') NOT LIKE '%Depreciation%' AND ifnull(source_table,'') NOT LIKE '%Distribution%' AND ifnull(source_table,'') NOT LIKE '%CIP%'`;
+  const NOAUTO = `ifnull(source_table,'') NOT LIKE '%Depreciation%' AND ifnull(source_table,'') NOT LIKE '%Distribution%' AND ifnull(source_table,'') NOT LIKE '%CIP%' AND ifnull(source_table,'')<>'OPENING_BALANCE'`;
+  for (const { tc } of db.prepare(`SELECT DISTINCT tc FROM temp.chg WHERE tc IS NOT NULL`).all()) {
+    const L = db.prepare(`SELECT amount a FROM entries WHERE ${EXP} AND type_of_cost=?${X} ORDER BY amount`).all(tc).map(r => r.a); st.med[tc] = L.length >= 10 ? L[L.length >> 1] : null; }
+  for (const [k, item, acc, cond] of [['c', 'type_of_cost', 'acc_debit', `(substr(acc_debit,1,1) IN ('6','8') AND acc_debit NOT LIKE '911%')`], ['r', 'type_of_revenue', 'acc_credit', `(acc_credit LIKE '511%' OR acc_credit LIKE '512%' OR acc_credit LIKE '515%' OR acc_credit LIKE '711%')`]])
+    for (const { t } of db.prepare(`SELECT DISTINCT ${k === 'c' ? 'tc' : 'tr'} t FROM temp.chg WHERE ${k === 'c' ? 'tc' : 'tr'} IS NOT NULL`).all()) {
+      const A = db.prepare(`SELECT ${acc} a, count(*) n FROM entries WHERE ${cond} AND ${item}=? AND ${NOAUTO}${X} GROUP BY 1 ORDER BY n DESC`).all(t), n = A.reduce((x, r) => x + r.n, 0);
+      st.odd[k + '|' + t] = n < 10 || A[0].n / n < 0.8 ? '' : A[0].a + ':' + A.slice(1).filter(r => r.n / n <= 0.05).map(r => r.a).sort().join(','); }
+  for (const { p } of db.prepare(`SELECT DISTINCT substr(dr,1,3)||'|'||substr(cr,1,3) p FROM temp.chg`).all()) { const [a, b] = p.split('|');
+    st.rare[p] = db.prepare(`SELECT count(*) n FROM entries WHERE substr(acc_debit,1,3)=? AND substr(acc_credit,1,3)=?${X}`).get(a, b).n; }
+  st.big = db.prepare(`SELECT count(*) n FROM entries WHERE 1${X}`).get().n >= 1000;
+  st.bank = ['debit', 'credit'].map(side => { const c = side === 'debit' ? 'bank_account' : 'bank_account_cr', u = db.prepare(`SELECT count(*) n, sum(ifnull(${c},'')<>'') k FROM entries WHERE acc_${side} LIKE '112%' AND ${NOAUTO}${X}`).get(); return u.n && u.k / u.n >= 0.5 ? 1 : 0; }).join('');
+  return st; }
+// Tháng (ngoài các tháng vừa nạp) có kết quả quy tắc toàn cục có thể đổi do bút toán thay đổi
+function affectedMonths(before, after) { const M = new Set(), q = (sql, ...a) => { for (const r of db.prepare(sql).all(...a)) M.add(r.ym); };
+  q(`SELECT DISTINCT e.ym FROM entries e JOIN temp.chg c ON e.acc_debit=c.dr AND e.acc_credit=c.cr AND e.amount=c.amt`); // DUPLICATE
+  q(`SELECT DISTINCT ym FROM entries WHERE document_no IN (SELECT doc FROM temp.chg WHERE doc IS NOT NULL)`); // DOC_MULTI_MONTH
+  for (const tc of Object.keys(after.med)) if (before.med[tc] !== after.med[tc]) q(`SELECT DISTINCT ym FROM entries WHERE type_of_cost=?`, tc); // OUTLIER
+  for (const k of Object.keys(after.odd)) if (before.odd[k] !== after.odd[k] || after.odd[k]) { const [t, v] = [k.slice(0, 1), k.slice(2)]; // TK ít dùng: tập đổi → mọi tháng có khoản mục; giữ nguyên → chỉ dòng ghi TK ít dùng (thông điệp có số đếm)
+    if (before.odd[k] !== after.odd[k]) q(`SELECT DISTINCT ym FROM entries WHERE ${t === 'c' ? 'type_of_cost' : 'type_of_revenue'}=?`, v);
+    else { const odd = String(after.odd[k]).split(':')[1]; if (odd) for (const a of odd.split(',')) q(`SELECT DISTINCT ym FROM entries WHERE ${t === 'c' ? 'type_of_cost=? AND acc_debit=?' : 'type_of_revenue=? AND acc_credit=?'}`, v, a); } }
+  for (const p of Object.keys(after.rare)) if ((before.rare[p] <= 2 || after.rare[p] <= 2 || before.big !== after.big) && before.rare[p] !== after.rare[p]) { const [a, b] = p.split('|'); q(`SELECT DISTINCT ym FROM entries WHERE substr(acc_debit,1,3)=? AND substr(acc_credit,1,3)=?`, a, b); } // RARE_PAIR
+  const d0 = (db.prepare(`SELECT min(d) d FROM temp.chg`).get() || {}).d;
+  q(`SELECT DISTINCT ym FROM entries WHERE product IN (SELECT prod FROM temp.chg WHERE prod IS NOT NULL) AND account_date>=?`, d0 || '0000'); // INV_NEGATIVE (luỹ kế theo mặt hàng)
+  if (db.prepare(`SELECT 1 x FROM temp.chg WHERE dr LIKE '111%' OR cr LIKE '111%' LIMIT 1`).get()) q(`SELECT DISTINCT ym FROM entries WHERE (acc_debit LIKE '111%' OR acc_credit LIKE '111%') AND account_date>=?`, d0 || '0000'); // CASH_NEGATIVE
+  if (db.prepare(`SELECT 1 x FROM temp.chg WHERE dr LIKE '335%' OR cr LIKE '335%' LIMIT 1`).get()) q(`SELECT DISTINCT ym FROM entries WHERE (acc_debit LIKE '335%' OR acc_credit LIKE '335%' OR substr(acc_debit,1,1) IN ('6','8')) AND (partner_debit IN (SELECT bp FROM temp.chg) OR partner_credit IN (SELECT bpc FROM temp.chg) OR partner_credit IN (SELECT bp FROM temp.chg) OR partner_debit IN (SELECT bpc FROM temp.chg))`); // ACCRUAL_NOT_REVERSED
+  if (before.bank !== after.bank) q(`SELECT ym FROM months`); // CASH_NO_BANK: tỷ lệ ghi số TK ngân hàng vượt / dưới ngưỡng
+  return M; }
 function carryOver(months, importId) {
-  const has = t => !!db.prepare(`SELECT 1 FROM sqlite_master WHERE type='table' AND name=?`).get(t), res = { same: [], changed: [], pairs: 0, adj: 0, errs: 0, resig: [], pk: new Set() };
+  const has = t => !!db.prepare(`SELECT 1 FROM sqlite_master WHERE type='table' AND name=?`).get(t), res = { same: [], changed: [], pairs: 0, adj: 0, errs: 0, resig: [], oldLeft: [] };
   db.exec('CREATE TEMP TABLE IF NOT EXISTS idmap(o INTEGER PRIMARY KEY, n INTEGER, full INTEGER); DELETE FROM idmap;');
   const ins = db.prepare('INSERT OR IGNORE INTO idmap(o, n, full) VALUES(?,?,?)');
   db.exec('BEGIN');
@@ -425,9 +456,7 @@ function carryOver(months, importId) {
       for (const o of old) { const k = key(o); if (k && !used.has(o.id) && cntO.get(k) === 1) byDL.set(k, o.id); }
       for (const n of rest2) { const k = key(n), o = k && cntN.get(k) === 1 ? byDL.get(k) : null; if (o) { byDL.delete(k); used.add(o); ins.run(o, n.id, 0); res.pairs++; sig++; if (O.get(o).s !== n.s) res.resig.push([O.get(o).s, n.id]); } }
       const leftOld = old.length - used.size;
-      // cặp TK của bút toán thêm / sửa / bỏ → tháng khác có cùng cặp TK cần tính lại quy tắc toàn cục (trùng lặp, bất thường…)
-      for (const o of old) if (!used.has(o.id)) res.pk.add(o.pk); for (const n of rest2) res.pk.add(n.pk); for (const [os, nid] of res.resig) { const n = neu.find(x => x.id === nid); if (n) res.pk.add(n.pk); }
-      for (const n of rest) if (!rest2.includes(n)) res.pk.add(n.pk);
+      for (const o of old) if (!used.has(o.id)) res.oldLeft.push(o.id); // bút toán bị bỏ – dùng để xác định tháng khác bị ảnh hưởng
       if (!rest.length && !leftOld) res.same.push(m); else res.changed.push({ ym: m, add: rest.length - sig, edit: sig, del: leftOld }); }
     // điều chỉnh / đánh dấu của người dùng
     for (const [t, c] of KEEP_T) { if (!has(t)) continue;
@@ -450,7 +479,13 @@ function carryOver(months, importId) {
     db.exec(`CREATE TABLE IF NOT EXISTS scan_todo(id INTEGER PRIMARY KEY); DELETE FROM scan_todo;`);
     for (const c of res.changed) db.prepare(`INSERT OR IGNORE INTO scan_todo(id) SELECT id FROM entries WHERE import_id=? AND ym=? AND id NOT IN (SELECT n FROM idmap WHERE full=1)`).run(importId, c.ym);
     res.resig = res.resig.length;
-    db.exec('CREATE TABLE IF NOT EXISTS temp.pk_todo(k TEXT PRIMARY KEY); DELETE FROM temp.pk_todo;'); { const ip = db.prepare('INSERT OR IGNORE INTO temp.pk_todo(k) VALUES(?)'); for (const k of res.pk) ip.run(k); } res.pk = res.pk.size;
+    // bút toán thêm / sửa / bỏ (cả bản cũ và mới) + trạng thái quy tắc toàn cục TRƯỚC khi nạp lại (không kể dòng mới nạp)
+    db.exec(`DROP TABLE IF EXISTS temp.chg; CREATE TEMP TABLE chg AS SELECT acc_debit dr, acc_credit cr, amount amt, document_no doc, type_of_cost tc, type_of_revenue tr, product prod, partner_debit bp, partner_credit bpc, account_date d, ym FROM entries WHERE 0;
+      DROP TABLE IF EXISTS temp.oldleft; CREATE TEMP TABLE oldleft(id INTEGER PRIMARY KEY);`);
+    { const io = db.prepare('INSERT OR IGNORE INTO temp.oldleft(id) VALUES(?)'); for (const id of res.oldLeft) io.run(id); }
+    db.exec(`INSERT INTO temp.chg SELECT acc_debit, acc_credit, amount, document_no, type_of_cost, type_of_revenue, product, partner_debit, partner_credit, account_date, ym FROM entries
+      WHERE id IN (SELECT id FROM temp.oldleft) OR id IN (SELECT o FROM idmap WHERE full=0) OR id IN (SELECT id FROM scan_todo)`);
+    res.before = gstate(importId); res.oldLeft = res.oldLeft.length;
     db.exec('COMMIT');
   } catch (e) { try { db.exec('ROLLBACK'); } catch { } throw e; }
   return res;
@@ -486,12 +521,13 @@ const TASKS = {
         try { await analyze({ from: c.ym, to: c.ym, todo: true }); keep.inc.push({ ym: c.ym, n }); } catch (e) { keep.incErr = String(e.message || e); } }
       try { db.exec('DELETE FROM scan_todo'); } catch { } }
     // tháng khác đã phân tích có cùng cặp TK với bút toán thêm / sửa / bỏ → chỉ tính lại quy tắc toàn cục (không quét lại từng bút toán)
-    if (keep && !keep.err && keep.changed.length && keep.pk) { try {
+    if (keep && !keep.err && keep.changed.length && keep.before) { try {
       const done = new Set(months), ok = new Set(db.prepare('SELECT ym FROM months WHERE analyzed_ver=?').all(RULES_VERSION).map(r => r.ym)), all = db.prepare('SELECT ym FROM months ORDER BY ym').all().map(r => r.ym);
-      const aff = new Set(db.prepare(`SELECT DISTINCT ym FROM entries WHERE acc_debit||'|'||acc_credit IN (SELECT k FROM temp.pk_todo)`).all().map(r => r.ym).filter(m => !done.has(m) && ok.has(m)));
+      const aff = new Set([...affectedMonths(keep.before, gstate(0))].filter(m => !done.has(m) && ok.has(m)));
       const runs = []; let cur = null; for (const m of all) { if (aff.has(m)) { if (!cur) runs.push(cur = [m, m]); else cur[1] = m; } else if (!(ok.has(m) && cur && !done.has(m))) cur = null; }
       // dải liên tiếp gồm các tháng đã phân tích (tháng ở giữa không bị ảnh hưởng vẫn tính lại – cùng kết quả); tháng chưa phân tích cắt dải
-      keep.cross = []; for (const [f, t] of runs) { await analyze({ from: f, to: t, todo: true }); keep.cross.push(f === t ? f : f + '→' + t); } } catch (e) { keep.crossErr = String(e.message || e); } }
+      keep.cross = []; delete keep.before; for (const [f, t] of runs) { await analyze({ from: f, to: t, todo: true }); keep.cross.push(f === t ? f : f + '→' + t); } } catch (e) { keep.crossErr = String(e.message || e); } }
+    if (keep) delete keep.before;
     db.exec('PRAGMA optimize');
     return { months, merged, keep, kept: db.prepare('SELECT count(*) n FROM entries WHERE import_id=?').get(importId).n };
   },

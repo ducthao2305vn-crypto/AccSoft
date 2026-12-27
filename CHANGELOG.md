@@ -1,5 +1,20 @@
 # Lịch sử phiên bản
 
+## 5.59.0
+- **Nạp lại nhanh hơn: chỉ tính lại quy tắc toàn cục cho tháng thật sự bị ảnh hưởng**, thay vì mọi tháng có cùng cặp TK. Phần mềm so trạng thái trước / sau khi nạp của từng quy tắc:
+  - nghi trùng lặp: tháng có bút toán cùng TK và số tiền;
+  - chứng từ trải nhiều kỳ: tháng có cùng số chứng từ;
+  - số tiền bất thường: chỉ khi trung vị khoản mục thay đổi;
+  - khoản mục ↔ TK ít dùng: khi TK chủ đạo / tập TK ít dùng thay đổi, hoặc dòng ghi TK ít dùng;
+  - cặp TK hiếm: khi số lần của cặp TK quanh ngưỡng thay đổi;
+  - xuất kho vượt tồn (mặt hàng liên quan, từ ngày thay đổi trở đi);
+  - tồn quỹ tiền mặt âm (khi thay đổi chạm TK 111);
+  - trích trước 335 (đối tượng liên quan);
+  - thiếu số TK ngân hàng (khi tỷ lệ ghi vượt / dưới ngưỡng).
+  - Đã đối chiếu: kết quả trùng hoàn toàn với phân tích lại toàn bộ. Sửa một dòng không làm thay đổi quy tắc toàn cục → không tính lại tháng nào khác.
+- Thông điệp lỗi "nghi trùng lặp" và "chứng từ trải nhiều kỳ" liệt kê chứng từ / tháng theo thứ tự cố định, không đổi giữa các lần phân tích.
+- **Tự phân tích tháng mới nạp** (tuỳ chọn ở trang Nạp dữ liệu, mặc định tắt): sau khi nạp, tự chạy phân tích cho các tháng vừa nạp còn chưa phân tích hoặc phân tích bằng bộ quy tắc cũ, theo từng dải tháng liên tiếp.
+
 ## 5.58.0
 - **Gắn lại điều chỉnh của bút toán bị đổi số chứng từ / line**:
   - Thẻ "Điều chỉnh chưa gắn được" có nút **Gắn vào…**: gợi ý tối đa 5 bút toán cùng tháng, chấm điểm (chứng từ, số tiền, TK, đối tượng, ngày); chọn một để gắn.
