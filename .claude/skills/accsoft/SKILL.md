@@ -858,3 +858,5 @@ await p.evaluate(()=>window.api.q('stats'));
 - 5.66.0: UE resolver: ov.product → inv_line.product (nếu có thì chỉ dùng cột này, ngoài bảng giá = không tính) → service khớp đúng mã; cfg.guess (mặc định false) mới suy theo số tiền. importBook dò cột gói theo giá trị khớp ue_prices khi không có tiêu đề, trả prodCol. report trả dataPk / nProd / nAll.
 
 - 5.67.0: UE resolver product (nếu trong bảng giá) rồi service; report.byStaff (inv_line.staff = Payment staff); UI lọc IVF.ueStf.
+
+- 5.68.0: UE cfg.method 'day30' (mặc định, idx30/dateOf30 30/360, bắt đầu pay_date hoặc ov.start ngày) | 'month'; mỗi row có sch [{ym,d,t,nt}] làm tròn cộng dồn, D/unit/startD/endD/dT; recT = Σ sch ≤ asOf. UE.audit → accounts (m: tháng sau mốc), byMonth; book thêm sheet kiểm toán. UI #ueAud (IVF.ueA).

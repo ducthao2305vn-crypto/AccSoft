@@ -1,5 +1,11 @@
 # Lịch sử phiên bản
 
+## 5.68.0
+- Doanh thu chưa thực hiện: cách phân bổ mới (mặc định) **từ ngày hóa đơn, 1 tháng = 30 ngày** (quy ước 30/360): số ngày dịch vụ = số tháng × 30 bắt đầu từ ngày hóa đơn; doanh thu tháng = tổng tiền × số ngày dịch vụ trong tháng ÷ tổng số ngày; tháng đủ tính 30 ngày, ngày 31 không tính thêm. Vẫn chọn được cách cũ "Theo tháng".
+- Bảng tính từng hóa đơn và lịch từng tháng hiện ngày bắt đầu / kết thúc, số ngày trong tháng, lũy kế ngày, đã / chưa thực hiện theo ngày. Sửa tay được ngày bắt đầu.
+- **Báo cáo cho kiểm toán**: Theo account (đã / chưa thực hiện, ghi nhận tiếp từ tháng → đến tháng, số tháng còn), Account × tháng còn lại (ma trận), Tổng hợp theo tháng (đã / chưa thực hiện, số account, số hóa đơn).
+- Excel thêm sheet: Tổng hợp theo tháng, Theo account, Account x tháng, Ma trận HĐ x tháng (mọi hóa đơn × mọi tháng, đánh dấu cột đã / chưa thực hiện, dòng cộng); sheet Chi tiết có số ngày, doanh thu / ngày, diễn giải cách tính.
+
 ## 5.67.0
 - Doanh thu chưa thực hiện: mã gói lấy từ cột **Service** của file thu cước (đã lưu khi nạp); cột gói cước khác (nếu có) chỉ dùng khi giá trị nằm trong bảng giá, không thì vẫn xét Service.
 - **Payment staff** (đã lưu khi nạp): thêm bảng **Theo nhân viên thu** (số GD, tổng thu, chưa thực hiện – bấm để lọc), cột và bộ lọc Payment staff trong bảng tính từng hóa đơn, hiện trong lịch từng tháng; Excel thêm sheet Theo NV thu và cột Payment staff / Collection code ở Chi tiết.
