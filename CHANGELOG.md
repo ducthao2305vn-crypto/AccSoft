@@ -1,5 +1,9 @@
 # Lịch sử phiên bản
 
+## 5.71.0
+- Báo cáo kiểm toán – **Tổng hợp theo kỳ**: thêm cột Số HĐ và **Số hóa đơn**; bấm dòng kỳ để xem đủ danh sách hóa đơn (số HĐ, account, khách hàng, ngày, gói, số tiền, doanh thu ghi nhận trong kỳ). Excel: sheet Tổng hợp theo kỳ có cột "Các số hóa đơn", thêm sheet **Chi tiết theo kỳ** (mỗi kỳ × hóa đơn).
+- Tab mới **⚠ Nghi trùng**: nhóm hóa đơn cùng account + cùng ngày + cùng số tiền, và cùng số HĐ nhiều dòng; thẻ số nhóm, số account, số tiền có thể trùng; bấm số HĐ để xem lịch / sửa / loại khỏi tính toán. Excel thêm sheet **Nghi trung**.
+
 ## 5.70.1
 - Báo cáo kiểm toán **Theo account**: cột Hóa đơn liệt kê từng **số hóa đơn** · ngày HĐ · gói · số tiền (mỗi HĐ 1 dòng), kèm "↪ nối tiếp sau HĐ …" và cảnh báo nghi trùng. Excel sheet Account x kỳ có cột tương ứng.
 - **Theo hóa đơn**: thêm cột Từ → Đến (thời gian dịch vụ của từng HĐ, cho thấy HĐ nối tiếp).

@@ -868,3 +868,5 @@ await p.evaluate(()=>window.api.q('stats'));
 - 5.70.0: UE cfg.chain (mặc định true): lines() duyệt theo pay_date, rowid; LAST acc→{e,inv}; HĐ sau start = e+1 (ngày 30/360 hoặc tháng) nếu chồng lấn, trừ khi có ov.start; row.after, dup (acc|ngày|tiền), sameInv, nAcc. UI #ueCh, lọc ueF 'multi'/'dup'.
 
 - 5.70.1: UE accounts() thêm items[] (invoice, date, code, total, startD, endD, after, dup); invRows có after/dup.
+
+- 5.71.0: UE.audit: byPeriod[].items (HĐ + doanh thu trong kỳ), dups [{kind:'dup'|'inv', acc, items, extra}]. UI ueAudDraw view 'mon' (bấm dòng mở .uaSub), 'dup' (UECTX={r,P,re} để mở ueSchedDrawer).
