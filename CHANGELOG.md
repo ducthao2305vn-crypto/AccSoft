@@ -1,5 +1,10 @@
 # Lịch sử phiên bản
 
+## 5.75.0
+- Trang mới **Sổ chi tiết TK × đối tượng × khoản mục** (nhóm Sổ sách): chọn tài khoản (tiền tố / nhiều TK) → toàn bộ, nhóm TK → đối tượng → khoản mục chi phí; chọn thêm **đối tượng** → chỉ đối tượng đó; chọn thêm **khoản mục** → chỉ khoản mục đó (ô chọn có tìm kiếm, danh sách theo TK / đối tượng và kỳ). Mỗi nhóm có số dư đầu kỳ, phát sinh Nợ / Có, số dư luỹ kế và dòng cộng khoản mục / đối tượng / tài khoản.
+- Hiển thị: **từng dòng hạch toán**, **gom theo phiếu** (số chứng từ + ngày), **tổng theo tháng**, **tổng theo năm**; ô tìm theo chứng từ / diễn giải / hợp đồng / TK đối ứng.
+- **Xem PDF** (mở ngay bằng trình xem PDF), **Lưu PDF** (khổ ngang A4) và **Xuất Excel** (sheet sổ chi tiết theo nhóm + sheet dữ liệu phẳng để lọc / pivot).
+
 ## 5.74.1
 - Trích trước 335 – thẻ Bút toán trích & huỷ: dòng cuối **đối chiếu TB theo đối tượng** (đối tượng đang chọn hoặc các đối tượng đang lọc): số dư theo phân tích (trích còn mở − huỷ vượt, mọi khoản mục) so với số dư TB (Có − Nợ) – khớp hiện ✓, lệch ghi rõ số lệch. Thêm ô chọn **Khoản mục** (kèm số còn lại từng khoản mục, có ô tìm) để xem riêng một khoản mục bao nhiêu tiền; TB chỉ đối chiếu theo đối tượng, không theo khoản mục. Xuất Excel theo khoản mục đang chọn.
 

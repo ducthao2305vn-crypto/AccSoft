@@ -886,3 +886,5 @@ await p.evaluate(()=>window.api.q('stats'));
 - 5.74.0: acr335 khớp huỷ trích: (1) kỳ = accrual.period(diễn giải) – trích không có thì ym; huỷ có kỳ khớp trích cùng kỳ (cùng KM; huỷ không KM: cùng đối tượng), đúng số tiền trước; (2) FIFO KM; (3) FIFO đối tượng. via: Theo kỳ / FIFO khoản mục / FIFO theo đối tượng. report.all = mọi dòng (st, per, perSrc, perMiss, alloc, note, fu); lines giữ như cũ (monthclose dùng). Bảng a35_note(k=doc|line|TK|vế|số tiền) – a35SetNotes (WRITE/WOPS). UI: #a3P đối tượng, tab l có lọc tình trạng F.st, nháp A3N.
 
 - 5.74.1: acr335 tab l: #a3Tc (F.tc) lọc khoản mục; dòng cuối đối chiếu TB theo đối tượng PS (partners có dòng trong LA, hoặc F.bp): Σan vs Σtb.
+
+- 5.75.0: trang atc – engine/atcbook.js report({acc,exact,from,to,bp,tc,q,mode line|doc|month|year}) cây accs→bps→tcs (ob,dr,cr,cb,rows bal), items() danh sách khoản mục; html() cho PDF; atcbookx.js Excel (So chi tiet + Du lieu). IPC atc:export, atc:pdf(o, save). Đối tượng dùng glPartners; "(trống)" = rỗng.

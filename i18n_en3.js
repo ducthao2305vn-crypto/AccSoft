@@ -3840,3 +3840,19 @@ Object.assign(window.I18N_EN, {
 "Lệch = TB − phân tích: có dòng 335 bị loại hoặc ghi sai đối tượng – xem thẻ Đối chiếu TB": "Difference = TB − analysis: some 335 rows are excluded or have the wrong partner – see the TB reconciliation tab",
 "Còn lại theo bút toán khớp số dư TB": "Remaining by entry matches the TB balance"
 });
+// Sổ chi tiết TK × đối tượng × khoản mục
+Object.assign(window.I18N_EN, {
+"Sổ chi tiết TK × đối tượng × khoản mục": "Ledger by account × partner × cost item",
+"Chọn tài khoản → toàn bộ; thêm đối tượng, khoản mục chi phí để thu hẹp – xem từng dòng hạch toán, gom theo phiếu, tổng theo tháng / năm; xem PDF, xuất Excel": "Choose an account → everything; add a partner, cost item to narrow down – view each posting row, grouped by voucher, totals by month / year; view PDF, export Excel",
+"Chọn tài khoản (tiền tố, nhiều TK cách dấu phẩy) → toàn bộ, nhóm theo TK → đối tượng → khoản mục. Chọn thêm đối tượng → chỉ đối tượng đó; chọn thêm khoản mục → chỉ khoản mục đó. Đối tượng là đối tượng ở vế của TK (ghi Nợ: Business Partner, ghi Có: Bpartner credit); khoản mục = Type of cost. Đầu kỳ = luỹ kế trước ngày \"từ\" (kể cả số dư đầu kỳ); số dư = Nợ +, Có −.": "Choose accounts (prefix, several separated by commas) → everything, grouped by account → partner → cost item. Add a partner → only that partner; add a cost item → only that cost item. Partner = partner on the account's side (debit: Business Partner, credit: Bpartner credit); cost item = Type of cost. Opening = cumulative before the \"from\" date (incl. opening balance); balance = Dr +, Cr −.",
+"vd 331 hoặc 6421,6427": "e.g. 331 or 6421,6427", "— Tất cả khoản mục —": "— All cost items —", "— Tất cả khoản mục (§)": "— All cost items (§)", "— Tất cả đối tượng (§)": "— All partners (§)",
+"Từng dòng hạch toán": "Each posting row", "Gom theo phiếu": "Grouped by voucher", "Tổng theo tháng": "Totals by month", "Tổng theo năm": "Totals by year",
+"chứng từ / diễn giải / HĐ / TK đối ứng…": "document / description / contract / contra account…",
+"👁 Xem PDF": "👁 View PDF", "Lưu PDF": "Save PDF", "Đang tạo…": "Creating…", "Đang lập sổ…": "Building the ledger…",
+"Nhập tài khoản cần xem (vd §, §…). Chọn thêm đối tượng / khoản mục để thu hẹp.": "Enter the account to view (e.g. §, §…). Add a partner / cost item to narrow down.",
+"Số phiếu": "Vouchers", "Số dư (Nợ +, Có −)": "Balance (Dr +, Cr −)", "Số dư đầu kỳ": "Opening balance", "Số dư cuối kỳ": "Closing balance",
+"§ dòng hạch toán": "§ posting rows", "§ nhóm TK × đối tượng × khoản mục": "§ account × partner × cost item groups",
+"· đầu kỳ § · cuối kỳ §": "· opening § · closing §", "Cộng tài khoản §": "Total account §", "Tổng cộng": "Grand total",
+"Hiển thị § dòng đầu – chọn đối tượng / khoản mục, đổi sang gom phiếu / tháng, hoặc Xuất Excel / PDF để xem đủ.": "Showing the first § rows – choose a partner / cost item, switch to voucher / month grouping, or export Excel / PDF to see everything.",
+"Đã xuất § dòng hạch toán: §": "Exported § posting rows: §"
+});

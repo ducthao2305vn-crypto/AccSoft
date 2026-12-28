@@ -65,6 +65,8 @@ contextBridge.exposeInMainWorld('api', {
   fsImport: () => ipcRenderer.invoke('fs:import'),
   eclMail: o => ipcRenderer.invoke('ecl:mail', o),
   glExport: o => ipcRenderer.invoke('gl:export', o),
+  atcExport: o => ipcRenderer.invoke('atc:export', o),
+  atcPdf: (o, save) => ipcRenderer.invoke('atc:pdf', o, save),
   taxmExport: ym => ipcRenderer.invoke('taxm:export', ym),
   taxmPack: (ym, ids) => ipcRenderer.invoke('taxm:pack', ym, ids),
   taxmCertX: o => ipcRenderer.invoke('taxm:certs', o),
