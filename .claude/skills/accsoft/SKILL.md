@@ -872,3 +872,5 @@ await p.evaluate(()=>window.api.q('stats'));
 - 5.71.0: UE.audit: byPeriod[].items (HĐ + doanh thu trong kỳ), dups [{kind:'dup'|'inv', acc, items, extra}]. UI ueAudDraw view 'mon' (bấm dòng mở .uaSub), 'dup' (UECTX={r,P,re} để mở ueSchedDrawer).
 
 - 5.71.1: glbook.partners(o) → glPartners (READ); book(o.bpExact) lọc '=' ('(trống)' = rỗng). UI #glB là select.srch; GLF.bp '~x' = chứa x (giá trị cũ được chuyển, cờ GLF.bpV).
+
+- 5.71.2: tbal.report(o.qExact) + trả bpAll [{p,n,cb}] (view bp, trước lọc đối tượng). UI #tbQ select.srch; TBF.q '~x' = chứa (cờ TBF.qV); tbQ() → {q,qExact}.

@@ -1,5 +1,8 @@
 # Lịch sử phiên bản
 
+## 5.71.2
+- Trial balance – **Chi tiết theo đối tượng** (sổ chi tiết công nợ): ô Đối tượng đổi thành danh sách chọn các đối tượng của tài khoản / nhóm đối tượng đang xem, kèm số dư cuối kỳ và số TK, có ô tìm; chọn là lọc **đúng** đối tượng (trước gõ tay, lọc theo chuỗi con) và tự mở các nhóm TK. "Xuất sổ chi tiết theo đối tượng" xuất theo đối tượng đã chọn. Giá trị gõ tay cũ giữ dạng "chứa: …".
+
 ## 5.71.1
 - Sổ cái (Ledger): ô **Đối tượng** đổi thành danh sách chọn các đối tượng (khách hàng / nhà cung cấp…) có trên TK đang xem đến ngày "Đến" – kèm số dòng trong kỳ và số dư cuối kỳ, có ô tìm; chọn là xem sổ ngay, lọc **đúng** đối tượng (trước chỉ gõ tay, lọc theo chuỗi con nên dễ lẫn các đối tượng có mã giống nhau). Danh sách tự cập nhật khi đổi tài khoản / kỳ. Xuất Excel theo đối tượng đã chọn.
 

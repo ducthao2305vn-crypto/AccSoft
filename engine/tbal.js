@@ -36,7 +36,7 @@ function make(db, all, get) {
     return m; }
   // o: {from, to, accs, view: 'acc' | 'bp', q (đối tượng), kinds (nhóm đối tượng), hideZero}
   function report(o = {}) {
-    const { f, t } = rng(o), P = pres(o.accs), N = names(), byBp = o.view === 'bp', Q = s(o.q).toLowerCase();
+    const { f, t } = rng(o), P = pres(o.accs), N = names(), byBp = o.view === 'bp', Q = s(o.q).toLowerCase(), QX = !!o.qExact && !!Q, BPA = new Map(); // BPA: mọi đối tượng (trước lọc đối tượng) để chọn
     const KS = [].concat(o.kinds || []).filter(Boolean), useK = KS.length > 0, rawP = sums(P, f, t, true);
     const KM = kindOf([...new Set(rawP.map(x => x.p))]), kc = {}; for (const x of rawP) { const k = KM.get(x.p); kc[k] = kc[k] || new Set(); kc[k].add(x.p); }
     const kindCounts = Object.fromEntries(Object.entries(kc).map(([k, v]) => [k, v.size]));
@@ -46,7 +46,7 @@ function make(db, all, get) {
     const acc = new Map();
     for (const x of raw) { const a = acc.get(x.a) || acc.set(x.a, { a: x.a, ob: 0, dr: 0, cr: 0, obDr: 0, obCr: 0, cbDr: 0, cbCr: 0, bps: [], bpl: x.bpl }).get(x.a);
       a.ob += x.ob; a.dr += x.dr; a.cr += x.cr;
-      if (byBp) { const r = row({ p: x.p, k: KM.get(x.p) }, x); if (o.hideZero !== false && zero(r)) continue; if (Q && !r.p.toLowerCase().includes(Q)) continue; a.bps.push(r); a.obDr += r.obDr; a.obCr += r.obCr; a.cbDr += r.cbDr; a.cbCr += r.cbCr; } }
+      if (byBp) { const r = row({ p: x.p, k: KM.get(x.p) }, x); if (o.hideZero !== false && zero(r)) continue; { const b = BPA.get(r.p) || BPA.set(r.p, { p: r.p, n: 0, cb: 0 }).get(r.p); b.n++; b.cb += r.cb || 0; } if (Q && (QX ? r.p.toLowerCase() !== Q : !r.p.toLowerCase().includes(Q))) continue; a.bps.push(r); a.obDr += r.obDr; a.obCr += r.obCr; a.cbDr += r.cbDr; a.cbCr += r.cbCr; } }
     let det = [...acc.values()].map(a => { const r = row({ a: a.a, n: N.get(a.a) || '', ...(useK && !byBp ? { bpl: a.bpl } : {}) }, a);
       if (byBp) { r.obDr = a.obDr; r.obCr = a.obCr; r.cbDr = a.cbDr; r.cbCr = a.cbCr; r.nbp = a.bps.length; r.bps = a.bps.sort((x, y) => Math.abs(y.cb) - Math.abs(x.cb) || x.p.localeCompare(y.p)); } return r; })
       .filter(r => !(o.hideZero !== false && zero(r)) && !(byBp && Q && !r.nbp)).sort((x, y) => x.a.localeCompare(y.a));
@@ -56,7 +56,7 @@ function make(db, all, get) {
       for (const c of ['obDr', 'obCr', 'dr', 'cr', 'cbDr', 'cbCr', 'ob', 'cb']) g[c] += r[c]; g.kids.push(r); }
     const groups = [...g3.values()].sort((x, y) => x.a.localeCompare(y.a)).map(g => ({ ...g, n: g.n || (g.kids.length === 1 && g.kids[0].a === g.a ? g.kids[0].n : '') }));
     const tot = groups.reduce((s, g) => { for (const c of ['obDr', 'obCr', 'dr', 'cr', 'cbDr', 'cbCr']) s[c] += g[c]; return s; }, { obDr: 0, obCr: 0, dr: 0, cr: 0, cbDr: 0, cbCr: 0 });
-    return { from: f === '0000-01-01' ? '' : f, to: t === '9999-12-31' ? '' : t, view: byBp ? 'bp' : 'acc', accs: P, kinds: KS, kindNames: { ...KINDS, __none: 'Chưa phân loại (chưa có trong Danh mục đối tượng)', __nobp: 'Không có đối tượng' }, kindCounts, groups, tot, nAcc: det.length, nBp: det.reduce((s, r) => s + (r.nbp || 0), 0) };
+    return { bpAll: byBp ? [...BPA.values()].map(b => ({ ...b, cb: Math.round(b.cb * 100) / 100 })).sort((a, b) => a.p.localeCompare(b.p)) : [], qExact: QX, from: f === '0000-01-01' ? '' : f, to: t === '9999-12-31' ? '' : t, view: byBp ? 'bp' : 'acc', accs: P, kinds: KS, kindNames: { ...KINDS, __none: 'Chưa phân loại (chưa có trong Danh mục đối tượng)', __nobp: 'Không có đối tượng' }, kindCounts, groups, tot, nAcc: det.length, nBp: det.reduce((s, r) => s + (r.nbp || 0), 0) };
   }
   // sổ cái: mọi dòng ghi Nợ hoặc Có TK (tiền tố) trong kỳ, có số dư đầu kỳ; bp = lọc đối tượng của vế TK ('(không có đối tượng)' = trống)
   function ledger(o = {}) {
