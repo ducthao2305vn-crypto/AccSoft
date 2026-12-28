@@ -882,3 +882,5 @@ await p.evaluate(()=>window.api.q('stats'));
 - 5.72.0: engine/khtpl.js build(KHR1)/parse(wb,val,num) – sheet 'Nhap KH <năm>' (C2 = năm, hàng ≥6, cột D–O tháng, Q ghi chú, R khoá ẩn row.k). IPC kh:template; kh:import trả thêm simple[]; khApplyImport nhận simple cho năm Y / Y+1.
 
 - 5.73.0: i18n_en3.js (từ điển câu đầy đủ, ~3.8k khoá; khoá có số viết bằng §, giá trị điền số theo thứ tự hoặc §1 §2). tr() trong app.js và engine/i18n.js thêm bước tra mẫu số sau tiền tố ký hiệu. Nạp ở index.html, scripts/bundle.js, engine/i18n.js. Kiểm tra: scratchpad enscan (EN) – còn lại chỉ là dữ liệu.
+
+- 5.74.0: acr335 khớp huỷ trích: (1) kỳ = accrual.period(diễn giải) – trích không có thì ym; huỷ có kỳ khớp trích cùng kỳ (cùng KM; huỷ không KM: cùng đối tượng), đúng số tiền trước; (2) FIFO KM; (3) FIFO đối tượng. via: Theo kỳ / FIFO khoản mục / FIFO theo đối tượng. report.all = mọi dòng (st, per, perSrc, perMiss, alloc, note, fu); lines giữ như cũ (monthclose dùng). Bảng a35_note(k=doc|line|TK|vế|số tiền) – a35SetNotes (WRITE/WOPS). UI: #a3P đối tượng, tab l có lọc tình trạng F.st, nháp A3N.

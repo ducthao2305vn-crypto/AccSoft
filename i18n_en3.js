@@ -3805,3 +3805,29 @@ Object.assign(window.I18N_EN, {
 "Dự báo nhiều năm": "Multi-year forecast",
 "IFRS qua các năm": "IFRS over the years"
 });
+// Trích trước 335 – khớp theo kỳ, ghi chú
+Object.assign(window.I18N_EN, {
+"Tất cả đối tượng (§)": "All partners (§)",
+"Tìm đối tượng, khoản mục, chứng từ, ghi chú…": "Find partner, cost item, document, note…",
+"Khớp huỷ trích với bút toán trích theo thứ tự:": "Reversals are matched to accruals in this order:",
+"Theo kỳ": "By period", "FIFO khoản mục": "FIFO by cost item", "FIFO theo đối tượng": "FIFO by partner",
+"Bút toán trích & huỷ (§ chưa huỷ hết)": "Accruals & reversals (§ not fully reversed)",
+"Chưa huỷ hết (§)": "Not fully reversed (§)", "Chưa huỷ (§)": "Not reversed (§)", "Huỷ một phần (§)": "Partly reversed (§)", "Đã huỷ hết (§)": "Fully reversed (§)", "Bút toán huỷ trích (§)": "Reversal entries (§)", "Huỷ chưa khớp (vượt) (§)": "Unmatched reversals (excess) (§)", "Có ghi chú / theo dõi (§)": "With note / follow-up (§)", "Tất cả (§)": "All (§)",
+"Chưa huỷ": "Not reversed", "Huỷ một phần": "Partly reversed", "Đã huỷ hết": "Fully reversed", "Đã khớp": "Matched", "Khớp một phần (vượt)": "Partly matched (excess)", "Chưa khớp (vượt)": "Unmatched (excess)",
+"Lưu ghi chú": "Save notes", "Lưu ghi chú (§)": "Save notes (§)", "Bỏ thay đổi": "Discard changes", "Ghi chú…": "Note…", "Theo dõi": "Follow-up", "Kỳ": "Period",
+"Trích (+) / Huỷ (−)": "Accrual (+) / Reversal (−)", "Đã huỷ / đã khớp": "Reversed / matched", "Khớp với · cách khớp": "Matched with · method", "Phân bổ · cách khớp": "Allocation · method",
+"(diễn giải)": "(description)", "(tháng HT)": "(posting month)", "không ghi": "not stated", "không có trích kỳ này": "no accrual for this period",
+"Kỳ trên diễn giải không có bút toán trích còn mở – đã khớp FIFO": "No open accrual for the period in the description – matched FIFO",
+"Kỳ dịch vụ: đọc từ diễn giải; bút toán trích không ghi kỳ thì lấy tháng hạch toán": "Service period: read from the description; accruals without a period use the posting month",
+"Cần huỷ trích": "To reverse", "Chờ hoá đơn": "Awaiting invoice", "Giữ lại (chưa đến kỳ)": "Keep (not yet due)",
+"Lưu ghi chú / theo dõi cho § bút toán?": "Save notes / follow-up for § entries?",
+"Không có bút toán": "No entries", "Tổng § dòng": "Total § rows", "Tổng § dòng (hiện § dòng đầu)": "Total § rows (showing first §)"
+});
+Object.assign(window.I18N_EN, {
+"– kỳ dịch vụ ghi trên diễn giải huỷ trích (vd \"In April §\", \"tháng §/§\", \"T§/§\") trùng kỳ của bút toán trích (kỳ trên diễn giải trích, không có thì tháng hạch toán), cùng đối tượng × khoản mục, ưu tiên đúng số tiền;": "– the service period in the reversal description (e.g. \"In April §\", \"month §/§\", \"T§/§\") equals the accrual's period (period in the accrual description, else the posting month), same partner × cost item, exact amount first;",
+"– phần còn lại cho bút toán trích sớm nhất cùng đối tượng × khoản mục;": "– the rest goes to the earliest accrual of the same partner × cost item;",
+"FIFO": "FIFO"
+});
+Object.assign(window.I18N_EN, {
+"huỷ không ghi khoản mục → bút toán còn mở sớm nhất cùng đối tượng. Nhãn cạnh mỗi dòng ở cột \"Khớp với · cách khớp\" cho biết mỗi phần được khớp theo cách nào. Cột TB lấy độc lập như trang Trial balance (Có − Nợ theo TK × đối tượng).": "reversals without a cost item → the earliest open accrual of the same partner. The \"method\" badge shows how each part was matched. The TB column is computed independently as on the Trial balance page (Cr − Dr by account × partner)."
+});

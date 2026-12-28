@@ -1,5 +1,10 @@
 # Lịch sử phiên bản
 
+## 5.74.0
+- Trích trước 335 – khớp huỷ trích với bút toán trích **theo kỳ trước, FIFO sau**: đọc kỳ dịch vụ trên diễn giải huỷ trích ("In April 2026", "tháng 10/2026", "T10/2026"…) và khớp với bút toán trích cùng kỳ (kỳ trên diễn giải trích, không có thì tháng hạch toán), cùng đối tượng × khoản mục, ưu tiên đúng số tiền; phần còn lại mới khớp FIFO. Mỗi phần khớp ghi rõ cách khớp (Theo kỳ / FIFO khoản mục / FIFO theo đối tượng); huỷ ghi kỳ nhưng kỳ đó không có trích thì báo "không có trích kỳ này".
+- Thẻ **Bút toán trích & huỷ**: liệt kê mọi bút toán trích và huỷ, cột Kỳ, Khớp với, **Tình trạng** (Chưa huỷ / Huỷ một phần / Đã huỷ hết; huỷ: Đã khớp / Chưa khớp – vượt), lọc nhanh theo tình trạng; cột **Theo dõi** (Cần huỷ trích, Chờ hoá đơn, Đang xử lý, Đã xử lý, Giữ lại) và **Ghi chú** nhập trực tiếp, bấm Lưu ghi chú (có xác nhận) – giữ khi nạp lại dữ liệu. Xuất Excel kèm các cột này.
+- Thêm ô chọn **Đối tượng** (có ô tìm) ở hàng lọc trên cùng – lọc mọi thẻ và file Excel.
+
 ## 5.73.0
 - Giao diện tiếng Anh: dịch thêm khoảng 3.800 câu còn sót tiếng Việt (ghi chú, gợi ý, tiêu đề thẻ, phụ đề trang, quy tắc rà soát lỗi, chỉ tiêu BCTC / lưu chuyển tiền, tờ khai thuế, ECL, IFRS 16, doanh thu chưa thực hiện, dự báo…). Câu có số được dịch cả câu (thay cho cách thay từng cụm từ gây lẫn Việt – Anh). File xuất Excel / Word dùng chung từ điển mới. Dữ liệu người dùng nhập (tên tài khoản, đối tượng, diễn giải, danh mục từ ERP) vẫn giữ nguyên.
 
