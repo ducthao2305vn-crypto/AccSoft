@@ -880,3 +880,5 @@ await p.evaluate(()=>window.api.q('stats'));
 - 5.71.4: khApplyImport chỉ gọi khSetPlan01 cho năm có số trong file (setPlan01 thay cả năm). Mẫu nạp = file Xuất Excel: PL01 hàng ≥10, cột B tên chỉ tiêu, D–O KH Y, AL–AW KH Y+1, BI ghi chú; PL06 hàng ≥9, cột B mã, khối quý P/AA/AL/AW = KH Y+1.
 
 - 5.72.0: engine/khtpl.js build(KHR1)/parse(wb,val,num) – sheet 'Nhap KH <năm>' (C2 = năm, hàng ≥6, cột D–O tháng, Q ghi chú, R khoá ẩn row.k). IPC kh:template; kh:import trả thêm simple[]; khApplyImport nhận simple cho năm Y / Y+1.
+
+- 5.73.0: i18n_en3.js (từ điển câu đầy đủ, ~3.8k khoá; khoá có số viết bằng §, giá trị điền số theo thứ tự hoặc §1 §2). tr() trong app.js và engine/i18n.js thêm bước tra mẫu số sau tiền tố ký hiệu. Nạp ở index.html, scripts/bundle.js, engine/i18n.js. Kiểm tra: scratchpad enscan (EN) – còn lại chỉ là dữ liệu.

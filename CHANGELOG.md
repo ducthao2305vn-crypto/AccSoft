@@ -1,5 +1,8 @@
 # Lịch sử phiên bản
 
+## 5.73.0
+- Giao diện tiếng Anh: dịch thêm khoảng 3.800 câu còn sót tiếng Việt (ghi chú, gợi ý, tiêu đề thẻ, phụ đề trang, quy tắc rà soát lỗi, chỉ tiêu BCTC / lưu chuyển tiền, tờ khai thuế, ECL, IFRS 16, doanh thu chưa thực hiện, dự báo…). Câu có số được dịch cả câu (thay cho cách thay từng cụm từ gây lẫn Việt – Anh). File xuất Excel / Word dùng chung từ điển mới. Dữ liệu người dùng nhập (tên tài khoản, đối tượng, diễn giải, danh mục từ ERP) vẫn giữ nguyên.
+
 ## 5.72.0
 - Kế hoạch năm: nút **Tải file mẫu nhập KH** – file Excel đơn giản, mỗi năm một sheet ("Nhap KH <năm sau>", "Nhap KH <năm báo cáo>"): cột Mã, Chỉ tiêu, Loại (Nhập / Tự tính), T1–T12, Cả năm (công thức), Ghi chú; dòng cần nhập tô vàng, dòng tổng tô xám (tự tính); điền sẵn số KH đang lưu. Điền số rồi bấm **Nạp KH từ file mẫu** – khớp dòng theo khoá ẩn / mã / tên chỉ tiêu; file là năm khác năm đang xem thì báo cách chọn kỳ. Vẫn nhận file "Xuất Excel (PL01 + PL06)" như trước.
 

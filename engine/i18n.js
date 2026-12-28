@@ -8,7 +8,7 @@ let LANG = 'vi', D = null, PH = null;
 const VIRX = /[À-ỹđĐ]/;
 function load() {
   if (D) return; const w = {};
-  for (const f of ['i18n_en.js', 'i18n_en2.js']) { const p = [path.join(__dirname, f), path.join(__dirname, '..', f)].find(x => fs.existsSync(x)); if (p) new Function('window', fs.readFileSync(p, 'utf8'))(w); } // bản đóng gói: main.js và i18n_*.js cùng thư mục out/
+  for (const f of ['i18n_en.js', 'i18n_en2.js', 'i18n_en3.js']) { const p = [path.join(__dirname, f), path.join(__dirname, '..', f)].find(x => fs.existsSync(x)); if (p) new Function('window', fs.readFileSync(p, 'utf8'))(w); } // bản đóng gói: main.js và i18n_*.js cùng thư mục out/
   D = w.I18N_EN || {}; PH = w.I18N_PH || [];
 }
 const phrase = s => { let r = s; for (const [a, b] of PH) if (r.includes(a)) r = r.split(a).join(b); return r; };
@@ -18,6 +18,7 @@ function tr(t, mode = 'cell') {
   const k = t.trim(); let r = D[k];
   if (r == null) { const k2 = k.replace(/\s*:$/, ''); if (k2 !== k && D[k2] != null) r = D[k2] + ':'; }
   if (r == null) { const m = k.match(/^([^\p{L}\d(]+)(.+)$/u); if (m && D[m[2].trim()] != null) r = m[1] + D[m[2].trim()]; }
+  if (r == null) { const N = []; const tk = k.replace(/-?\d[\d,.]*/g, x => { N.push(x); return '§'; }).replace(/\s*:$/, ''); const v = N.length ? D[tk] : null; if (v != null) { let i = 0; r = v.replace(/§(\d)?/g, (_, j) => N[j ? +j - 1 : i++] ?? '') + (/:\s*$/.test(k) && !/:\s*$/.test(v) ? ':' : ''); } }
   if (r == null) {
     const labelNum = /\d/.test(k) && k.length <= 160 && PH.some(([a]) => k.startsWith(a)), caps = k.length <= 160 && k === k.toUpperCase();
     if (mode === 'text' || labelNum) r = phrase(k);

@@ -707,8 +707,7 @@ tr.oi2on td{background:#FFF1EB!important;font-weight:600}[data-theme=dark] tr.oi
       </div>
       <div class="row" style="margin-top:12px"><span class="mut" style="font-size:13px">Xem nhanh:</span>
         <button class="btn sm light" data-preset="331c">331 theo hợp đồng</button><button class="btn sm light" data-preset="1411a">1411 theo đề nghị tạm ứng</button><button class="btn sm light" data-preset="1412b">1412 tạm ứng vật tư theo đối tượng</button><button class="btn sm light" data-preset="335t">335 theo đối tượng & khoản mục</button><button class="btn sm ghost" data-preset="all">Tất cả công nợ theo đối tượng</button></div>
-      <div class="note brand" style="margin-top:14px"><b>Đối tượng công nợ theo phía hạch toán:</b> tài khoản ghi <b>Nợ</b> lấy <b>Đối tượng Nợ</b> (Business Partner), tài khoản ghi <b>Có</b> lấy <b>Đối tượng Có</b> (Bpartner credit) – không lấy thay đối tượng phía kia.
-        Tuổi nợ theo FIFO: số dư phân bổ cho các phát sinh tăng gần nhất, tính từ Due Date (hoặc ngày hạch toán + hạn mặc định).</div>
+      <div class="note brand" style="margin-top:14px"><b>Đối tượng công nợ theo phía hạch toán:</b> tài khoản ghi <b>Nợ</b> lấy <b>Đối tượng Nợ</b> (Business Partner), tài khoản ghi <b>Có</b> lấy <b>Đối tượng Có</b> (Bpartner credit) – không lấy thay đối tượng phía kia. Tuổi nợ theo FIFO: số dư phân bổ cho các phát sinh tăng gần nhất, tính từ Due Date (hoặc ngày hạch toán + hạn mặc định).</div>
     </div>
     <div class="kpis" id="agKpi"></div>
     <div class="card"><div class="card-h"><h3>Tổng hợp tuổi nợ theo tài khoản</h3><span class="dblhint">🖱 nhấn đúp để xem bút toán chi tiết</span><span class="hint">bấm một dòng để lọc chi tiết theo tài khoản</span></div><div class="tbl"><table id="tAgSum"></table></div></div>
@@ -733,8 +732,7 @@ tr.oi2on td{background:#FFF1EB!important;font-weight:600}[data-theme=dark] tr.oi
         <label class="field" style="flex:1;min-width:200px">Tìm<input class="input" id="ivFind" placeholder="Mã hàng, tên hàng, kho…"></label>
         <button class="btn" id="ivXls"><svg class="icon"><use href="#i-download"/></svg>Xuất Excel</button>
       </div>
-      <div class="note brand" style="margin-top:14px"><b>Đối tượng theo phía hạch toán:</b> dòng ghi <b>Nợ</b> TK kho (nhập) lấy thông tin phía Nợ – kho <b>Locator</b>, đối tượng <b>Business Partner</b>; dòng ghi <b>Có</b> TK kho (xuất) lấy phía Có – kho <b>Locator Credit</b>, đối tượng <b>Bpartner credit</b>. Mặt hàng (Product) gắn với cả dòng.
-        Tuổi hàng tính FIFO từ ngày nhập: giá trị tồn được phân bổ cho các lần nhập gần nhất. TK 151–158 (trừ 154) và 1412 – tạm ứng vật tư. Chọn <b>Đối tượng</b> để xem đối tượng đó đang giữ mặt hàng nào, tồn bao lâu.</div>
+      <div class="note brand" style="margin-top:14px"><b>Đối tượng theo phía hạch toán:</b> dòng ghi <b>Nợ</b> TK kho (nhập) lấy thông tin phía Nợ – kho <b>Locator</b>, đối tượng <b>Business Partner</b>; dòng ghi <b>Có</b> TK kho (xuất) lấy phía Có – kho <b>Locator Credit</b>, đối tượng <b>Bpartner credit</b>. Mặt hàng (Product) gắn với cả dòng. Tuổi hàng tính FIFO từ ngày nhập: giá trị tồn được phân bổ cho các lần nhập gần nhất. TK 151–158 (trừ 154) và 1412 – tạm ứng vật tư. Chọn <b>Đối tượng</b> để xem đối tượng đó đang giữ mặt hàng nào, tồn bao lâu.</div>
       <div class="note hide" id="ivOld" style="margin-top:10px;border-color:var(--warn-500);background:var(--warn-50)"></div>
     </div>
     <div class="kpis" id="ivKpi"></div>
@@ -953,6 +951,7 @@ Bộ phận Kế toán – Kiểm soát nội bộ</textarea></label>
 </svg>
 <script src="i18n_en.js"></script>
 <script src="i18n_en2.js"></script>
+<script src="i18n_en3.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

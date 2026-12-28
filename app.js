@@ -52,6 +52,8 @@ try{window.api&&api.setLang&&api.setLang(LANG)}catch(e){}
 if(LANG==='en'&&window.I18N_EN){const VIRX=/[À-ỹđĐ]/,D=window.I18N_EN,PH=window.I18N_PH||[];document.documentElement.lang='en';
   const tr=(t,ph)=>{const k=t.trim();if(!k||!VIRX.test(k))return t;let r=D[k];if(r==null){const k2=k.replace(/\s*:$/,'');if(D[k2]!=null)r=D[k2]+(k2!==k?':':'');}
     if(r==null){const m=k.match(/^([^\p{L}\d(]+)(.+)$/u);if(m&&D[m[2].trim()]!=null)r=m[1]+D[m[2].trim()];}
+    // câu có số: khoá trong từ điển thay số bằng § (vd "Đã chọn § dòng" → "§ rows selected"; §1, §2… nếu đổi thứ tự)
+    if(r==null){const N=[];const tk=k.replace(/-?\d[\d,.]*/g,x=>{N.push(x);return '§'}).replace(/\s*:$/,'');const v=N.length?D[tk]:null;if(v!=null){let i=0;r=v.replace(/§(\d)?/g,(_,j)=>N[j?+j-1:i++]??'')+(/:\s*$/.test(k)&&!/:\s*$/.test(v)?':':'')}}
     if(r==null){if(!ph)return t;r=k;for(const[a,b] of PH)if(r.includes(a))r=r.split(a).join(b);}return t.replace(k,r)};
   const inData=n=>{const td=n.parentElement&&n.parentElement.closest('tbody td, textarea, .clamp, #dPane .ph h2');return !!td};
   const node=n=>{if(n.nodeType===3){const v=n.nodeValue,x=tr(v,!inData(n));if(x!==v)n.nodeValue=x;return}
