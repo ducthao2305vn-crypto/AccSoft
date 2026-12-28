@@ -1,5 +1,8 @@
 # Lịch sử phiên bản
 
+## 5.71.3
+- Công nợ & tuổi nợ: thêm ô chọn **Đối tượng** ở hàng lọc trên cùng (danh sách theo nhóm + tài khoản đang chọn, kèm số dư, có ô tìm). Chọn một đối tượng thì thẻ số liệu, tổng hợp theo tài khoản, theo đối tượng, dư ngược chiều, bảng chi tiết và **Xuất Excel** chỉ còn đối tượng đó. Bấm "Xem nhanh" sẽ bỏ chọn đối tượng.
+
 ## 5.71.2
 - Trial balance – **Chi tiết theo đối tượng** (sổ chi tiết công nợ): ô Đối tượng đổi thành danh sách chọn các đối tượng của tài khoản / nhóm đối tượng đang xem, kèm số dư cuối kỳ và số TK, có ô tìm; chọn là lọc **đúng** đối tượng (trước gõ tay, lọc theo chuỗi con) và tự mở các nhóm TK. "Xuất sổ chi tiết theo đối tượng" xuất theo đối tượng đã chọn. Giá trị gõ tay cũ giữ dạng "chứa: …".
 

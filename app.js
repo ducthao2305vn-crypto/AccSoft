@@ -472,8 +472,12 @@ async function vAging(reload=true){
   const inGrp=AGDATA.items.filter(o=>!grp||o.grp===grp);
   const accs=[...new Map(inGrp.map(o=>[o.acc,o])).values()].sort((a,b)=>a.acc.localeCompare(b.acc));
   fillSel('#agAcc',accs.map(o=>[o.acc,`${o.acc} – ${o.accName}`]),'Tất cả tài khoản',accs.some(o=>o.acc===cur)?cur:'');
-  const selD=inGrp.filter(o=>!$('#agAcc').value||o.acc===$('#agAcc').value),posD=selD.filter(o=>o.bal>0),abnD=selD.filter(o=>o.bal<0);
-  const sel=AGBP.items.filter(o=>(!grp||o.grp===grp)&&(!$('#agAcc').value||o.acc===$('#agAcc').value)),pos=sel.filter(o=>o.bal>0),abn=sel.filter(o=>o.bal<0);
+  // đối tượng (lọc chung cho cả trang): danh sách theo nhóm + tài khoản đang chọn
+  {const cb=$('#agBp0').value,M=new Map();for(const o of AGBP.items){if(grp&&o.grp!==grp||$('#agAcc').value&&o.acc!==$('#agAcc').value)continue;M.set(o.bp,(M.get(o.bp)||0)+(o.grp==='tra'?-1:1)*o.bal)}
+    const L=[...M].sort((a,b)=>a[0].localeCompare(b[0]));fillSel('#agBp0',L.map(([b,v])=>[b,`${b} · ${fmt(Math.abs(v))}`]),`Tất cả đối tượng (${num(L.length)})`,M.has(cb)?cb:'');$('#agBp0').dataset.v0=$('#agBp0').value}
+  const bp0=$('#agBp0').value;
+  const selD=inGrp.filter(o=>(!$('#agAcc').value||o.acc===$('#agAcc').value)&&(!bp0||o.bp===bp0)),posD=selD.filter(o=>o.bal>0),abnD=selD.filter(o=>o.bal<0);
+  const sel=AGBP.items.filter(o=>(!grp||o.grp===grp)&&(!$('#agAcc').value||o.acc===$('#agAcc').value)&&(!bp0||o.bp===bp0)),pos=sel.filter(o=>o.bal>0),abn=sel.filter(o=>o.bal<0);
   // KPI theo nhóm
   const tot=g=>{const L=pos.filter(o=>o.grp===g),b=Array(7).fill(0);L.forEach(o=>o.b.forEach((v,i)=>b[i]+=v));const t=b.reduce((x,y)=>x+y,0);return {t,over:t-b[0],o90:b[4]+b[5]+b[6],n:L.length}};
   const T=tot('thu'),P=tot('tra');
@@ -518,9 +522,9 @@ async function vAging(reload=true){
 ['#asOf','#term','#agLevel','#agDim'].forEach(s=>$(s).onchange=()=>{if(s==='#agLevel')$('#agAcc').value='';vAging(true)});
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-preset]');if(!b)return;
   const P={'331c':{grp:'tra',level:'l1',dim:'contract',acc:'331'},'335t':{grp:'tra',level:'l1',dim:'tcost',acc:'335'},'1411a':{grp:'thu',level:'detail',dim:'adv',acc:'1411'},'1412b':{grp:'thu',level:'l1',dim:'bp',acc:'1412'},all:{grp:'',level:'l1',dim:'bp',acc:''}}[b.dataset.preset];
-  $('#agGrp').value=P.grp;$('#agLevel').value=P.level;$('#agDim').value=P.dim;$('#agAcc').value='';await vAging(true);
+  $('#agGrp').value=P.grp;$('#agBp0').value='';$('#agLevel').value=P.level;$('#agDim').value=P.dim;$('#agAcc').value='';await vAging(true);
   if(P.acc){const opt=[...$('#agAcc').options].find(o=>o.value===P.acc||o.value.startsWith(P.acc));if(opt){$('#agAcc').value=opt.value;vAging(false)}}});
-['#agGrp','#agAcc'].forEach(s=>$(s).onchange=()=>vAging(false));
+['#agGrp','#agAcc','#agBp0'].forEach(s=>$(s).onchange=()=>vAging(false));
 $('#agFind').oninput=deb(()=>vAging(false));
 ['#agBpSel','#agBpSort'].forEach(s=>$(s).onchange=()=>{AGV.bpPick='';vAging(false)});$('#agBpQ').oninput=deb(()=>vAging(false));
 let AGBT=0;$('#tAgBp').onclick=e=>{const tr=e.target.closest('[data-agb]');if(!tr)return;const x=AGV.bp[+tr.dataset.agb];clearTimeout(AGBT);if(e.detail>1)return;AGBT=setTimeout(()=>{AGV.bpPick=AGV.bpPick===x.bp?'':x.bp;vAging(false)},280)};
@@ -555,7 +559,7 @@ async function agBpDetail(x,tab='acc'){CUR=-1;const asOf=$('#asOf').value,term=+
 }
 const AG_GRP=a=>/^(331|335|336|334|3388)/.test(a)?'tra':'thu';
 $('#tAgSum').onclick=e=>{const tr=e.target.closest('[data-acc]');if(tr){$('#agAcc').value=tr.dataset.acc;vAging(false);$('#tAging').scrollIntoView({behavior:'smooth'})}};
-$('#expAg').onclick=()=>api.exportAging($('#asOf').value,+$('#term').value||0,$('#agLevel').value,$('#agGrp').value,$('#agAcc').value,$('#agDim').value);
+$('#expAg').onclick=()=>api.exportAging($('#asOf').value,+$('#term').value||0,$('#agLevel').value,$('#agGrp').value,$('#agAcc').value,$('#agDim').value,$('#agBp0').value);
 
 /* ---------- Tuổi hàng tồn kho ---------- */
 const IBUCKETS=['0–30 ngày','31–90','91–180','181–365','1–2 năm','> 2 năm'];

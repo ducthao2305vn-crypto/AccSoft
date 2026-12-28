@@ -874,3 +874,5 @@ await p.evaluate(()=>window.api.q('stats'));
 - 5.71.1: glbook.partners(o) → glPartners (READ); book(o.bpExact) lọc '=' ('(trống)' = rỗng). UI #glB là select.srch; GLF.bp '~x' = chứa x (giá trị cũ được chuyển, cờ GLF.bpV).
 
 - 5.71.2: tbal.report(o.qExact) + trả bpAll [{p,n,cb}] (view bp, trước lọc đối tượng). UI #tbQ select.srch; TBF.q '~x' = chứa (cờ TBF.qV); tbQ() → {q,qExact}.
+
+- 5.71.3: aging #agBp0 (select.srch trong span flex) lọc sel/selD theo o.bp; IPC export:aging thêm tham số bp.

@@ -13,7 +13,7 @@ contextBridge.exposeInMainWorld('api', {
   exportErrors: (f, sort) => ipcRenderer.invoke('export:errors', f, sort),
   exportAnalysis: (title, rows) => ipcRenderer.invoke('export:analysis', title, rows),
   exportInventory: (asOf, by, level, acc, bp) => ipcRenderer.invoke('export:inventory', asOf, by, level, acc, bp),
-  exportAging: (asOf, term, level, grp, acc, dim) => ipcRenderer.invoke('export:aging', asOf, term, level, grp, acc, dim),
+  exportAging: (asOf, term, level, grp, acc, dim, bp) => ipcRenderer.invoke('export:aging', asOf, term, level, grp, acc, dim, bp),
   exportReport: (minSev, group, month) => ipcRenderer.invoke('export:report', minSev, group, month),
   exportEmployee: (u, minSev, group, month) => ipcRenderer.invoke('export:employee', u, minSev, group, month),
   mailPreview: (u, o) => ipcRenderer.invoke('mail:preview', u, o),
