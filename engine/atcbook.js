@@ -86,7 +86,8 @@ const fm = v => Math.abs(v) < 0.005 ? '' : (+v).toLocaleString('en-US', { minimu
 const perLb = (m, p) => m === 'month' ? `T${+p.slice(5)}/${p.slice(0, 4)}` : p;
 function html(R, co = {}) {
   const m = R.mode, line = m === 'line', doc = m === 'doc', sum = m === 'month' || m === 'year';
-  const head = sum ? ['Kỳ', 'Số phiếu', 'Số dòng', 'TK đối ứng'] : ['Ngày', 'Số chứng từ', ...(doc ? ['Số dòng'] : []), 'TK đối ứng', 'Diễn giải'];
+  const head = sum ? ['Kỳ', 'Đối tượng', 'Khoản mục', 'Số phiếu', 'Số dòng', 'TK đối ứng'] : ['Ngày', 'Số chứng từ', 'Đối tượng', 'Khoản mục', ...(doc ? ['Số dòng'] : []), 'TK đối ứng', 'Diễn giải'];
+  const bt = (b, c) => `<td class=bt>${esc(b.bp)}</td><td class=bt>${esc(c.tc)}</td>`;
   const nc = head.length + 3;
   const tr = (cells, cls = '') => `<tr class="${cls}">${cells}</tr>`;
   const money = (o, dr, cr, cb) => `<td class=n>${fm(dr)}</td><td class=n>${fm(cr)}</td><td class=n>${fm(cb)}</td>`;
@@ -98,8 +99,8 @@ function html(R, co = {}) {
       body += tr(`<td colspan=${nc}>Đối tượng: ${esc(b.bp)}</td>`, 'h2');
       for (const c of b.tcs) {
         body += tr(`<td colspan=${head.length}>Khoản mục: ${esc(c.tc)} · đầu kỳ</td><td class=n></td><td class=n></td><td class=n>${fm(c.ob)}</td>`, 'h3');
-        for (const r of c.rows) body += tr(sum ? `<td>${esc(perLb(m, r.per))}</td><td class=n>${r.nDoc}</td><td class=n>${r.n}</td><td>${esc(r.ctr)}</td>${money(0, r.dr, r.cr, r.bal)}`
-          : `<td>${vn(r.d)}</td><td>${esc(r.doc)}</td>${doc ? `<td class=n>${r.n}</td>` : ''}<td>${esc(r.ctr)}</td><td class=ds>${esc(r.ds)}</td>${money(0, r.dr, r.cr, r.bal)}`);
+        for (const r of c.rows) body += tr(sum ? `<td>${esc(perLb(m, r.per))}</td>${bt(b, c)}<td class=n>${r.nDoc}</td><td class=n>${r.n}</td><td>${esc(r.ctr)}</td>${money(0, r.dr, r.cr, r.bal)}`
+          : `<td>${vn(r.d)}</td><td>${esc(r.doc)}</td>${bt(b, c)}${doc ? `<td class=n>${r.n}</td>` : ''}<td>${esc(r.ctr)}</td><td class=ds>${esc(r.ds)}</td>${money(0, r.dr, r.cr, r.bal)}`);
         body += lbRow(`Cộng khoản mục ${esc(c.tc)}`, c, 't3');
       }
       if (b.tcs.length > 1) body += lbRow(`Cộng đối tượng ${esc(b.bp)} (đầu kỳ ${fm(b.ob) || '0'})`, b, 't2');
@@ -111,7 +112,7 @@ function html(R, co = {}) {
   return `<!doctype html><html><head><meta charset="utf-8"><style>
     body{font-family:Arial,Helvetica,sans-serif;font-size:9.5px;color:#101828;margin:0}h1{font-size:15px;margin:0 0 2px;color:#E8501C}.sub{color:#475467;margin-bottom:8px}
     table{width:100%;border-collapse:collapse}th{background:#1F3864;color:#fff;padding:4px;border:1px solid #98A2B3;font-size:9px}td{padding:3px 4px;border:1px solid #D0D5DD;vertical-align:top}
-    td.n{text-align:right;white-space:nowrap}td.ds{max-width:330px}thead{display:table-header-group}tr{page-break-inside:avoid}
+    td.n{text-align:right;white-space:nowrap}td.ds{max-width:300px}td.bt{max-width:130px;font-size:8.5px}thead{display:table-header-group}tr{page-break-inside:avoid}
     .h1 td{background:#E8501C;color:#fff;font-weight:700}.h2 td{background:#FFF1EB;font-weight:700}.h3 td{background:#F9FAFB;font-style:italic}
     .t3 td{font-weight:700;background:#F2F4F7}.t2 td{font-weight:700;background:#FDEAD7}.t1 td{font-weight:700;background:#FCD9BD}.t0 td{font-weight:700;background:#1F3864;color:#fff}
   </style></head><body><h1>SỔ CHI TIẾT TÀI KHOẢN × ĐỐI TƯỢNG × KHOẢN MỤC</h1><div class="sub">${co.name ? esc(co.name) + ' · ' : ''}${flt}</div>

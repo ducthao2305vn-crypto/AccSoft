@@ -890,3 +890,5 @@ await p.evaluate(()=>window.api.q('stats'));
 - 5.75.0: trang atc – engine/atcbook.js report({acc,exact,from,to,bp,tc,q,mode line|doc|month|year}) cây accs→bps→tcs (ob,dr,cr,cb,rows bal), items() danh sách khoản mục; html() cho PDF; atcbookx.js Excel (So chi tiet + Du lieu). IPC atc:export, atc:pdf(o, save). Đối tượng dùng glPartners; "(trống)" = rỗng.
 
 - 5.75.1: atcbookx sheet So chi tiet thêm cột acc/bp/tc mỗi dòng (BT chèn sau Ngày+CT hoặc sau Kỳ); sheet Du lieu dùng C0.
+
+- 5.75.2: atcbook.html() thêm cột Đối tượng, Khoản mục (td.bt) mỗi dòng.

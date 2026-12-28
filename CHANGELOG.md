@@ -1,5 +1,8 @@
 # Lịch sử phiên bản
 
+## 5.75.2
+- Sổ chi tiết TK × đối tượng × khoản mục – PDF (Xem / Lưu): thêm cột **Đối tượng** và **Khoản mục** trên từng dòng (từng dòng hạch toán, gom phiếu, tháng, năm).
+
 ## 5.75.1
 - Sổ chi tiết TK × đối tượng × khoản mục – Xuất Excel: sheet "So chi tiet" thêm cột **Tài khoản**, **Đối tượng**, **Khoản mục** trên từng dòng (từng dòng hạch toán, gom phiếu, tháng, năm) để lọc / sắp xếp trực tiếp mà vẫn giữ các dòng nhóm và dòng cộng.
 
