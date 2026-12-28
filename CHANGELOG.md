@@ -1,5 +1,8 @@
 # Lịch sử phiên bản
 
+## 5.71.1
+- Sổ cái (Ledger): ô **Đối tượng** đổi thành danh sách chọn các đối tượng (khách hàng / nhà cung cấp…) có trên TK đang xem đến ngày "Đến" – kèm số dòng trong kỳ và số dư cuối kỳ, có ô tìm; chọn là xem sổ ngay, lọc **đúng** đối tượng (trước chỉ gõ tay, lọc theo chuỗi con nên dễ lẫn các đối tượng có mã giống nhau). Danh sách tự cập nhật khi đổi tài khoản / kỳ. Xuất Excel theo đối tượng đã chọn.
+
 ## 5.71.0
 - Báo cáo kiểm toán – **Tổng hợp theo kỳ**: thêm cột Số HĐ và **Số hóa đơn**; bấm dòng kỳ để xem đủ danh sách hóa đơn (số HĐ, account, khách hàng, ngày, gói, số tiền, doanh thu ghi nhận trong kỳ). Excel: sheet Tổng hợp theo kỳ có cột "Các số hóa đơn", thêm sheet **Chi tiết theo kỳ** (mỗi kỳ × hóa đơn).
 - Tab mới **⚠ Nghi trùng**: nhóm hóa đơn cùng account + cùng ngày + cùng số tiền, và cùng số HĐ nhiều dòng; thẻ số nhóm, số account, số tiền có thể trùng; bấm số HĐ để xem lịch / sửa / loại khỏi tính toán. Excel thêm sheet **Nghi trung**.

@@ -12,7 +12,7 @@ function make(db, all, get) {
     const P = pres(o.acc); const f = okD(o.from) || '0000-01-01', t = okD(o.to) || '9999-12-31';
     if (!P.length) return { rows: [], P, ob: 0, dr: 0, cr: 0, cb: 0, n: 0, lines: 0, FIELDS };
     const M = c => '(' + P.map(p => o.exact ? `${c}='${p}'` : `${c} LIKE '${p}%'`).join(' OR ') + ')';
-    const bp = s(o.bp), bpW = side => bp ? ` AND ifnull(${side === 'dr' ? 'e.partner_debit' : 'e.partner_credit'},'') LIKE ?` : '', bpA = bp ? ['%' + bp + '%'] : [];
+    const bp = s(o.bp), bpX = !!o.bpExact && bp, bpW = side => bp ? ` AND ifnull(${side === 'dr' ? 'e.partner_debit' : 'e.partner_credit'},'') ${bpX ? '= ?' : 'LIKE ?'}` : '', bpA = bp ? [bpX ? (bp === '(trống)' ? '' : bp) : '%' + bp + '%'] : [];
     const ob = ['dr', 'cr'].reduce((a, side) => a + (side === 'dr' ? 1 : -1) * (get(`SELECT ifnull(sum(e.amount),0) v FROM entries e WHERE e.account_date<? AND ${M(side === 'dr' ? 'e.acc_debit' : 'e.acc_credit')}${bpW(side)}`, f, ...bpA).v || 0), 0);
     const ADJ = fld => `coalesce((SELECT x.value FROM field_adj x WHERE x.id=e.id AND x.field='${fld}'), e.${fld})`;
     const SEL = `e.id rid, e.account_date d, e.document_no doc, e.line_no line, e.acc_debit dr, e.acc_credit cr, e.amount a, e.partner_debit bpD, e.partner_credit bpC,
@@ -35,6 +35,14 @@ function make(db, all, get) {
     const N = new Map(); for (const r of all(`SELECT acc_debit a, max(acc_debit_name) n FROM entries WHERE ${M('acc_debit')} AND ifnull(acc_debit_name,'')<>'' GROUP BY 1`)) N.set(r.a, r.n);
     return { P, exact: !!o.exact, from: okD(o.from), to: okD(o.to), merge: !!o.merge, bp, ob, dr, cr, cb: ob + dr - cr, lines: L.length, n: rows.length, truncated: !!(o.limit && rows.length > o.limit), rows: o.limit ? rows.slice(0, +o.limit) : rows, accs: [...N].map(([a, n]) => ({ a, n })).sort((x, y) => x.a.localeCompare(y.a)), FIELDS };
   }
-  return { book };
+  // đối tượng ở vế của TK sổ cái: số dòng trong kỳ, phát sinh, số dư cuối kỳ (để chọn)
+  function partners(o = {}) {
+    const P = pres(o.acc); if (!P.length) return [];
+    const f = okD(o.from) || '0000-01-01', t = okD(o.to) || '9999-12-31', M = c => '(' + P.map(p => o.exact ? `${c}='${p}'` : `${c} LIKE '${p}%'`).join(' OR ') + ')', G = new Map();
+    for (const side of ['dr', 'cr']) { const col = side === 'dr' ? 'e.partner_debit' : 'e.partner_credit', sg = side === 'dr' ? 1 : -1;
+      for (const r of all(`SELECT ifnull(${col},'') bp, sum(CASE WHEN e.account_date>=? THEN 1 ELSE 0 END) n, sum(CASE WHEN e.account_date>=? THEN e.amount ELSE 0 END) ps, sum(e.amount) b FROM entries e WHERE e.account_date<=? AND ${M(side === 'dr' ? 'e.acc_debit' : 'e.acc_credit')} GROUP BY 1`, f, f, t)) {
+        const k = s(r.bp) || '(trống)', g = G.get(k) || G.set(k, { bp: k, n: 0, dr: 0, cr: 0, cb: 0 }).get(k); g.n += r.n || 0; g[side] += r.ps || 0; g.cb += sg * (r.b || 0); } }
+    return [...G.values()].filter(g => g.n || Math.abs(g.cb) > 0.004).map(g => ({ ...g, dr: Math.round(g.dr * 100) / 100, cr: Math.round(g.cr * 100) / 100, cb: Math.round(g.cb * 100) / 100 })).sort((a, b) => a.bp.localeCompare(b.bp)); }
+  return { book, partners };
 }
 module.exports = { make, FIELDS };

@@ -3677,7 +3677,7 @@ function yeExport(r,b){const M=Array.from({length:12},(_,i)=>i+1),py=r.hist[0],P
     ...b.bs.lines.map(l=>[l.code,'  '.repeat(l.lvl||0)+l.name,l.open,...l.mo.map(x=>x.v),!l.leaf?'tổng':l.special||(l.method?b.bs.methods[l.method]:'')])]]);
     SH.push(['B03 uoc',[[`ƯỚC LƯU CHUYỂN TIỀN TỆ NĂM ${b.year} (gián tiếp)`],['Mã','Chỉ tiêu',`Năm ${b.year} (ước)`],...b.bs.cf.map(c=>[c.code,c.name,c.h?'':c.v])]])}
   api.xlsxSheets(`AccSoft_UocNam_${r.year}_T${r.cut}.xlsx`,SH).then(f=>{if(f)alert('Đã xuất: '+f)}).catch(e=>alert(e.message))}
-const GLF=lsF('glPick',{acc:'',exact:'',from:'',to:'',bp:'',q:'',merge:'',fields:''});let GLA=null;
+const GLF=lsF('glPick',{acc:'',exact:'',from:'',to:'',bp:'',q:'',merge:'',fields:''});let GLA=null;if(!GLF.bpV){if(GLF.bp)GLF.bp='~'+GLF.bp;GLF.bpV=1}
 async function vGL(){const H=$('#glBody');
   if(!GLF.from){const t=new Date();GLF.from=`${t.getFullYear()}-01-01`;GLF.to=new Date(t.getFullYear(),t.getMonth(),0).toISOString().slice(0,10)}ls.set('glPick',GLF);
   const FS=new Set(String(GLF.fields||'').split(',').filter(Boolean)),OPT=[['contract','Hợp đồng'],['loc','Mã vị trí'],['adv','Đề nghị tạm ứng'],['bp','Đối tượng'],['bal','Số dư luỹ kế']];
@@ -3686,19 +3686,26 @@ async function vGL(){const H=$('#glBody');
    <div class="filterrow"><label>Tài khoản <input id="glA" list="glAL" value="${esc(GLF.acc)}" placeholder="vd 1121 hoặc 331,3388" style="width:180px"><datalist id="glAL">${GLA.slice(0,3000).map(x=>`<option value="${esc(x.a)}">${esc(x.n)}</option>`).join('')}</datalist></label>
     <label class="s"><input type="checkbox" id="glE" ${GLF.exact?'checked':''}> đúng mã TK</label>
     <label>Từ <input type="date" id="glF" value="${GLF.from}"></label><label>Đến <input type="date" id="glT" value="${GLF.to}"></label>
-    <label>Đối tượng <input id="glB" value="${esc(GLF.bp)}" placeholder="mã / tên" style="width:140px"></label><label>Tìm <input id="glQ" value="${esc(GLF.q)}" placeholder="chứng từ / diễn giải / HĐ…" style="width:170px"></label>
+    <label title="Đối tượng (khách hàng / nhà cung cấp…) ở vế của TK sổ cái – danh sách theo tài khoản đang chọn">Đối tượng <select id="glB" class="srch" style="max-width:340px"><option value="">— Tất cả đối tượng —</option>${GLF.bp?`<option value="${esc(GLF.bp)}" selected>${esc(GLF.bp.replace(/^~/,'chứa: '))}</option>`:''}</select></label><label>Tìm <input id="glQ" value="${esc(GLF.q)}" placeholder="chứng từ / diễn giải / HĐ…" style="width:170px"></label>
     <button class="btn sm primary" id="glGo">Xem sổ</button><span style="flex:1"></span><button class="btn sm" id="glX">${ic('download')}Xuất Excel</button></div>
    <div class="filterrow"><span class="s"><b>Hiển thị</b></span>
     <label class="s"><input type="radio" name="glM" value="" ${GLF.merge?'':'checked'}> Không gộp (từng dòng)</label><label class="s"><input type="radio" name="glM" value="1" ${GLF.merge?'checked':''}> Gộp theo số chứng từ</label>
     <span class="mut s" style="margin-left:12px">Thêm cột:</span>${OPT.map(([k,l])=>`<label class="s"><input type="checkbox" data-glf="${k}" ${FS.has(k)?'checked':''}> ${l}</label>`).join('')}</div></div>
    <div id="glV"></div>`;
-  const rd=()=>{GLF.acc=$('#glA').value.trim();GLF.exact=$('#glE').checked?'1':'';GLF.from=$('#glF').value;GLF.to=$('#glT').value;GLF.bp=$('#glB').value.trim();GLF.q=$('#glQ').value.trim();
+  const rd=()=>{GLF.acc=$('#glA').value.trim();GLF.exact=$('#glE').checked?'1':'';GLF.from=$('#glF').value;GLF.to=$('#glT').value;GLF.bp=$('#glB').value;GLF.q=$('#glQ').value.trim();
     GLF.merge=(document.querySelector('[name=glM]:checked')||{}).value||'';GLF.fields=[...document.querySelectorAll('[data-glf]:checked')].map(i=>i.dataset.glf).join(',');ls.set('glPick',GLF)};
-  $('#glGo').onclick=()=>{rd();glShow()};['#glA','#glB','#glQ'].forEach(s=>$(s).onkeydown=e=>{if(e.key==='Enter'){rd();glShow()}});
+  // danh sách đối tượng theo TK + kỳ đang chọn
+  let bpK='';const loadBp=async()=>{const acc=$('#glA').value.trim(),k=[acc,$('#glE').checked,$('#glF').value,$('#glT').value].join('|');if(k===bpK)return;bpK=k;const S=$('#glB');if(!S)return;
+    if(!acc){S.innerHTML='<option value="">— Chọn tài khoản trước —</option>';return}S.disabled=true;let L=[];try{L=await aq('glPartners',{acc,exact:$('#glE').checked,from:$('#glF').value,to:$('#glT').value})}catch{}if(!$('#glB'))return;
+    const cur=GLF.bp,has=L.some(x=>x.bp===cur);
+    S.innerHTML=`<option value="">— Tất cả đối tượng (${num(L.length)}) —</option>${cur&&!has?`<option value="${esc(cur)}">${cur.startsWith('~')?'chứa: '+esc(cur.slice(1)):esc(cur)+' (không có trong kỳ)'}</option>`:''}`+L.map(x=>`<option value="${esc(x.bp)}">${esc(x.bp)} · ${num(x.n)} dòng · dư ${fmt2(Math.abs(x.cb))} ${x.cb>=0?'Nợ':'Có'}</option>`).join('');
+    S.value=cur||'';S.dataset.v0=S.value;S.disabled=false};
+  $('#glGo').onclick=()=>{rd();glShow()};['#glA','#glQ'].forEach(s=>$(s).onkeydown=e=>{if(e.key==='Enter'){rd();loadBp();glShow()}});
+  $('#glB').onchange=()=>{rd();glShow()};['#glA','#glF','#glT'].forEach(s=>$(s).addEventListener('change',()=>loadBp()));$('#glE').addEventListener('change',()=>loadBp());loadBp();
   document.querySelectorAll('[name=glM],[data-glf]').forEach(i=>i.onchange=()=>{rd();glShow()});$('#glE').onchange=()=>{rd();glShow()};
   $('#glX').onclick=async()=>{rd();if(!GLF.acc){alert('Chọn tài khoản trước');return}const x=await api.glExport(glArgs());if(x)alert(`Đã xuất ${num(x.n)} dòng: ${x.file}`)};
   glShow()}
-const glArgs=()=>({acc:GLF.acc,exact:!!GLF.exact,from:GLF.from,to:GLF.to,bp:GLF.bp,q:GLF.q,merge:!!GLF.merge,fields:String(GLF.fields||'').split(',').filter(Boolean)});
+const glArgs=()=>({acc:GLF.acc,exact:!!GLF.exact,from:GLF.from,to:GLF.to,bp:String(GLF.bp||'').replace(/^~/,''),bpExact:!!GLF.bp&&!String(GLF.bp).startsWith('~'),q:GLF.q,merge:!!GLF.merge,fields:String(GLF.fields||'').split(',').filter(Boolean)});
 async function glShow(){const V=$('#glV');if(!GLF.acc){V.innerHTML='<div class="card"><div class="note">Nhập tài khoản cần xem sổ cái (vd 1121, 131, 331…).</div></div>';return}
   V.innerHTML='<div class="card"><span class="spin"></span> Đang lập sổ cái…</div>';
   let r;try{r=await aq('glBook',{...glArgs(),limit:5000})}catch(e){V.innerHTML=`<div class="card"><div class="note warn">${esc(e.message)}</div></div>`;return}

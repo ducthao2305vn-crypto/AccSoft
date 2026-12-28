@@ -870,3 +870,5 @@ await p.evaluate(()=>window.api.q('stats'));
 - 5.70.1: UE accounts() thêm items[] (invoice, date, code, total, startD, endD, after, dup); invRows có after/dup.
 
 - 5.71.0: UE.audit: byPeriod[].items (HĐ + doanh thu trong kỳ), dups [{kind:'dup'|'inv', acc, items, extra}]. UI ueAudDraw view 'mon' (bấm dòng mở .uaSub), 'dup' (UECTX={r,P,re} để mở ueSchedDrawer).
+
+- 5.71.1: glbook.partners(o) → glPartners (READ); book(o.bpExact) lọc '=' ('(trống)' = rỗng). UI #glB là select.srch; GLF.bp '~x' = chứa x (giá trị cũ được chuyển, cờ GLF.bpV).
