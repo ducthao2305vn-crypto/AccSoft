@@ -1,5 +1,8 @@
 # Lịch sử phiên bản
 
+## 5.74.1
+- Trích trước 335 – thẻ Bút toán trích & huỷ: dòng cuối **đối chiếu TB theo đối tượng** (đối tượng đang chọn hoặc các đối tượng đang lọc): số dư theo phân tích (trích còn mở − huỷ vượt, mọi khoản mục) so với số dư TB (Có − Nợ) – khớp hiện ✓, lệch ghi rõ số lệch. Thêm ô chọn **Khoản mục** (kèm số còn lại từng khoản mục, có ô tìm) để xem riêng một khoản mục bao nhiêu tiền; TB chỉ đối chiếu theo đối tượng, không theo khoản mục. Xuất Excel theo khoản mục đang chọn.
+
 ## 5.74.0
 - Trích trước 335 – khớp huỷ trích với bút toán trích **theo kỳ trước, FIFO sau**: đọc kỳ dịch vụ trên diễn giải huỷ trích ("In April 2026", "tháng 10/2026", "T10/2026"…) và khớp với bút toán trích cùng kỳ (kỳ trên diễn giải trích, không có thì tháng hạch toán), cùng đối tượng × khoản mục, ưu tiên đúng số tiền; phần còn lại mới khớp FIFO. Mỗi phần khớp ghi rõ cách khớp (Theo kỳ / FIFO khoản mục / FIFO theo đối tượng); huỷ ghi kỳ nhưng kỳ đó không có trích thì báo "không có trích kỳ này".
 - Thẻ **Bút toán trích & huỷ**: liệt kê mọi bút toán trích và huỷ, cột Kỳ, Khớp với, **Tình trạng** (Chưa huỷ / Huỷ một phần / Đã huỷ hết; huỷ: Đã khớp / Chưa khớp – vượt), lọc nhanh theo tình trạng; cột **Theo dõi** (Cần huỷ trích, Chờ hoá đơn, Đang xử lý, Đã xử lý, Giữ lại) và **Ghi chú** nhập trực tiếp, bấm Lưu ghi chú (có xác nhận) – giữ khi nạp lại dữ liệu. Xuất Excel kèm các cột này.

@@ -3831,3 +3831,12 @@ Object.assign(window.I18N_EN, {
 Object.assign(window.I18N_EN, {
 "huỷ không ghi khoản mục → bút toán còn mở sớm nhất cùng đối tượng. Nhãn cạnh mỗi dòng ở cột \"Khớp với · cách khớp\" cho biết mỗi phần được khớp theo cách nào. Cột TB lấy độc lập như trang Trial balance (Có − Nợ theo TK × đối tượng).": "reversals without a cost item → the earliest open accrual of the same partner. The \"method\" badge shows how each part was matched. The TB column is computed independently as on the Trial balance page (Cr − Dr by account × partner)."
 });
+Object.assign(window.I18N_EN, {
+"Tất cả khoản mục (§)": "All cost items (§)",
+"Còn lại của khoản mục": "Remaining for cost item",
+"(mọi tình trạng: trích còn mở − huỷ vượt)": "(all statuses: open accruals − excess reversals)",
+"TB không theo khoản mục – đối chiếu TB chỉ theo đối tượng (dòng dưới)": "The TB has no cost item – TB reconciliation is by partner only (row below)",
+"Lệch §": "Difference §", "✓ Khớp": "✓ Matched",
+"Lệch = TB − phân tích: có dòng 335 bị loại hoặc ghi sai đối tượng – xem thẻ Đối chiếu TB": "Difference = TB − analysis: some 335 rows are excluded or have the wrong partner – see the TB reconciliation tab",
+"Còn lại theo bút toán khớp số dư TB": "Remaining by entry matches the TB balance"
+});
