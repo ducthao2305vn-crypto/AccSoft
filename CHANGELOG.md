@@ -1,5 +1,8 @@
 # Lịch sử phiên bản
 
+## 5.75.1
+- Sổ chi tiết TK × đối tượng × khoản mục – Xuất Excel: sheet "So chi tiet" thêm cột **Tài khoản**, **Đối tượng**, **Khoản mục** trên từng dòng (từng dòng hạch toán, gom phiếu, tháng, năm) để lọc / sắp xếp trực tiếp mà vẫn giữ các dòng nhóm và dòng cộng.
+
 ## 5.75.0
 - Trang mới **Sổ chi tiết TK × đối tượng × khoản mục** (nhóm Sổ sách): chọn tài khoản (tiền tố / nhiều TK) → toàn bộ, nhóm TK → đối tượng → khoản mục chi phí; chọn thêm **đối tượng** → chỉ đối tượng đó; chọn thêm **khoản mục** → chỉ khoản mục đó (ô chọn có tìm kiếm, danh sách theo TK / đối tượng và kỳ). Mỗi nhóm có số dư đầu kỳ, phát sinh Nợ / Có, số dư luỹ kế và dòng cộng khoản mục / đối tượng / tài khoản.
 - Hiển thị: **từng dòng hạch toán**, **gom theo phiếu** (số chứng từ + ngày), **tổng theo tháng**, **tổng theo năm**; ô tìm theo chứng từ / diễn giải / hợp đồng / TK đối ứng.
