@@ -892,3 +892,5 @@ await p.evaluate(()=>window.api.q('stats'));
 - 5.75.1: atcbookx sheet So chi tiet thêm cột acc/bp/tc mỗi dòng (BT chèn sau Ngày+CT hoặc sau Kỳ); sheet Du lieu dùng C0.
 
 - 5.75.2: atcbook.html() thêm cột Đối tượng, Khoản mục (td.bt) mỗi dòng.
+
+- 5.75.3: atShow thêm cột Đối tượng, Khoản mục mỗi dòng.

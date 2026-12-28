@@ -1,5 +1,8 @@
 # Lịch sử phiên bản
 
+## 5.75.3
+- Sổ chi tiết TK × đối tượng × khoản mục – bảng trên màn hình: thêm cột **Đối tượng** và **Khoản mục** trên từng dòng (từng dòng hạch toán, gom phiếu, tháng, năm), lọc / sắp xếp được bằng ▾ ở tiêu đề cột.
+
 ## 5.75.2
 - Sổ chi tiết TK × đối tượng × khoản mục – PDF (Xem / Lưu): thêm cột **Đối tượng** và **Khoản mục** trên từng dòng (từng dòng hạch toán, gom phiếu, tháng, năm).
 

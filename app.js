@@ -3721,7 +3721,7 @@ async function atShow(){const V=$('#atV');if(!ATF.acc){V.innerHTML='<div class="
   V.innerHTML='<div class="card"><span class="spin"></span> Đang lập sổ…</div>';
   let R;try{R=await aq('atcReport',atArgs())}catch(e){V.innerHTML=`<div class="card"><div class="note warn">${esc(e.message)}</div></div>`;return}
   const m=R.mode,sum=m==='month'||m==='year',doc=m==='doc',f2=v=>Math.abs(v)>0.004?fmt2(v):'',per=p=>m==='month'?`T${+p.slice(5)}/${p.slice(0,4)}`:p;
-  const head=sum?['Kỳ','Số phiếu','Số dòng','TK đối ứng']:['Ngày','Số chứng từ',...(doc?['Số dòng']:[]),'TK đối ứng','Diễn giải',...(m==='line'?['Hợp đồng']:[])],nc=head.length+3,LIM=6000;let n=0,cut=false;
+  const head=sum?['Kỳ','Đối tượng','Khoản mục','Số phiếu','Số dòng','TK đối ứng']:['Ngày','Số chứng từ','Đối tượng','Khoản mục',...(doc?['Số dòng']:[]),'TK đối ứng','Diễn giải',...(m==='line'?['Hợp đồng']:[])],nc=head.length+3,LIM=6000;let n=0,cut=false;
   const mon=(dr,cr,cb)=>`<td class=n>${f2(dr)}</td><td class=n>${f2(cr)}</td><td class="n ${cb<0?'neg':''}">${f2(cb)}</td>`;
   const tot=(lb,z,bg)=>`<tr style="font-weight:700;background:${bg}"><td colspan=${head.length}>${lb}</td>${mon(z.dr,z.cr,z.cb)}</tr>`;
   let body='';
@@ -3729,8 +3729,9 @@ async function atShow(){const V=$('#atV');if(!ATF.acc){V.innerHTML='<div class="
     for(const b of a.bps){body+=`<tr style="background:#FFF1EB;font-weight:700"><td colspan=${nc}>Đối tượng: ${esc(b.bp)} <span class=mut style="font-weight:400">· đầu kỳ ${fmt2(b.ob)} · cuối kỳ ${fmt2(b.cb)}</span></td></tr>`;
       for(const c of b.tcs){body+=`<tr style="background:#F9FAFB;font-style:italic"><td colspan=${head.length}>Khoản mục: ${esc(c.tc)} · số dư đầu kỳ</td><td></td><td></td><td class="n">${f2(c.ob)}</td></tr>`;
         for(const r of c.rows){if(n>=LIM){cut=true;break}n++;
-          body+=sum?`<tr><td>${esc(per(r.per))}</td><td class=n>${r.nDoc}</td><td class=n>${r.n}</td><td style="font-size:12px">${esc(r.ctr)}</td>${mon(r.dr,r.cr,r.bal)}</tr>`
-            :`<tr><td class=nw>${vn(r.d)}</td><td class=nw>${esc(r.doc)}</td>${doc?`<td class=n>${r.n}</td>`:''}<td style="font-size:12px">${esc(r.ctr)}</td><td style="font-size:12px;max-width:420px">${esc(r.ds)}</td>${m==='line'?`<td style="font-size:12px">${esc(r.contract||'')}</td>`:''}${mon(r.dr,r.cr,r.bal)}</tr>`}
+          const bt=`<td style="font-size:12px;max-width:220px">${esc(b.bp)}</td><td style="font-size:12px;max-width:240px">${esc(c.tc)}</td>`;
+          body+=sum?`<tr><td>${esc(per(r.per))}</td>${bt}<td class=n>${r.nDoc}</td><td class=n>${r.n}</td><td style="font-size:12px">${esc(r.ctr)}</td>${mon(r.dr,r.cr,r.bal)}</tr>`
+            :`<tr><td class=nw>${vn(r.d)}</td><td class=nw>${esc(r.doc)}</td>${bt}${doc?`<td class=n>${r.n}</td>`:''}<td style="font-size:12px">${esc(r.ctr)}</td><td style="font-size:12px;max-width:420px">${esc(r.ds)}</td>${m==='line'?`<td style="font-size:12px">${esc(r.contract||'')}</td>`:''}${mon(r.dr,r.cr,r.bal)}</tr>`}
         body+=tot(`Cộng khoản mục ${esc(c.tc)}`,c,'#F2F4F7')}
       if(b.tcs.length>1)body+=tot(`Cộng đối tượng ${esc(b.bp)}`,b,'#FDEAD7')}
     body+=tot(`Cộng tài khoản ${esc(a.acc)}`,a,'#FCD9BD')}
