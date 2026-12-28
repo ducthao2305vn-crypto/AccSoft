@@ -1,5 +1,8 @@
 # Lịch sử phiên bản
 
+## 5.72.0
+- Kế hoạch năm: nút **Tải file mẫu nhập KH** – file Excel đơn giản, mỗi năm một sheet ("Nhap KH <năm sau>", "Nhap KH <năm báo cáo>"): cột Mã, Chỉ tiêu, Loại (Nhập / Tự tính), T1–T12, Cả năm (công thức), Ghi chú; dòng cần nhập tô vàng, dòng tổng tô xám (tự tính); điền sẵn số KH đang lưu. Điền số rồi bấm **Nạp KH từ file mẫu** – khớp dòng theo khoá ẩn / mã / tên chỉ tiêu; file là năm khác năm đang xem thì báo cách chọn kỳ. Vẫn nhận file "Xuất Excel (PL01 + PL06)" như trước.
+
 ## 5.71.4
 - Kế hoạch năm – Nạp KH từ file mẫu: năm nào trong file để trống thì **giữ nguyên** số KH đang lưu của năm đó (trước đây bị ghi đè thành trống – vd nạp file chỉ có KH năm sau làm mất KH năm nay). Hộp xác nhận ghi rõ năm nào ghi đè / giữ nguyên; file không đọc được số nào thì báo cách dùng mẫu.
 

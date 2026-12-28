@@ -39,6 +39,7 @@ contextBridge.exposeInMainWorld('api', {
   gsExport: R => ipcRenderer.invoke('gs:export', R),
   khExport: (P1, P6, o) => ipcRenderer.invoke('kh:export', P1, P6, o),
   khImport: () => ipcRenderer.invoke('kh:import'),
+  khTemplate: P1 => ipcRenderer.invoke('kh:template', P1),
   oiExport: (R, o) => ipcRenderer.invoke('oi:export', R, o),
   oiWord: R => ipcRenderer.invoke('oi:word', R),
   cxImport: (year, mode) => ipcRenderer.invoke('cx:import', year, mode),

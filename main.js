@@ -570,12 +570,16 @@ async function init() {
     const { canceled, filePath } = await dialog.showSaveDialog(win, { defaultPath: `AccSoft_KeHoachNam_${(P1 || P6).Y}.xlsx`, filters: [{ name: 'Excel', extensions: ['xlsx'] }] }); if (canceled) return null;
     fs.writeFileSync(filePath, await require('./engine/khnamx').build(P1, P6, o || {})); shell.showItemInFolder(filePath); return filePath;
   });
+  handle('kh:template', async (_e, P1) => {
+    const { canceled, filePath } = await dialog.showSaveDialog(win, { defaultPath: `AccSoft_MauNhapKeHoach_${P1.Y + 1}.xlsx`, filters: [{ name: 'Excel', extensions: ['xlsx'] }] }); if (canceled) return null;
+    fs.writeFileSync(filePath, await require('./engine/khtpl').build(P1)); shell.showItemInFolder(filePath); return filePath;
+  });
   handle('kh:import', async () => {
     const { canceled, filePaths } = await dialog.showOpenDialog(win, { filters: [{ name: 'Excel', extensions: ['xlsx', 'xlsm'] }], properties: ['openFile'] }); if (canceled || !filePaths[0]) return null;
     const ExcelJS = require('exceljs'), wb = new ExcelJS.Workbook(); await wb.xlsx.readFile(filePaths[0]);
     const val = v => { if (v == null) return null; if (typeof v === 'object') { if (v.result !== undefined) return val(v.result); if (v.richText) return v.richText.map(t => t.text).join(''); if (v.error) return null; return null; } return v; };
     const num = v => { v = val(v); return typeof v === 'number' && isFinite(v) ? v : null; };
-    const out = { file: path.basename(filePaths[0]), pl01: [], pl06: [] };
+    const out = { file: path.basename(filePaths[0]), pl01: [], pl06: [], simple: require('./engine/khtpl').parse(wb, val, num) };
     const s1 = wb.worksheets.find(w => /^PL01/i.test(w.name)), s6 = wb.worksheets.find(w => /^PL06/i.test(w.name));
     if (s1) for (let r = 10; r <= s1.rowCount; r++) { const R = s1.getRow(r), lb = String(val(R.getCell(2).value) || '').trim(); if (!lb) continue;
       out.pl01.push({ code: String(val(R.getCell(1).value) || '').trim(), label: lb, kh: Array.from({ length: 12 }, (_, i) => num(R.getCell(4 + i).value)), kh1: Array.from({ length: 12 }, (_, i) => num(R.getCell(38 + i).value)), note: String(val(R.getCell(61).value) || '').trim() }); }
