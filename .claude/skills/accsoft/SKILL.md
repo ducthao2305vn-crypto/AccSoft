@@ -876,3 +876,5 @@ await p.evaluate(()=>window.api.q('stats'));
 - 5.71.2: tbal.report(o.qExact) + trả bpAll [{p,n,cb}] (view bp, trước lọc đối tượng). UI #tbQ select.srch; TBF.q '~x' = chứa (cờ TBF.qV); tbQ() → {q,qExact}.
 
 - 5.71.3: aging #agBp0 (select.srch trong span flex) lọc sel/selD theo o.bp; IPC export:aging thêm tham số bp.
+
+- 5.71.4: khApplyImport chỉ gọi khSetPlan01 cho năm có số trong file (setPlan01 thay cả năm). Mẫu nạp = file Xuất Excel: PL01 hàng ≥10, cột B tên chỉ tiêu, D–O KH Y, AL–AW KH Y+1, BI ghi chú; PL06 hàng ≥9, cột B mã, khối quý P/AA/AL/AW = KH Y+1.

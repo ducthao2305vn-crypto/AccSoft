@@ -1,5 +1,8 @@
 # Lịch sử phiên bản
 
+## 5.71.4
+- Kế hoạch năm – Nạp KH từ file mẫu: năm nào trong file để trống thì **giữ nguyên** số KH đang lưu của năm đó (trước đây bị ghi đè thành trống – vd nạp file chỉ có KH năm sau làm mất KH năm nay). Hộp xác nhận ghi rõ năm nào ghi đè / giữ nguyên; file không đọc được số nào thì báo cách dùng mẫu.
+
 ## 5.71.3
 - Công nợ & tuổi nợ: thêm ô chọn **Đối tượng** ở hàng lọc trên cùng (danh sách theo nhóm + tài khoản đang chọn, kèm số dư, có ô tìm). Chọn một đối tượng thì thẻ số liệu, tổng hợp theo tài khoản, theo đối tượng, dư ngược chiều, bảng chi tiết và **Xuất Excel** chỉ còn đối tượng đó. Bấm "Xem nhanh" sẽ bỏ chọn đối tượng.
 
