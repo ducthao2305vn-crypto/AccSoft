@@ -3856,3 +3856,22 @@ Object.assign(window.I18N_EN, {
 "Hiển thị § dòng đầu – chọn đối tượng / khoản mục, đổi sang gom phiếu / tháng, hoặc Xuất Excel / PDF để xem đủ.": "Showing the first § rows – choose a partner / cost item, switch to voucher / month grouping, or export Excel / PDF to see everything.",
 "Đã xuất § dòng hạch toán: §": "Exported § posting rows: §"
 });
+// Gửi sao kê cho nhân viên (email / WhatsApp)
+Object.assign(window.I18N_EN, {
+"✉ Gửi sao kê": "✉ Send statement", "Gửi sao kê cho nhân viên": "Send statement to staff", "Sao kê ngân hàng · kỳ §": "Bank statement · period §",
+"Tạo file Excel sao kê (kỳ & tài khoản đang chọn để xuất) rồi gửi email đính kèm hoặc mở WhatsApp cho nhân viên": "Create the statement Excel file (period & accounts selected for export) and email it as an attachment or open WhatsApp for the staff member",
+"Tiếng Việt – kèm đối chiếu hạch toán": "Vietnamese – with booking reconciliation", "English – chỉ sao kê": "English – statement only",
+"Dùng WhatsApp Web (không cài WhatsApp trên máy)": "Use WhatsApp Web (WhatsApp not installed on this computer)", "Thêm từ danh mục nhân viên": "Add from staff list",
+"+ Thêm dòng trống": "+ Add blank row", "Lưu danh sách người nhận": "Save recipient list", "Họ tên": "Full name", "WhatsApp (kèm mã quốc gia)": "WhatsApp (with country code)",
+"Tài khoản riêng": "Own accounts", "Kết quả": "Result", "theo lựa chọn chung": "per common selection", "vd +670…": "e.g. +670…", "Chưa có số WhatsApp": "No WhatsApp number", "Bỏ khỏi danh sách": "Remove from list",
+"Tiêu đề email": "Email subject", "Nội dung email": "Email body", "Lời nhắn WhatsApp": "WhatsApp message", "Biến: {name} {from} {to} {n}": "Variables: {name} {from} {to} {n}",
+"✉ Gửi email (§)": "✉ Send email (§)", "✉ Gửi email": "✉ Send email", "Đang tạo file & gửi…": "Creating file & sending…", "Đã gửi · § TK": "Sent · § accounts", "Đã gửi §/§ email": "Sent §/§ emails", " – xem cột Kết quả": " – see the Result column",
+"Đã mở WhatsApp – Ctrl+V để dán file": "WhatsApp opened – press Ctrl+V to paste the file", "Đã mở WhatsApp – kéo file từ thư mục vào chat": "WhatsApp opened – drag the file from the folder into the chat",
+"Chưa có người nhận – tìm trong danh mục nhân viên hoặc thêm dòng trống": "No recipients yet – search the staff list or add a blank row", "Chưa chọn người nhận có email": "No recipient with an email is selected",
+"Lưu danh sách § người nhận sao kê?": "Save the list of § statement recipients?", "Đã lưu danh sách người nhận": "Recipient list saved", "Gửi email sao kê kỳ § cho § người: §?": "Email the statement for § to § people: §?",
+"Danh sách người nhận đã sửa nhưng chưa lưu. Đóng và bỏ thay đổi?": "The recipient list was changed but not saved. Close and discard the changes?", "Ở lại": "Stay",
+"tất cả § tài khoản đang hiện": "all § accounts shown", "(chưa có email)": "(no email)", "(chưa có SĐT)": "(no phone)",
+"[AccSoft] Sao kê ngân hàng {from} – {to}": "[AccSoft] Bank statement {from} – {to}",
+"Chào {name},\n\nPhòng Tài chính gửi anh/chị sao kê ngân hàng kỳ {from} – {to} ({n} tài khoản), file Excel đính kèm.\n\nTrân trọng.": "Hello {name},\n\nThe Finance Department sends you the bank statement for {from} – {to} ({n} accounts), Excel file attached.\n\nBest regards.",
+"Chào {name}, gửi anh/chị sao kê ngân hàng kỳ {from} – {to} ({n} tài khoản), file Excel đính kèm.": "Hello {name}, here is the bank statement for {from} – {to} ({n} accounts), Excel file attached."
+});

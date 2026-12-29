@@ -1,5 +1,12 @@
 # Lịch sử phiên bản
 
+## 5.76.0
+- Sao kê ngân hàng: nút **✉ Gửi sao kê** – gửi file Excel sao kê (kỳ "Xuất từ – đến" và tài khoản đang tích chọn) cho nhân viên.
+  - Danh sách người nhận: thêm từ danh mục nhân viên (lấy email, số điện thoại) hoặc nhập tay; cột **Tài khoản riêng** để một người chỉ nhận một số tài khoản; **Lưu danh sách** để dùng lại lần sau.
+  - **Email**: mỗi người một thư qua máy chủ SMTP, đính kèm file Excel, nội dung có bảng đầu kỳ / thu / chi / cuối kỳ từng tài khoản; tiêu đề, nội dung, CC tuỳ chỉnh với biến {name} {from} {to} {n}; cột Kết quả cho biết gửi được hay lỗi.
+  - **WhatsApp**: tạo file (lưu ở Tài liệu\AccSoft\SaoKe), chép file vào clipboard, mở WhatsApp (hoặc WhatsApp Web) đúng số với lời nhắn soạn sẵn – bấm Ctrl+V trong khung chat để dán file rồi Gửi.
+  - Chọn bản **Tiếng Việt** (kèm đối chiếu hạch toán) hoặc **English** (chỉ sao kê).
+
 ## 5.75.3
 - Sổ chi tiết TK × đối tượng × khoản mục – bảng trên màn hình: thêm cột **Đối tượng** và **Khoản mục** trên từng dòng (từng dòng hạch toán, gom phiếu, tháng, năm), lọc / sắp xếp được bằng ▾ ở tiêu đề cột.
 

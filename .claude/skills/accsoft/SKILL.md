@@ -894,3 +894,5 @@ await p.evaluate(()=>window.api.q('stats'));
 - 5.75.2: atcbook.html() thêm cột Đối tượng, Khoản mục (td.bt) mỗi dòng.
 
 - 5.75.3: atShow thêm cột Đối tượng, Khoản mục mỗi dòng.
+
+- 5.76.0: Gửi sao kê – bsSendDlg (app.js), IPC bs:mail (mailer, đính kèm theo từng người, accs riêng) và bs:wa (lưu Documents/AccSoft/SaoKe, clipboard FileNameW/NSFilenamesPboardType, whatsapp://send hoặc web.whatsapp.com). Danh sách người nhận: settings bs_rcp (bsRcpGet/bsRcpSet, WOPS).

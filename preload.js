@@ -90,6 +90,8 @@ contextBridge.exposeInMainWorld('api', {
   bsImport: () => ipcRenderer.invoke('bs:import'),
   bsXlsxEn: (f, t, b, a) => ipcRenderer.invoke('bs:xlsxEn', f, t, b, a),
   bsXlsx: (f, t, b, a, tol) => ipcRenderer.invoke('bs:xlsx', f, t, b, a, tol),
+  bsMail: o => ipcRenderer.invoke('bs:mail', o),
+  bsWa: (o, x) => ipcRenderer.invoke('bs:wa', o, x),
   bpImport: (year, mode) => ipcRenderer.invoke('bp:import', year, mode),
   tdImport: () => ipcRenderer.invoke('td:import'),
   slImport: mode => ipcRenderer.invoke('sl:import', mode),
