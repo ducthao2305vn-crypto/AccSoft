@@ -1,5 +1,16 @@
 # Lịch sử phiên bản
 
+## 5.79.0
+- **Đối chiếu với Trial balance** trên các trang phân tích chưa có: thẻ ngay dưới thanh lọc, cho biết ✓ Khớp TB hoặc Lệch (số tiền, số dòng), bảng chi tiết báo cáo ↔ TB ↔ lệch (tự mở khi có lệch, có "Chỉ dòng lệch"). Cùng công thức trang Trial balance.
+  - Chi phí trả trước 242: theo từng tài khoản chi tiết.
+  - Quỹ khen thưởng – phúc lợi 353: tổng số dư quỹ (Có − Nợ).
+  - Công nợ phải thu 1388 / 131: theo đối tượng.
+  - Dự phòng phải thu IFRS 9 & VAS: theo tài khoản × đối tượng (gồm cả số trả trước dư Có).
+  - Phân tích sổ chi tiết (ledger): số dư cuối của TK × đối tượng đang phân tích.
+  - Sổ chi tiết TK × đối tượng × khoản mục: theo TK × đối tượng (khi lọc khoản mục: ghi rõ không đối chiếu được vì TB không có khoản mục).
+  - Khi báo cáo đang lọc (tìm kiếm / chỉ đối tượng còn nợ…), chỉ so các dòng đang hiện và ghi chú rõ.
+- Các trang đã có đối chiếu từ trước giữ nguyên: Trích trước 335, Công nợ & tuổi nợ, Tuổi hàng tồn kho, Công nợ 331, Tạm ứng 141, Hoá đơn 138812, Hàng hoá 15611 / vật tư 14121, Hợp đồng thuê trạm, Sao kê ngân hàng, Tờ khai thuế, Thuế TNDN, BCTC IFRS.
+
 ## 5.78.2
 - Rà soát lỗi cùng loại với lỗi Phân tích sổ chi tiết (dòng số tiền 0): chạy toàn bộ 54 trang, các phân tích (sổ chi tiết, trích trước 335, sổ TK × đối tượng × khoản mục, sổ cái, công nợ 331, phải thu 138812 / 1388, tạm ứng 141, chi phí trả trước 242, TB) và phân tích dữ liệu nền trên dữ liệu có dòng số tiền 0 / gần 0, thiếu số chứng từ, diễn giải, đối tượng, khoản mục – không còn lỗi.
 - Thêm kiểm tra tự động `npm run check:edge` (dữ liệu giả lập, không dùng dữ liệu thật) để phát hiện lại lỗi loại này trước mỗi lần phát hành.

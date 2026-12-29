@@ -3158,8 +3158,8 @@ function mgDetail(row){const r=MGR;if(!r)return;const l=r.lines.find(x=>x.row===
   if(sumE)ds.push({type:'line',label:'Cộng ngang',data:ys.map(y=>dv(sumE,y)),borderColor:'#344054',backgroundColor:'#344054',pointRadius:3,borderWidth:2,tension:.2});
   chart('mgCh',{type:'bar',data:{labels:ys.map(String),datasets:ds},options:{interaction:{mode:'index',intersect:false},plugins:{legend:{position:'bottom',labels:{boxWidth:12}},tooltip:{callbacks:{label:c=>' '+c.dataset.label+': '+(c.parsed.y==null?'–':mgPct(l)?c.parsed.y.toFixed(1)+'%':Math.round(c.parsed.y).toLocaleString('en-US'))}}},
     scales:{x:{stacked:true},y:{stacked:!mgPct(l),ticks:{callback:v=>mgPct(l)?v+'%':Math.abs(v)>=1e6?(v/1e6).toLocaleString('en-US',{maximumFractionDigits:1})+'M':v.toLocaleString('en-US')}}}}})}
-async function vFQ(){const H=$('#fqBody');H.innerHTML='<div class="card"><span class="spin"></span> Đang tổng hợp TK 353…</div>';
-  let R;try{R=await aq('f353Report')}catch(e){H.innerHTML=`<div class="card neg">${esc(e.message)}</div>`;return}
+async function vFQ_0(){const H=$('#fqBody');H.innerHTML='<div class="card"><span class="spin"></span> Đang tổng hợp TK 353…</div>';
+  let R;try{R=await aq('f353Report');window.FQR=R}catch(e){H.innerHTML=`<div class="card neg">${esc(e.message)}</div>`;return}
   const D=R.docs,yrs=[...new Set(D.flatMap(x=>[x.y,x.fy]))].sort(),f0=v=>Math.abs(v)<0.005?'':fmt2(v),neg=v=>v<-0.005?' neg':'';
   // bộ lọc còn giữ giá trị không có trong danh sách (vd năm quỹ đã đổi hết) → ô chọn hiện "Tất cả" nhưng vẫn lọc → bỏ giá trị đó
   {const ok={side:['','cr','dr','ob'],typ:['','kt','pl','mix','un'],only:['','edit','auto','xfy','hint'],amt:['','kt','pl','un']};for(const k in ok)if(!ok[k].includes(FQF[k]??''))FQF[k]='';for(const k of ['fy','y'])if(FQF[k]&&!yrs.includes(+FQF[k]))FQF[k]='';if(typeof FQF.q!=='string')FQF.q=''}
@@ -3732,6 +3732,45 @@ function yeExport(r,b){const M=Array.from({length:12},(_,i)=>i+1),py=r.hist[0],P
     ...b.bs.lines.map(l=>[l.code,'  '.repeat(l.lvl||0)+l.name,l.open,...l.mo.map(x=>x.v),!l.leaf?'tổng':l.special||(l.method?b.bs.methods[l.method]:'')])]]);
     SH.push(['B03 uoc',[[`ƯỚC LƯU CHUYỂN TIỀN TỆ NĂM ${b.year} (gián tiếp)`],['Mã','Chỉ tiêu',`Năm ${b.year} (ước)`],...b.bs.cf.map(c=>[c.code,c.name,c.h?'':c.v])]])}
   api.xlsxSheets(`AccSoft_UocNam_${r.year}_T${r.cut}.xlsx`,SH).then(f=>{if(f)alert('Đã xuất: '+f)}).catch(e=>alert(e.message))}
+// ---- Đối chiếu với Trial balance (dùng chung cho mọi trang phân tích) ----
+// o = { accs: '242' | ['1388','131'], to, from (chỉ với val 'mv'), sign: 1 (Nợ − Có) | -1 (Có − Nợ), by: 'tot' | 'acc' | 'bp' | 'accbp',
+//       rep: số (by 'tot') hoặc {khoá: số} (khoá = TK chi tiết / đối tượng / 'TK|đối tượng'), val: 'cb' (số dư cuối) | 'mv' (phát sinh Nợ − Có trong kỳ),
+//       subset: true → chỉ so các khoá có trong báo cáo (báo cáo đang lọc), bp: chỉ một đối tượng, skip: 'lý do' (không đối chiếu được), title, note }
+// host: phần tử chứa – thẻ đối chiếu chèn sau thẻ đầu tiên (thanh lọc) hoặc vào cuối nếu o.end
+const TBNB='(không có đối tượng)',tbBp=p=>{const v=String(p??'').trim();return !v||v==='(trống)'||v==='(không có đối tượng)'?TBNB:v};
+async function tbRecon(host,o){if(!host)return;let C=host.querySelector(':scope > .tbrc');if(!C){C=document.createElement('div');C.className='card tbrc';if(o.top)host.insertBefore(C,host.firstChild);else{const f=o.end?null:host.querySelector(':scope > .card');if(f&&f.nextSibling)host.insertBefore(C,f.nextSibling);else host.appendChild(C)}}
+  const accTxt=[].concat(o.accs||[]).join(', '),ttl=o.title||`Đối chiếu với Trial balance – TK ${accTxt}`,when=o.val==='mv'?`phát sinh ${vn(o.from||'')} – ${vn(o.to||'')}`:`số dư đến ${o.to?vn(o.to):'nay'}`;
+  if(o.skip){C.innerHTML=`<div class="row" style="gap:8px;align-items:center"><b>${esc(ttl)}</b><span class="badge s-open">Chưa đối chiếu</span><span class="mut s">${esc(o.skip)}</span></div>`;return}
+  C.innerHTML=`<div class="row" style="gap:8px;align-items:center"><b>${esc(ttl)}</b><span class="spin"></span></div>`;
+  const by=o.by||'tot',sg=o.sign||1;let T;try{T=await aq('tbRecon',{accs:o.accs,exact:!!o.exact,to:o.to,from:o.val==='mv'?o.from:'',byBp:by==='bp'||by==='accbp',bp:o.bp?tbBp(o.bp):''})}catch(e){C.innerHTML=`<b>${esc(ttl)}</b> <span class=neg>${esc(e.message)}</span>`;return}
+  const kOf=x=>by==='acc'?x.a:by==='bp'?tbBp(x.p):by==='accbp'?x.a+'|'+tbBp(x.p):'Tổng',vOf=x=>sg*(o.val==='mv'?x.dr-x.cr:x.cb),M=new Map(),NM=new Map();
+  for(const x of T.rows){const k=kOf(x);M.set(k,(M.get(k)||0)+vOf(x));if(x.n)NM.set(x.a,x.n)}
+  const RP=new Map();if(by==='tot')RP.set('Tổng',+o.rep||0);else for(const[k0,v]of Object.entries(o.rep||{})){const k=by==='bp'?tbBp(k0):by==='accbp'?k0.split('|')[0]+'|'+tbBp(k0.split('|').slice(1).join('|')):k0;RP.set(k,(RP.get(k)||0)+(+v||0))}
+  if(by==='tot'&&!M.has('Tổng'))M.set('Tổng',0);
+  const keys=[...new Set([...RP.keys(),...(o.subset?[]:M.keys())])],r2=v=>Math.round(v*100)/100;
+  const L=keys.map(k=>({k,tb:r2(M.get(k)||0),rp:r2(RP.get(k)||0)})).map(x=>({...x,d:r2(x.rp-x.tb)})).filter(x=>Math.abs(x.tb)>0.004||Math.abs(x.rp)>0.004).sort((a,b)=>Math.abs(b.d)-Math.abs(a.d)||String(a.k).localeCompare(String(b.k)));
+  const bad=L.filter(x=>Math.abs(x.d)>0.005),S=k=>r2(L.reduce((q,x)=>q+x[k],0)),lb=k=>by==='acc'?`${esc(k)}${NM.get(k)?' – '+esc(NM.get(k)):''}`:by==='accbp'?`<b>${esc(k.split('|')[0])}</b> · ${esc(k.split('|').slice(1).join('|'))}`:esc(k);
+  const head=by==='acc'?'Tài khoản':by==='bp'?'Đối tượng':by==='accbp'?'Tài khoản · đối tượng':'';let onlyBad=bad.length>0&&L.length>15;
+  const draw=()=>{const V=onlyBad?bad:L;C.innerHTML=`<div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><b>${esc(ttl)}</b>${bad.length?`<span class="badge b-H">Lệch ${fmt2(S('d'))}${by!=='tot'?` · ${num(bad.length)} dòng`:''}</span>`:'<span class="badge s-fixed">✓ Khớp TB</span>'}
+      <span class="mut s">${when} · ${sg>0?'Nợ − Có':'Có − Nợ'} · báo cáo ${fmt2(S('rp'))} · TB ${fmt2(S('tb'))}${o.subset?' · chỉ so các dòng đang hiện trong báo cáo':''}</span>${o.note?`<span class="mut s">· ${esc(o.note)}</span>`:''}
+      ${by!=='tot'&&L.length?`<span style="flex:1"></span><label class="s"><input type="checkbox" class="tbrcB" ${onlyBad?'checked':''}> Chỉ dòng lệch</label><button class="btn sm ghost tbrcT">${C.dataset.open==='1'?'Ẩn chi tiết':'Xem chi tiết'}</button>`:''}</div>
+     ${by!=='tot'&&C.dataset.open==='1'?`<div class="tbl" style="margin-top:8px;max-height:320px"><table><thead><tr><th>${head}</th><th class=n>Trial balance</th><th class=n>Theo báo cáo</th><th class=n>Lệch (báo cáo − TB)</th></tr></thead><tbody>
+       ${V.slice(0,1500).map(x=>`<tr${Math.abs(x.d)>0.005?' style="background:#FEF3F2"':''}><td style="font-size:12px">${lb(x.k)}</td><td class=n>${fmt2(x.tb)}</td><td class=n>${fmt2(x.rp)}</td><td class="n ${Math.abs(x.d)>0.005?'neg':''}">${Math.abs(x.d)>0.005?fmt2(x.d):'✓'}</td></tr>`).join('')||'<tr><td colspan=4 class=mut>Không có dòng lệch</td></tr>'}
+       <tr style="font-weight:700;background:#F9FAFB"><td>Tổng cộng${V.length<L.length?' (mọi dòng)':''}</td><td class=n>${fmt2(S('tb'))}</td><td class=n>${fmt2(S('rp'))}</td><td class="n ${bad.length?'neg':''}">${fmt2(S('d'))}</td></tr></tbody></table></div>`:''}`;
+    const b=C.querySelector('.tbrcB');if(b)b.onchange=()=>{onlyBad=b.checked;draw()};const t=C.querySelector('.tbrcT');if(t)t.onclick=()=>{C.dataset.man='1';C.dataset.open=C.dataset.open==='1'?'':'1';draw()}};
+  if(C.dataset.man!=='1')C.dataset.open=bad.length&&by!=='tot'?'1':'';draw();return {bad:bad.length,diff:S('d')}}
+// ---- gắn thẻ đối chiếu Trial balance vào các trang phân tích (mỗi lần vẽ lại) ----
+async function vP2(...a){await vP2_0(...a);const r=P2R;if(r)tbRecon($('#p2Body'),{accs:r.accs,to:r.asOf,sign:1,by:'acc',rep:Object.fromEntries(r.byAcc.map(x=>[x.key,x.bal])),note:'còn lại = đã ghi Nợ 242 − đã phân bổ'})}
+async function vFQ(...a){await vFQ_0(...a);const R=window.FQR;if(!R)return;const B=R.byFund,bal=B.length?B[B.length-1].cum:R.ob.tot,man=(R.ob.manual.kt||0)+(R.ob.manual.pl||0)+(R.ob.manual.un||0);
+  tbRecon($('#fqBody'),{accs:R.cfg.accs,to:'',sign:-1,by:'tot',rep:bal,note:Math.abs(man)>0.004?`số dư quỹ gồm ${fmt2(man)} đầu kỳ nhập tay`:''})}
+async function vR88(...a){await vR88_0(...a);const r=window.R8R;if(!r)return;tbRecon($('#r88Body'),{accs:String(r.acc).split(/[,; ]+/).filter(Boolean),to:r.asOf,sign:1,by:'bp',rep:Object.fromEntries(r.rows.map(x=>[x.bp,x.close])),subset:!!(R8F.q||R8F.only)})}
+async function vECL(...a){await vECL_0(...a);const r=window.ECR;if(!r)return;const rep={};for(const x of [...(r.rows||[]),...(r.adv||[])]){const k=x.a+'|'+tbBp(x.p);rep[k]=(rep[k]||0)+x.bal}
+  tbRecon($('#eclBody'),{accs:r.accs,to:r.asOf,sign:1,by:'accbp',rep,subset:!!(ECF.q||ECF.kinds),note:'gồm cả số trả trước (dư Có) không tính dự phòng'})}
+function lgDraw(...a){lgDraw_0(...a);const r=LGR;if(r)tbRecon($('#lgRes'),{top:true,accs:r.acc,to:r.to,sign:1,by:'tot',bp:tbBp(r.bp),rep:r.close,title:`Đối chiếu với Trial balance – TK ${r.acc} × ${tbBp(r.bp)}`})}
+async function atShow(...a){await atShow_0(...a);const R=window.ATR,H=$('#atBody');if(!R||!ATF.acc){const c=H&&H.querySelector(':scope > .tbrc');if(c)c.remove();return}
+  if(ATF.tc)return tbRecon(H,{accs:R.P||ATF.acc,skip:'đang lọc theo khoản mục – TB không có khoản mục; bỏ chọn khoản mục để đối chiếu theo TK × đối tượng'});
+  const rep={};for(const a of R.accs)for(const b of a.bps)rep[a.acc+'|'+tbBp(b.bp)]=(rep[a.acc+'|'+tbBp(b.bp)]||0)+b.cb;
+  tbRecon(H,{accs:ATF.acc.split(/[,; ]+/).filter(Boolean),exact:!!ATF.exact,to:R.to||ATF.to,sign:1,by:ATF.bp?'tot':'accbp',bp:ATF.bp?tbBp(ATF.bp):'',rep:ATF.bp?R.cb:rep,subset:!!ATF.q})}
 const ATF=lsF('atcPick',{acc:'',exact:'',from:'',to:'',bp:'',tc:'',q:'',mode:'line'});
 const atArgs=()=>({acc:ATF.acc,exact:!!ATF.exact,from:ATF.from,to:ATF.to,bp:ATF.bp,tc:ATF.tc,q:ATF.q,mode:ATF.mode});
 async function vATC(){const H=$('#atBody');
@@ -3766,9 +3805,9 @@ async function vATC(){const H=$('#atBody');
   $('#atPdf').onclick=e=>need()&&busy(e.currentTarget,()=>api.atcPdf(atArgs(),true));
   $('#atX').onclick=e=>need()&&busy(e.currentTarget,async()=>{const x=await api.atcExport(atArgs());if(x)alert(`Đã xuất ${num(x.n)} dòng hạch toán: ${x.file}`)});
   await reload();atShow()}
-async function atShow(){const V=$('#atV');if(!ATF.acc){V.innerHTML='<div class="card"><div class="note">Nhập tài khoản cần xem (vd 331, 6421…). Chọn thêm đối tượng / khoản mục để thu hẹp.</div></div>';return}
+async function atShow_0(){const V=$('#atV');if(!ATF.acc){V.innerHTML='<div class="card"><div class="note">Nhập tài khoản cần xem (vd 331, 6421…). Chọn thêm đối tượng / khoản mục để thu hẹp.</div></div>';return}
   V.innerHTML='<div class="card"><span class="spin"></span> Đang lập sổ…</div>';
-  let R;try{R=await aq('atcReport',atArgs())}catch(e){V.innerHTML=`<div class="card"><div class="note warn">${esc(e.message)}</div></div>`;return}
+  let R;try{R=await aq('atcReport',atArgs());window.ATR=R}catch(e){window.ATR=null;V.innerHTML=`<div class="card"><div class="note warn">${esc(e.message)}</div></div>`;return}
   const m=R.mode,sum=m==='month'||m==='year',doc=m==='doc',f2=v=>Math.abs(v)>0.004?fmt2(v):'',per=p=>m==='month'?`T${+p.slice(5)}/${p.slice(0,4)}`:p;
   const head=sum?['Kỳ','Đối tượng','Khoản mục','Số phiếu','Số dòng','TK đối ứng']:['Ngày','Số chứng từ','Đối tượng','Khoản mục',...(doc?['Số dòng']:[]),'TK đối ứng','Diễn giải',...(m==='line'?['Hợp đồng']:[])],nc=head.length+3,LIM=6000;let n=0,cut=false;
   const mon=(dr,cr,cb)=>`<td class=n>${f2(dr)}</td><td class=n>${f2(cr)}</td><td class="n ${cb<0?'neg':''}">${f2(cb)}</td>`;
@@ -4082,11 +4121,11 @@ async function txmCfg(V,r){const C=r.cfg;
   $('#tcReset').onclick=async()=>{if(!await ask('Khôi phục cấu hình tờ khai thuế về mặc định?'))return;await aq('taxmResetCfg');vTXM()}}
 const ECF=lsF('eclPick',{asOf:'',accs:'',term:'',kinds:'',q:'',tab:'sum',st:''});let ECR=null;
 const eclPct=v=>v==null?'–':(v*100).toFixed(v<0.1&&v>0?2:1)+'%';
-async function vECL(){const H=$('#eclBody');
+async function vECL_0(){const H=$('#eclBody');
   if(!ECF.asOf){const t=new Date();ECF.asOf=new Date(t.getFullYear(),t.getMonth(),0).toISOString().slice(0,10)}
   if(!H.children.length)H.innerHTML='<div class="card"><span class="spin"></span> Đang tính tuổi nợ, tỷ lệ chuyển nhóm và dự phòng…</div>';ls.set('eclPick',ECF);
   const C0=await aq('eclCfg');if(!ECF.accs)ECF.accs=C0.accs;if(ECF.term==='')ECF.term=String(C0.term);
-  let r;try{r=await aq('eclReport',{asOf:ECF.asOf,accs:ECF.accs,term:+ECF.term,q:ECF.q,kinds:String(ECF.kinds||'').split(',').filter(Boolean)})}catch(e){H.innerHTML=`<div class="card"><div class="note warn">${esc(e.message)}</div></div>`;return}ECR=r;
+  let r;try{window.ECR=null;r=window.ECR=await aq('eclReport',{asOf:ECF.asOf,accs:ECF.accs,term:+ECF.term,q:ECF.q,kinds:String(ECF.kinds||'').split(',').filter(Boolean)})}catch(e){H.innerHTML=`<div class="card"><div class="note warn">${esc(e.message)}</div></div>`;return}ECR=r;
   const T=r.tot,dI=T.ifrs-r.book,dV=T.vas-r.book,tab=ECF.tab||'sum';
   H.innerHTML=`<div class="card"><div class="row" style="gap:6px;margin-bottom:12px;flex-wrap:wrap">${[['sum','Tổng hợp & đối chiếu'],['bp','Theo đối tượng'],['mx','Ma trận tổn thất (roll-rate) & cấu hình'],['mail','Phân công & cảnh báo'],['je','Bút toán & thuyết minh']].map(([k,l])=>`<button class="ptab ${tab===k?'on':''}" data-ect="${k}">${l}</button>`).join('')}</div>
    <div class="subbar"><span class="crumb">Dự phòng phải thu – IFRS 9 & VAS</span><span class="hint"><b>IFRS 9</b> (cách tiếp cận đơn giản, đoạn 5.5.15): tổn thất tín dụng dự kiến cả đời = số dư × tỷ lệ tổn thất theo tuổi nợ; tỷ lệ lấy từ <b>tỷ lệ chuyển nhóm lịch sử</b> (roll-rate) ${r.cfg.months} tháng × LGD ${r.cfg.lgd}% × (1 ${r.cfg.fl>=0?'+':'−'} ${Math.abs(r.cfg.fl)}% thông tin tương lai), nhóm thiếu lịch sử dùng ma trận nhập tay. <b>VAS</b> (TT 48/2019): quá hạn 6 tháng – < 1 năm ${r.cfg.vas[2]}%, 1 – < 2 năm ${r.cfg.vas[3]}%, 2 – < 3 năm ${r.cfg.vas[4]}%, ≥ 3 năm ${r.cfg.vas[5]}%. Tuổi nợ FIFO theo TK × đối tượng; hạn = Due Date hoặc ngày phát sinh + ${r.term} ngày. Đánh giá riêng (phá sản, tranh chấp, nhà nước, nội bộ…) ghi đè tỷ lệ.</span></div>
@@ -5015,9 +5054,9 @@ async function llForm(x,r){CUR=-1;const Dw=$('#drawer');Dw.classList.add('full')
 
 /* ===== v4.48: Công nợ 138811 / 138812 theo đối tượng ===== */
 const R8F=lsF('r88Pick',{asOf:'',from:'',acc:'',only:'open',q:'',over:30});
-async function vR88(){const H=$('#r88Body');if(!R8F.asOf){const ym=(await aq('months')).map(m=>m.ym).sort().at(-1)||new Date().toISOString().slice(0,7);const [y,m]=ym.split('-').map(Number);R8F.asOf=new Date(Date.UTC(y,m,0)).toISOString().slice(0,10)}if(!R8F.from)R8F.from=R8F.asOf.slice(0,4)+'-01-01';ls.set('r88Pick',R8F);
+async function vR88_0(){const H=$('#r88Body');if(!R8F.asOf){const ym=(await aq('months')).map(m=>m.ym).sort().at(-1)||new Date().toISOString().slice(0,7);const [y,m]=ym.split('-').map(Number);R8F.asOf=new Date(Date.UTC(y,m,0)).toISOString().slice(0,10)}if(!R8F.from)R8F.from=R8F.asOf.slice(0,4)+'-01-01';ls.set('r88Pick',R8F);
   H.innerHTML='<div class="card"><span class="spin"></span> Đang tổng hợp công nợ phải thu…</div>';
-  const r=await aq('r88Report',{asOf:R8F.asOf,from:R8F.from,acc:R8F.acc,only:R8F.only,q:R8F.q,overDays:R8F.over}),T=r.tot;
+  const r=await aq('r88Report',{asOf:R8F.asOf,from:R8F.from,acc:R8F.acc,only:R8F.only,q:R8F.q,overDays:R8F.over}),T=r.tot;window.R8R=r;
   H.innerHTML=`<div class="card"><div class="subbar"><span class="crumb">Công nợ phải thu ${esc(r.acc)} theo đối tượng</span><span class="hint">FIFO theo đối tượng: Nợ ${r.acc} = doanh thu / ghi nợ (thường nhập ngày cuối tháng), Có = nộp / thu tiền (theo ngày thực tế). Số còn nợ = các khoản ghi Nợ gần nhất cộng đủ số dư, nên thu tiền trước ngày ghi doanh thu cuối tháng vẫn cân trừ đúng. Bút toán đánh dấu <b>ghi sai đối tượng</b> không tính tuổi nợ (hoặc chuyển sang đối tượng đúng).</span></div>
     <div class="filterrow"><label>Từ ngày <input type="date" id="r8F" value="${R8F.from}"></label><label>Đến ngày <input type="date" id="r8T" value="${R8F.asOf}"></label>
       <label>Tài khoản <select id="r8A"><option value="">138811 + 138812</option><option value="138811" ${R8F.acc==='138811'?'selected':''}>138811</option><option value="138812" ${R8F.acc==='138812'?'selected':''}>138812</option><option value="1388" ${R8F.acc==='1388'?'selected':''}>1388 (tất cả TK con)</option><option value="131" ${R8F.acc==='131'?'selected':''}>131 – Phải thu khách hàng</option></select></label>
@@ -6065,7 +6104,7 @@ async function vLG(){const H=$('#lgBody');if(!LGF.to){const t=new Date();LGF.to=
   $('#lgGo').onclick=()=>{rd();if(!LGF.acc)return alert('Nhập tài khoản cần phân tích');if(!LGF.bp)return alert('Chọn đối tượng cần phân tích');lgRun($('#lgRe').checked)};
   if(LGF.acc&&LGF.bp&&LGR&&LGR.acc===LGF.acc&&LGR.bp===LGF.bp)lgDraw()}
 async function lgRun(re){$('#lgRes').innerHTML='<div class="card"><span class="spin"></span> Đang phân tích…</div>';try{LGR=null;LGR=await aq('lgReport',{acc:LGF.acc,bp:LGF.bp,from:LGF.from,to:LGF.to,reanalyze:!!re,win:LGF.win||5,tol:LGF.tol||0});lgDraw()}catch(e){$('#lgRes').innerHTML=`<div class="card neg">${esc(e.message)}</div>`}}
-function lgDraw(){const _ob=document.getElementById('lgSelBar');if(_ob)_ob.remove();const r=LGR,F=LGF,HW=[...new Set(r.rows.map(x=>x.how).filter(Boolean))].sort(),R=r.rows.filter(x=>(!F.d1||x.d>=F.d1||x.outP)&&(!F.d2||x.d<=F.d2)&&(!F.q2||F.q2.split(/[,;]+/).map(t=>t.trim().toLowerCase()).filter(Boolean).some(t=>(x.doc+' '+x.ds+' '+x.note+' '+x.grp).toLowerCase().includes(t)))&&(!x.outP||F.st==='ok')&&(!F.st||x.status===F.st||(F.st==='notok'&&x.status!=='ok')||(F.st==='manual'&&x.manual)||(F.st==='note'&&x.note))&&(!F.how||x.how===F.how)),lim=20000,all=F.bp==='*',CN=k=>r.rows.filter(x=>!x.outP).filter(x=>k==='manual'?x.manual:k==='note'?!!x.note:k==='notok'?x.status!=='ok':!k||x.status===k).length;
+function lgDraw_0(){const _ob=document.getElementById('lgSelBar');if(_ob)_ob.remove();const r=LGR,F=LGF,HW=[...new Set(r.rows.map(x=>x.how).filter(Boolean))].sort(),R=r.rows.filter(x=>(!F.d1||x.d>=F.d1||x.outP)&&(!F.d2||x.d<=F.d2)&&(!F.q2||F.q2.split(/[,;]+/).map(t=>t.trim().toLowerCase()).filter(Boolean).some(t=>(x.doc+' '+x.ds+' '+x.note+' '+x.grp).toLowerCase().includes(t)))&&(!x.outP||F.st==='ok')&&(!F.st||x.status===F.st||(F.st==='notok'&&x.status!=='ok')||(F.st==='manual'&&x.manual)||(F.st==='note'&&x.note))&&(!F.how||x.how===F.how)),lim=20000,all=F.bp==='*',CN=k=>r.rows.filter(x=>!x.outP).filter(x=>k==='manual'?x.manual:k==='note'?!!x.note:k==='notok'?x.status!=='ok':!k||x.status===k).length;
   $('#lgRes').innerHTML=`<div class="kpis">${kpi('','wallet','Đầu kỳ',fmt2(r.open),`${vn(r.from)}`)}${kpi('blue','trend','Phát sinh Nợ / Có',fmt2(r.dr)+' / '+fmt2(r.cr))}${kpi('','wallet','Cuối kỳ (Nợ − Có)',fmt2(r.close))}${kpi(r.n.open?'red':'green','alert','Chưa khớp',num(r.n.open)+' dòng',`còn treo ${fmt2(r.sum.open)} · cần phân tích ${num(r.n.check)} · khớp ${num(r.n.ok)}`)}</div>
    ${lgTrend(r)}
    <div class="card"><div class="card-h"><h3>Sổ chi tiết ${esc(r.acc)} · ${esc(all?'tất cả đối tượng':r.bp)} (${num(R.length)} dòng)</h3><span class="hint">đã phân tích mới ${num(r.analyzed)} / ${num(r.total)} dòng (còn lại dùng kết quả đã lưu)</span>${(()=>{const ok=r.rows.filter(x=>x.status==='ok'&&!x.outP),d=ok.reduce((q,x)=>q+x.v,0),out=ok.filter(x=>x.gout).reduce((q,x)=>q+x.v,0),mb=ok.filter(x=>!x.gout&&Math.abs(x.gbal||0)>0.005).reduce((q,x)=>q+x.v,0);return `<span class="hint" style="margin-left:8px">Khớp trong kỳ: Nợ − Có = <b class="${Math.abs(d)>0.005?'neg':''}">${fmt2(d)}</b>${Math.abs(d)>0.005?` (đối ứng ngoài kỳ ${fmt2(out)} – bộ lọc ✅ Khớp hiện kèm các dòng đối ứng trước kỳ (chữ xám) nên tổng cân · nhóm khớp tay chưa cân ${fmt2(mb)})`:' ✅'}${r.reset?` · đã phân tích lại ${num(r.reset)} nhóm khớp cũ bị lệch`:''}</span>`})()}</div>
@@ -6356,7 +6395,7 @@ async function pfDetail(sub,bp,p,bpg=null){CUR=-1;const Dw=$('#drawer');Dw.class
 // ======== Chi phí trả trước 242 – còn lại chưa phân bổ ========
 const P2F=lsF('p2Pick',{asOf:'',accs:'24211,24218,24228',st:'',view:'cost',q:''});let P2R=null;
 const P2ST={expired:['🔴',TT('Hết kỳ phân bổ nhưng còn dư','Period ended, balance left')],never:['🔴',TT('Chưa phân bổ lần nào','Never amortised')],over:['🟣',TT('Phân bổ vượt số trả trước (hoặc thiếu số dư đầu kỳ)','Amortised more than prepaid (or opening balance missing)')],slow:['🟠',TT('Phân bổ chậm hơn lịch','Behind schedule')],fast:['🔵',TT('Phân bổ nhanh hơn lịch','Ahead of schedule')],noperiod:['⚪',TT('Không xác định được kỳ phân bổ','No amortisation period found')],ok:['🟢',TT('Đúng lịch','On schedule')]};
-async function vP2(){const H=$('#p2Body');if(!P2F.asOf){const t=new Date();P2F.asOf=new Date(t.getFullYear(),t.getMonth(),0).toISOString().slice(0,10)}
+async function vP2_0(){const H=$('#p2Body');if(!P2F.asOf){const t=new Date();P2F.asOf=new Date(t.getFullYear(),t.getMonth(),0).toISOString().slice(0,10)}
   H.innerHTML=`<div class="card"><span class="spin"></span></div>`;const r=await aq('p242Report',{asOf:P2F.asOf,accs:P2F.accs.split(/[,; ]+/),withIssues:true});P2R=r;ls.set('p2Pick',P2F);
   const bad=x=>['expired','never','over','slow'].includes(x.st),q=P2F.q.toLowerCase(),I=r.items.filter(x=>(P2F.st==='iss'?x.issues.length:!P2F.st?(Math.abs(x.bal)>0.005||x.issues.length):P2F.st==='bad'?bad(x):x.st===P2F.st)&&(!q||[x.c,x.bp,x.t,x.sites.join(' '),x.desc].join(' ').toLowerCase().includes(q)));
   const by=P2F.view==='site'?r.bySite:P2F.view==='acc'?r.byAcc:r.byCost,st=r.byStatus.reduce((o,x)=>(o[x.key]=x,o),{});

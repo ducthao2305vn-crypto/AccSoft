@@ -76,6 +76,13 @@ function make(db, all, get) {
     return { total: out.length, ...tot, ob, truncated: !!cut, rows: cut ? out.slice(cut) : out, before };
   }
   const accList = () => { const N = names(), A = new Set(N.keys()); try { for (const r of all(`SELECT DISTINCT acc a FROM fin_mv WHERE ifnull(acc,'')<>''`)) A.add(r.a); } catch { } return [...A].filter(a => a !== 'OB').sort().map(a => ({ a, n: N.get(a) || '' })); };
-  return { report, ledger, accList };
+  // Đối chiếu với Trial balance (dùng chung cho các trang phân tích): số dư / phát sinh theo TK chi tiết (và đối tượng) – cùng công thức trang Trial balance
+  // o: { accs: '242' | ['1388','131'], to, from (chỉ khi cần phát sinh), byBp, bp (lọc một đối tượng; '(không có đối tượng)' = trống) }
+  function recon(o = {}) { const P = pres([].concat(o.accs || []).join(',')); if (!P.length) return { rows: [] };
+    const f = okD(o.from) || '0000-01-01', t = okD(o.to) || '9999-12-31', byBp = !!o.byBp || !!o.bp, N = names(), bp = s(o.bp);
+    const rows = sums(P, f, t, byBp).filter(x => (!bp || x.p === bp) && (!o.exact || P.includes(x.a))).map(x => ({ a: x.a, n: N.get(x.a) || '', p: x.p, ob: x.ob, dr: x.dr, cr: x.cr, cb: x.ob + x.dr - x.cr }))
+      .filter(x => Math.abs(x.ob) > 0.004 || Math.abs(x.dr) > 0.004 || Math.abs(x.cr) > 0.004);
+    return { from: f === '0000-01-01' ? '' : f, to: t === '9999-12-31' ? '' : t, rows }; }
+  return { report, ledger, accList, recon };
 }
 module.exports = { make, NOBP };

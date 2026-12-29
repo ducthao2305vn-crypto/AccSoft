@@ -906,3 +906,5 @@ await p.evaluate(()=>window.api.q('stats'));
 - 5.78.1: ledgerx analyze – dòng v=0 không vào P/N → thiếu kết quả → lỗi status; nay đánh ok, report có fallback check.
 
 - 5.78.2: scripts/edgecheck.js (npm run check:edge) – CSDL tạm, dòng biên (0, 0.001, thiếu CT/diễn giải/đối tượng/khoản mục), chạy lg/atc/gl/a35/recv/adv/ap/r88/tb/p242. Chạy trước mỗi lần phát hành khi sửa engine.
+
+- 5.79.0 – **QUY TẮC CỐ ĐỊNH (người dùng yêu cầu): mọi trang phân tích / báo cáo theo tài khoản (chi phí, công nợ, quỹ, trả trước…) PHẢI có đối chiếu với Trial balance** (vd trang 242 so số dư 242 với TB). Dùng chung: engine `tbal.recon({accs, exact, to, from, byBp, bp})` (query `tbRecon`, READ) + UI `tbRecon(host, {accs, to, sign 1 Nợ−Có | -1 Có−Nợ, by 'tot'|'acc'|'bp'|'accbp', rep, val 'cb'|'mv', subset, bp, skip, top, title, note})` – chèn thẻ `.tbrc` sau thẻ lọc đầu tiên. Gắn bằng hàm bọc (`vX` gọi `vX_0` rồi `tbRecon`) để vẽ lại vẫn còn. Đã gắn: p242, fund353, r88, ecl, lgr (lgDraw), atc (atShow). Trang mới làm phải gắn ngay.
