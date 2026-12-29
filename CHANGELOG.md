@@ -1,5 +1,13 @@
 # Lịch sử phiên bản
 
+## 5.80.0
+- Trang mới **Kiểm tra nộp thuế** (cạnh Tờ khai thuế tháng):
+  - **Thuế nộp tháng sau (N → N+1)** – mọi TK thuế 333 trừ sales tax / import tax: nguyên tắc số dư Có cuối tháng N = số tiền nộp (Nợ TK thuế / Có tiền 111–113) tháng N+1. Bảng tháng × TK thuế (✓ hoặc số chênh), chi tiết từng tháng: đầu tháng, phát sinh Có, số dư cuối, tháng nộp, đã nộp, Nợ khác (bù trừ), chênh lệch, tình trạng **Nộp đúng / Nộp thiếu / Nộp thừa / Chưa nộp / Dư Nợ / Chờ đến hạn**, chứng từ nộp.
+  - **Nghi nộp nhầm loại thuế**: cùng tháng nộp, TK này nộp thừa ≈ TK khác nộp thiếu → chỉ rõ TK lẽ ra phải nộp và TK đã nộp vào.
+  - **Sales tax / import tax theo chứng từ**: mỗi chứng từ hạch toán khớp với dòng nộp theo ① cùng số chứng từ ② diễn giải dòng nộp ghi số chứng từ ③ đúng số tiền; tình trạng Nộp đúng chứng từ / Nộp thiếu / Chưa nộp / Đủ tiền nhưng không đúng chứng từ; danh sách khoản nộp không khớp chứng từ nào (nộp sai thuế, sai số tiền).
+  - TK theo chứng từ tự nhận theo tên TK (Sales tax, Import, Custom…), sửa được ở ⚙ Tài khoản thuế; loại trừ TK không cần kiểm tra.
+  - Đối chiếu với Trial balance; Xuất Excel 4 sheet.
+
 ## 5.79.1
 - Doanh thu & Chi phí: thẻ **Đối chiếu với Trial balance** – phát sinh trong kỳ đang chọn theo TK cấp 3 (doanh thu 511 / 512 / 515 / 711: Có − Nợ; chi phí đầu 6 / 8: Nợ − Có), cùng phạm vi với báo cáo (bỏ bút toán kết chuyển 911 và số dư đầu kỳ, chỉ các tháng đang phân tích). Lệch → bảng chi tiết theo tài khoản; gợi ý bấm Phân tích dữ liệu nếu lệch do vừa nạp / sửa dữ liệu.
 
