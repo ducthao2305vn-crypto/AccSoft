@@ -1,5 +1,12 @@
 # Lịch sử phiên bản
 
+## 5.83.0
+- Kiểm tra nộp thuế – tab Thuế nộp tháng sau: đổi cách so sánh thành **phát sinh Có tháng N = số tiền nộp tháng N+1** (trước đây so với số dư cuối tháng, nên một khoản chênh lệch cũ từ trước kỳ làm mọi tháng đều báo nộp thiếu). Kỳ nào phát sinh = số nộp → khớp.
+  - Mở tab là danh sách **Các kỳ không khớp** (gọn: thuế tháng, phát sinh phải nộp, tháng nộp, đã nộp, chênh, tình trạng, chứng từ nộp, gợi ý); hết lệch thì báo ✓ tất cả các kỳ khớp. Nút lọc Nộp thiếu / Chưa nộp / Nộp thừa / Khớp / Tất cả.
+  - Gợi ý **nộp trùng**: kỳ nộp thừa có 2 khoản nộp cùng số tiền, hoặc nộp gấp đôi số phát sinh.
+  - Tình trạng mới **Nộp cả nợ cũ**: số nộp bằng số dư cuối tháng (gồm phần còn nợ / thừa từ trước).
+  - Bảng **Số dư theo tài khoản** giải thích số dư TK thuế: tồn từ trước kỳ (dư đầu kỳ − nộp tháng đầu), tổng chênh các kỳ, chênh tồn cuối kỳ (dư cuối − phát sinh tháng cuối). Excel thêm sheet So du theo TK.
+
 ## 5.82.1
 - Thuế TNDN: nhận bút toán tạm tính không phụ thuộc kiểu mã hoá tiếng Việt (dựng sẵn / tổ hợp) của diễn giải khi xuất từ phần mềm kế toán – vd "Tạm nộp thuế TNDN tháng …" luôn khớp từ khoá "tạm nộp".
 

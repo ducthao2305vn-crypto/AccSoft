@@ -47,17 +47,23 @@ function make(db, all, get) {
     const rows = [];
     for (const a of accs) { let bal = ob.get(a) || 0;
       for (const ym of months) { const g = M.get(key(a, ym)) || { cr: 0, drPay: 0, drOth: 0, nPay: 0, pays: [] }, n1 = M.get(key(a, ymAdd(ym, 1))) || { drPay: 0, drOth: 0, nPay: 0, pays: [] };
-        const open = bal; bal = bal + g.cr - g.drPay - g.drOth; const close = r2(bal), pay = r2(n1.drPay), diff = r2(pay - close), oth = r2(n1.drOth), known = ymAdd(ym, 1) <= maxYm;
-        let st = 'ok'; if (Math.abs(close) < tol && Math.abs(pay) < tol) st = 'none'; else if (Math.abs(diff) < tol) st = 'ok'; else if (Math.abs(pay) < tol) st = close < 0 ? 'neg' : 'unpaid'; else if (diff > 0) st = 'over'; else st = 'under';
-        if (st !== 'ok' && st !== 'none' && Math.abs(r2(pay + oth - close)) < tol) st = 'okOth';
-        if (!known && (st === 'unpaid' || st === 'under')) st = 'wait';
-        rows.push({ acc: a, name: N.get(a) || '', ym, payYm: ymAdd(ym, 1), open: r2(open), cr: r2(g.cr), drPay: r2(g.drPay), drOth: r2(g.drOth), close, pay, othNext: oth, diff, st, nPay: n1.nPay, pays: n1.pays, last: ym === to }); } }
+        // so PHÁT SINH Có tháng N (số phải nộp của tháng) với tiền nộp tháng N+1 – không so số dư, để chênh lệch cũ không lan sang mọi tháng
+        const open = bal; bal = bal + g.cr - g.drPay - g.drOth; const close = r2(bal), need = r2(g.cr), pay = r2(n1.drPay), diff = r2(pay - need), oth = r2(n1.drOth), known = ymAdd(ym, 1) <= maxYm, eq = v => Math.abs(v) < tol;
+        let st; if (eq(need) && eq(pay)) st = 'none'; else if (eq(diff)) st = 'ok'; else if (eq(pay - (need - g.drOth)) || eq(pay + oth - need)) st = 'okOth'; else if (!known) st = 'wait'; else if (eq(pay - close) && !eq(close)) st = 'okBal'; else if (eq(pay)) st = 'unpaid'; else st = diff > 0 ? 'over' : 'under';
+        rows.push({ acc: a, name: N.get(a) || '', ym, payYm: ymAdd(ym, 1), open: r2(open), cr: need, need, drPay: r2(g.drPay), drOth: r2(g.drOth), close, pay, othNext: oth, diff, st, nPay: n1.nPay, pays: n1.pays, last: ym === to }); } }
+    // theo tài khoản: chênh tồn từ trước kỳ (dư đầu kỳ − nộp trong tháng đầu) và chênh tồn cuối kỳ (dư cuối − phát sinh tháng cuối)
+    const accSum = accs.map(a => { const L = rows.filter(x => x.acc === a), f = M.get(key(a, from)) || { drPay: 0, drOth: 0 }, ob0 = r2(ob.get(a) || 0), lastR = L[L.length - 1] || { close: ob0, need: 0 };
+      const K = L.filter(x => !['none', 'wait'].includes(x.st)), bad = K.filter(x => !['ok', 'okOth'].includes(x.st));
+      return { acc: a, name: N.get(a) || '', ob: ob0, payFirst: r2(f.drPay), carryIn: r2(ob0 - f.drPay - f.drOth), nOk: K.length - bad.length, nBad: bad.length, sumDiff: r2(bad.reduce((q, x) => q + x.diff, 0)), close: lastR.close, needLast: lastR.need, carryOut: r2(lastR.close - lastR.need) }; });
     // gợi ý nộp nhầm: cùng tháng nộp, TK A nộp thừa x, TK B nộp thiếu ≈ x
     const hints = []; for (const ym of months) { const R = rows.filter(x => x.ym === ym), O = R.filter(x => x.st === 'over'), U = R.filter(x => x.st === 'under' || x.st === 'unpaid');
       for (const x of O) for (const y of U) { const ex = x.diff, sh = -y.diff; if (Math.abs(ex - sh) < Math.max(tol, 0.01 * Math.max(ex, sh))) hints.push({ ym, payYm: ymAdd(ym, 1), from: y.acc, fromName: y.name, to: x.acc, toName: x.name, amt: r2(Math.min(ex, sh)), exact: Math.abs(ex - sh) < tol }); } }
+    for (const x of rows) if (x.st === 'over') { const seen = new Map(); for (const p of x.pays) seen.set(r2(p.a), (seen.get(r2(p.a)) || 0) + 1);
+      const dup = [...seen].filter(([v, c]) => c > 1 && v > 0); if (dup.length) x.hint = `Có khoản nộp trùng số tiền (${dup.map(([v, c]) => `${v.toLocaleString('en-US')} × ${c}`).join(', ')}) – kiểm tra nộp / hạch toán trùng`;
+      else if (Math.abs(x.pay - 2 * x.need) < tol) x.hint = 'Đã nộp gấp đôi số phát sinh – có thể nộp / hạch toán trùng'; }
     for (const h of hints) for (const x of rows) if (x.ym === h.ym && (x.acc === h.from || x.acc === h.to)) x.hint = x.acc === h.to ? `Có thể nộp nhầm ${h.amt.toLocaleString('en-US')} của TK ${h.from} vào TK này` : `Có thể đã nộp nhầm ${h.amt.toLocaleString('en-US')} sang TK ${h.to}`;
     const cnt = k => rows.filter(x => x.st === k).length;
-    return { from, to, tol, accs: accs.map(a => ({ acc: a, name: N.get(a) || '' })), months, rows, hints, maxYm, n: { ok: cnt('ok') + cnt('okOth'), under: cnt('under'), over: cnt('over'), unpaid: cnt('unpaid'), neg: cnt('neg'), wait: cnt('wait') } }; }
+    return { from, to, tol, accs: accs.map(a => ({ acc: a, name: N.get(a) || '' })), months, rows, hints, maxYm, accSum, n: { okBal: cnt('okBal'), ok: cnt('ok') + cnt('okOth'), under: cnt('under'), over: cnt('over'), unpaid: cnt('unpaid'), neg: cnt('neg'), wait: cnt('wait') } }; }
 
   // (2) THUẾ THEO CHỨNG TỪ. o: {from, to (YYYY-MM-DD), acc}
   function byDoc(o = {}) { const C = cfg(), P = C.doc.filter(a => !o.acc || a.startsWith(o.acc) || s(o.acc).startsWith(a)); if (!P.length) return { cfg: C, docs: [], pays: [], accs: [] };

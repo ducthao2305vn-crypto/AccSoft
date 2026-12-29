@@ -918,3 +918,5 @@ await p.evaluate(()=>window.api.q('stats'));
 - 5.82.0: taxpay.cit phân loại bút toán Có TK TNDN: tạm tính (citKw – từ khoá trong diễn giải/số CT, tách bằng dấu phẩy, bỏ từ < 3 ký tự) vs thuế thực; citMode entry (mặc định: req = bút toán tạm tính tháng N, tháng không có → % DT, basis=rev) | rev. Lưu ý: không đặt từ khoá chứa dấu phẩy (0,5% bị cắt thành "0").
 
 - 5.82.1: citKw so khớp sau normalize(NFC) cả từ khoá và diễn giải (dữ liệu Excel có thể là NFD). Diễn giải thực tế của người dùng: "Tạm nộp thuế TNDN tháng …".
+
+- 5.83.0: taxpay.monthly so need = phát sinh Có tháng N (không so số dư) với nộp N+1; st thêm okBal (nộp = số dư cuối), bỏ neg; hint nộp trùng (2 khoản nộp cùng số tiền / gấp đôi); accSum: carryIn = dư đầu − nộp tháng đầu − Nợ khác tháng đầu, carryOut = dư cuối − phát sinh tháng cuối. UI tab m: mặc định lọc Không khớp, lsF key tqPick2.
