@@ -914,3 +914,5 @@ await p.evaluate(()=>window.api.q('stats'));
 - 5.80.0: trang taxp (vTP, TQF, id tq*, #tqBody) – engine/taxpay.js: cfg/setCfg (settings taxpay_cfg: accs, doc tự nhận theo tên TK, excl), monthly (số dư cuối N vs nộp tiền N+1, st ok/okOth/under/over/unpaid/neg/wait, hints nộp nhầm), byDoc (khớp nộp ↔ chứng từ: cùng số CT, diễn giải, đúng số tiền, FIFO). tbRecon gắn sẵn. Lưu ý: TPF/#tpF đã dùng cho ngăn chi phí phòng ban – không đặt trùng.
 
 - 5.81.0: taxpay.cit (tạm nộp N+1 = citRate% × doanh thu citRev tháng N; tháng 1..citDue năm sau phần vượt = quyết toán; years: tax=Có−Nợ không qua tiền, need=tax−inst) + overview (lines kind m/cit/d × months, bal cho tbRecon). Tab o mặc định, tab c TNDN. TK TNDN (cfg.cit) bị loại khỏi monthly.
+
+- 5.82.0: taxpay.cit phân loại bút toán Có TK TNDN: tạm tính (citKw – từ khoá trong diễn giải/số CT, tách bằng dấu phẩy, bỏ từ < 3 ký tự) vs thuế thực; citMode entry (mặc định: req = bút toán tạm tính tháng N, tháng không có → % DT, basis=rev) | rev. Lưu ý: không đặt từ khoá chứa dấu phẩy (0,5% bị cắt thành "0").

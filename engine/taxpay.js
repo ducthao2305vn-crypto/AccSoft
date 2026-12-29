@@ -10,6 +10,7 @@ const okD = v => /^\d{4}-\d{2}-\d{2}$/.test(v || '') ? v : '';
 const ymAdd = (ym, k) => { let y = +ym.slice(0, 4), m = +ym.slice(5, 7) + k; while (m > 12) { m -= 12; y++; } while (m < 1) { m += 12; y--; } return `${y}-${String(m).padStart(2, '0')}`; };
 const cash = a => /^11[123]/.test(s(a));
 const CITRX = /corporate income|income tax|profit tax|\bcit\b|tndn|thu nhập doanh nghiệp|thu nhap doanh nghiep/i;
+const CITKW = 'tạm tính, tam tinh, tạm nộp, tam nop, provisional, instalment, installment, advance, prepaid, 0.5%';
 const DOCRX = /sales?\s*tax|sell(ing)?\s*tax|selective|import|custom|nhập khẩu|nhap khau|tiêu thụ|tieu thu/i;
 
 function make(db, all, get) {
@@ -24,9 +25,9 @@ function make(db, all, get) {
   function cfg() { const c = gset('taxpay_cfg') || {}, accs = pres(c.accs && c.accs.length ? c.accs : ['333']), N = names(accs), list = [...N.keys()].sort();
     const auto = list.filter(a => DOCRX.test(N.get(a) || '')), doc = Array.isArray(c.doc) ? pres(c.doc) : auto, excl = pres(c.excl || []);
     const citAuto = list.filter(a => CITRX.test(N.get(a) || '') && !auto.includes(a)), cit = Array.isArray(c.cit) ? pres(c.cit) : citAuto;
-    return { accs, doc, excl, auto, cit, citAuto, citRev: pres(c.citRev && c.citRev.length ? c.citRev : ['511']), citRate: c.citRate != null && +c.citRate >= 0 ? +c.citRate : 0.5, citDue: c.citDue || 3,
+    return { accs, doc, excl, auto, cit, citAuto, citRev: pres(c.citRev && c.citRev.length ? c.citRev : ['511']), citRate: c.citRate != null && +c.citRate >= 0 ? +c.citRate : 0.5, citDue: c.citDue || 3, citKw: c.citKw != null && String(c.citKw).trim() ? String(c.citKw) : CITKW, citMode: c.citMode === 'rev' ? 'rev' : 'entry',
       list: list.map(a => ({ acc: a, name: N.get(a) || '' })), saved: !!gset('taxpay_cfg') }; }
-  function setCfg(o = {}) { const v = { accs: pres(o.accs), doc: pres(o.doc), excl: pres(o.excl), cit: pres(o.cit), citRev: pres(o.citRev), citRate: o.citRate === '' || o.citRate == null ? 0.5 : Math.max(0, +o.citRate || 0), citDue: Math.min(12, Math.max(1, +o.citDue || 3)) }; if (!v.accs.length) throw new Error('Nhập nhóm TK thuế (vd 333)');
+  function setCfg(o = {}) { const v = { accs: pres(o.accs), doc: pres(o.doc), excl: pres(o.excl), cit: pres(o.cit), citRev: pres(o.citRev), citRate: o.citRate === '' || o.citRate == null ? 0.5 : Math.max(0, +o.citRate || 0), citDue: Math.min(12, Math.max(1, +o.citDue || 3)), citKw: String(o.citKw || '').trim() || CITKW, citMode: o.citMode === 'rev' ? 'rev' : 'entry' }; if (!v.accs.length) throw new Error('Nhập nhóm TK thuế (vd 333)');
     db.prepare(`INSERT OR REPLACE INTO settings(k, v) VALUES('taxpay_cfg', ?)`).run(JSON.stringify(v)); return cfg(); }
   const isIn = (a, P) => P.some(p => s(a).startsWith(p));
 
@@ -89,22 +90,26 @@ function make(db, all, get) {
   // (3) THUẾ TNDN: tạm nộp tháng N+1 = tỷ lệ % × doanh thu chịu thuế tháng N; quyết toán năm Y (thuế cả năm − đã tạm nộp) nộp chậm nhất tháng citDue năm Y+1.
   //     Tháng nộp 1..citDue của năm Y+1: phần nộp vượt mức tạm nộp phải nộp = tiền quyết toán năm Y.
   function cit(o = {}) { const C = cfg(), tol = Math.max(0.005, +o.tol || 0.5); if (!C.cit.length) return { cfg: C, months: [], rows: [], years: [] };
-    const P = C.cit, isC = a => isIn(a, P) && !C.excl.some(d => s(a).startsWith(d)), rate = C.citRate / 100, due = C.citDue;
+    const P = C.cit, isC = a => isIn(a, P) && !C.excl.some(d => s(a).startsWith(d)), rate = C.citRate / 100, due = C.citDue,
+      kws = String(C.citKw).split(/[,;\n]+/).map(x => x.trim().toLowerCase()).filter(x => x.length >= 3), isProv = r => { const t = `${r.ds || ''} ${r.doc || ''}`.toLowerCase(); return kws.some(k => t.includes(k)); };
     const maxYm = (get(`SELECT max(ym) m FROM entries`) || {}).m || '';
     const to = /^\d{4}-\d{2}$/.test(o.to || '') ? o.to : maxYm, from = /^\d{4}-\d{2}$/.test(o.from || '') ? o.from : to ? ymAdd(to, -11) : ''; if (!to) return { cfg: C, months: [], rows: [], years: [] };
-    const y0 = +from.slice(0, 4) - 1, lo = `${y0}-01`, hi = ymAdd(`${+to.slice(0, 4) + 1}-12`, 0), M = new Map(), mo = ym => M.get(ym) || M.set(ym, { ym, rev: 0, acr: 0, adj: 0, pay: 0, pays: [] }).get(ym);
+    const y0 = +from.slice(0, 4) - 1, lo = `${y0}-01`, hi = ymAdd(`${+to.slice(0, 4) + 1}-12`, 0), M = new Map(), mo = ym => M.get(ym) || M.set(ym, { ym, rev: 0, acr: 0, prov: 0, adj: 0, pay: 0, pays: [], provL: [] }).get(ym);
     for (const [c, sg] of [['acc_credit', 1], ['acc_debit', -1]]) for (const r of all(`SELECT ym, sum(amount) v FROM entries WHERE ym>=? AND ym<=? AND ${like(c, C.citRev)} AND ifnull(acc_debit,'') NOT LIKE '911%' AND ifnull(acc_credit,'') NOT LIKE '911%' GROUP BY 1`, lo, hi)) mo(r.ym).rev += sg * r.v;
     for (const r of all(`SELECT id, ym, account_date d, document_no doc, acc_debit dr, acc_credit cr, amount a, description ds FROM entries WHERE ym>=? AND ym<=? AND (${like('acc_debit', P)} OR ${like('acc_credit', P)})`, lo, hi)) {
-      if (isC(r.cr)) mo(r.ym).acr += r.a;
+      if (isC(r.cr)) { const g = mo(r.ym); g.acr += r.a; if (isProv(r)) { g.prov += r.a; if (g.provL.length < 10) g.provL.push({ doc: r.doc, d: r.d, a: r.a, ds: r.ds }); } }
       if (isC(r.dr)) { if (cash(r.cr)) { const g = mo(r.ym); g.pay += r.a; if (g.pays.length < 30) g.pays.push({ doc: r.doc, d: r.d, a: r.a, ds: r.ds }); } else mo(r.ym).adj += r.a; } }
-    const get0 = ym => M.get(ym) || { ym, rev: 0, acr: 0, adj: 0, pay: 0, pays: [] }, req = ym => r2(Math.max(0, get0(ym).rev) * rate);
+    const get0 = ym => M.get(ym) || { ym, rev: 0, acr: 0, prov: 0, adj: 0, pay: 0, pays: [], provL: [] };
+    // phải tạm nộp tháng N: theo bút toán tạm tính (mặc định); tháng không có bút toán tạm tính → dự phòng % doanh thu
+    const hasProv = [...M.values()].some(g => g.prov > 0), basis = ym => C.citMode === 'entry' && hasProv && get0(ym).prov > 0 ? 'entry' : 'rev';
+    const req = ym => basis(ym) === 'entry' ? r2(get0(ym).prov) : r2(Math.max(0, get0(ym).rev) * rate);
     // tách tiền nộp từng tháng: tạm nộp cho tháng trước (≤ mức phải nộp trong cửa sổ quyết toán) + phần quyết toán
     const split = payYm => { const p = r2(get0(payYm).pay), q = req(ymAdd(payYm, -1)), win = +payYm.slice(5, 7) <= due;
       return win ? { inst: Math.min(p, q), settle: r2(Math.max(0, p - q)) } : { inst: p, settle: 0 }; };
     const months = []; for (let m = from; m <= to; m = ymAdd(m, 1)) months.push(m);
     const rows = months.map(ym => { const g = get0(ym), py = ymAdd(ym, 1), sp = split(py), q = req(ym), known = py <= maxYm, diff = r2(sp.inst - q);
       let st = Math.abs(diff) < tol ? 'ok' : !known ? 'wait' : sp.inst < tol ? 'unpaid' : diff < 0 ? 'under' : 'over'; if (q < tol && sp.inst < tol) st = 'none';
-      return { ym, payYm: py, rev: r2(g.rev), req: q, acr: r2(g.acr), adj: r2(g.adj), pay: r2(get0(py).pay), inst: r2(sp.inst), settle: sp.settle, diff, st, pays: get0(py).pays }; });
+      return { ym, payYm: py, rev: r2(g.rev), req: q, basis: basis(ym), revReq: r2(Math.max(0, g.rev) * rate), prov: r2(g.prov), real: r2(g.acr - g.prov), provL: g.provL, acr: r2(g.acr), adj: r2(g.adj), pay: r2(get0(py).pay), inst: r2(sp.inst), settle: sp.settle, diff, st, pays: get0(py).pays }; });
     // quyết toán năm
     const years = []; for (let y = +from.slice(0, 4); y <= +to.slice(0, 4); y++) { let tax = 0, inst = 0, settle = 0;
       for (let m = 1; m <= 12; m++) { const ym = `${y}-${String(m).padStart(2, '0')}`, g = get0(ym); tax += g.acr - g.adj; inst += split(ymAdd(ym, 1)).inst; }
@@ -114,7 +119,7 @@ function make(db, all, get) {
       years.push({ y, tax: r2(tax), inst: r2(inst), need, settle: r2(settle), diff, st, dl, partial: !known }); }
     const N = names(P), end = ymAdd(to, 1) + '-01', bal = {};
     for (const a of N.keys()) { if (!isC(a)) continue; const g = get(`SELECT sum(CASE WHEN acc_credit=? THEN amount ELSE 0 END) - sum(CASE WHEN acc_debit=? THEN amount ELSE 0 END) v FROM entries WHERE account_date < ? AND (acc_credit=? OR acc_debit=?)`, a, a, end, a, a); bal[a] = r2((g && g.v) || 0); }
-    return { cfg: C, from, to, maxYm, accs: [...N.keys()].filter(isC).map(a => ({ acc: a, name: N.get(a) || '', bal: bal[a] })), months, rows, years }; }
+    return { cfg: C, from, to, maxYm, hasProv, accs: [...N.keys()].filter(isC).map(a => ({ acc: a, name: N.get(a) || '', bal: bal[a] })), months, rows, years }; }
 
   // (4) TỔNG QUAN: mọi loại thuế × tháng – nộp đúng hay chưa
   function overview(o = {}) { const Mo = monthly(o), Ci = cit(o), months = Mo.months.length ? Mo.months : Ci.months, D = byDoc({ from: months[0] ? months[0] + '-01' : '', to: months.length ? months[months.length - 1] + '-31' : '' });

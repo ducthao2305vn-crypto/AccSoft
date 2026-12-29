@@ -1,5 +1,11 @@
 # Lịch sử phiên bản
 
+## 5.82.0
+- Kiểm tra nộp thuế – Thuế TNDN: số phải tạm nộp tháng N lấy theo **bút toán hạch toán tạm tính** của tháng N (mặc định), không còn tính theo % doanh thu.
+  - Bút toán Có TK thuế TNDN được phân thành **tạm tính** và **thuế thực** (trích, điều chỉnh cuối năm) dựa vào diễn giải / số chứng từ có chứa từ khoá: tạm tính, tạm nộp, provisional, instalment, advance, prepaid, 0.5%… Sửa từ khoá ở ⚙ Tài khoản thuế cho đúng cách nhân viên ghi diễn giải.
+  - Bảng tạm nộp có thêm cột Bút toán tạm tính, Bút toán thuế thực, % doanh thu (tham khảo, dấu ≠ khi bút toán tạm tính khác % doanh thu).
+  - Tháng không có bút toán tạm tính → tạm dùng % doanh thu (ghi "% DT") và có cảnh báo. Vẫn chọn được cách tính cũ (% doanh thu) ở ⚙.
+
 ## 5.81.0
 - Kiểm tra nộp thuế – thêm 2 tab:
   - **Tổng quan theo kỳ** (mở mặc định): mọi loại thuế × tháng trên một bảng – ✓ nộp đúng, số chênh (âm thiếu / dương thừa), "n CT" chứng từ chưa nộp đúng (sales / import tax), … chưa đến hạn; dòng quyết toán TNDN từng năm. Bấm tên loại thuế để xem chi tiết.
