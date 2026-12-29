@@ -1,5 +1,8 @@
 # Lịch sử phiên bản
 
+## 5.77.1
+- Trích trước 335: tab mới **Cần xử lý (chưa huỷ / huỷ 1 phần / huỷ thừa)** hiển thị trên màn hình cùng nội dung báo cáo Excel – thẻ số liệu (chưa huỷ, huỷ một phần, huỷ thừa, còn lại thuần), nút lọc từng nhóm, bảng tổng hợp đối tượng × khoản mục và bảng chi tiết từng nhóm (huỷ bởi / khớp với chứng từ nào, tuổi, theo dõi, ghi chú); nhấn đúp dòng để mở chi tiết đối tượng. Theo bộ lọc đối tượng / khoản mục / tìm kiếm ở trên.
+
 ## 5.77.0
 - Trích trước 335: nút **Excel BT chưa huỷ / huỷ 1 phần / huỷ thừa** – báo cáo các bút toán cần xử lý theo bộ lọc đang chọn (đến ngày, TK, đối tượng, khoản mục):
   - **Thong tin**: điều kiện lọc, số bút toán và số tiền từng nhóm, cách khớp.
