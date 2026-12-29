@@ -900,3 +900,5 @@ await p.evaluate(()=>window.api.q('stats'));
 - 5.77.0: acr335 nút #a3XO – xlsxSheets 5 sheet (Thong tin, Tong hop DT x KM, Chua huy, Huy mot phan, Huy thua) từ R.all theo F.bp/F.tc; huỷ thừa = a<0 && open<0.
 
 - 5.77.1: acr335 tab x "Cần xử lý" dùng a3Pend(R,F) (chung với Excel #a3XO), F.xs lọc nhóm all/a0/a1/ov.
+
+- 5.78.0: acr335 tb(o{from,to,acc,bp}) cân đối TK×đối tượng (Có−Nợ); a35Tb READ; UI a35TbHtml trên tabs, A3F.from (#a3F).

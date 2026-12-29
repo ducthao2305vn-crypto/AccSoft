@@ -105,6 +105,16 @@ function make(db, all) {
     return { p, name: o.name, tb: pr.tb, an: pr.an, items: pr.items || [], rows };
   }
   const accs = () => all(`SELECT a acc, max(nm) name, count(*) n FROM (SELECT acc_credit a, acc_credit_name nm FROM entries WHERE acc_credit LIKE '335%' UNION ALL SELECT acc_debit, acc_debit_name FROM entries WHERE acc_debit LIKE '335%') GROUP BY a ORDER BY a`);
-  return { report, detail, accs, setNotes };
+  // cân đối phát sinh TK 335 × đối tượng: đầu kỳ (trước from), phát sinh Nợ / Có trong kỳ, cuối kỳ – số dư Có dương (Có − Nợ)
+  function tb(o = {}) { const a = accOk(o.acc), f = /^\d{4}-\d{2}-\d{2}$/.test(o.from || '') ? o.from : '0000-01-01', t = okD(o.to), bp = s(o.bp), M = new Map();
+    for (const [col, pc, side] of [['acc_credit', 'partner_credit', 'cr'], ['acc_debit', 'partner_debit', 'dr']])
+      for (const r of all(`SELECT ${col} a, ifnull(nullif(trim(${pc}),''), '${NOBP}') p, sum(CASE WHEN account_date<? THEN amount ELSE 0 END) ob, sum(CASE WHEN account_date>=? THEN amount ELSE 0 END) ps, sum(CASE WHEN account_date>=? THEN 1 ELSE 0 END) n FROM entries WHERE account_date<=? AND ${col} LIKE ? GROUP BY 1, 2`, f, f, f, t, `${a}%`)) {
+        if (bp && r.p !== bp) continue; const k = r.a + '\u0001' + r.p, g = M.get(k) || M.set(k, { acc: r.a, p: r.p, name: r.p === NOBP ? r.p : nameOf(r.p), ob: 0, dr: 0, cr: 0, n: 0 }).get(k);
+        g.ob += (side === 'cr' ? 1 : -1) * (r.ob || 0); g[side] += r.ps || 0; g.n += r.n || 0; }
+    const NM = new Map(); try { for (const r of all(`SELECT acc, max(name) name FROM fin_mv WHERE acc LIKE ? GROUP BY acc`, `${a}%`)) NM.set(r.acc, r.name || ''); } catch { }
+    const rows = [...M.values()].map(g => ({ ...g, ob: r2(g.ob), dr: r2(g.dr), cr: r2(g.cr), cb: r2(g.ob + g.cr - g.dr) })).filter(g => g.n || Math.abs(g.ob) > Z || Math.abs(g.cb) > Z).sort((x, y) => x.acc.localeCompare(y.acc) || x.p.localeCompare(y.p));
+    const accs = [...new Set(rows.map(g => g.acc))].map(acc => { const L = rows.filter(g => g.acc === acc), S = k => r2(L.reduce((q, g) => q + g[k], 0)); return { acc, name: NM.get(acc) || '', ob: S('ob'), dr: S('dr'), cr: S('cr'), cb: S('cb'), rows: L }; });
+    const S = k => r2(accs.reduce((q, g) => q + g[k], 0)); return { from: f === '0000-01-01' ? '' : f, to: t === '9999-12-31' ? '' : t, bp, accs, ob: S('ob'), dr: S('dr'), cr: S('cr'), cb: S('cb') }; }
+  return { report, detail, accs, setNotes, tb };
 }
 module.exports = { make, NOBP, NOT };

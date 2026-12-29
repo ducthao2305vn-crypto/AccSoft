@@ -1,5 +1,8 @@
 # Lịch sử phiên bản
 
+## 5.78.0
+- Trích trước 335: bảng **Cân đối phát sinh** ngay trên phần chi tiết (mọi tab) – số dư đầu kỳ, phát sinh Nợ, phát sinh Có, số dư cuối kỳ (Có − Nợ, cùng công thức Trial balance). Chọn một đối tượng → cân đối của đối tượng đó theo từng tài khoản; chọn tất cả → theo từng tài khoản, mỗi tài khoản liệt kê các đối tượng, có dòng cộng tài khoản và tổng cộng (nhấn đúp đối tượng để xem chi tiết). Thêm ô **Từ ngày** (mặc định đầu năm của "Đến ngày").
+
 ## 5.77.1
 - Trích trước 335: tab mới **Cần xử lý (chưa huỷ / huỷ 1 phần / huỷ thừa)** hiển thị trên màn hình cùng nội dung báo cáo Excel – thẻ số liệu (chưa huỷ, huỷ một phần, huỷ thừa, còn lại thuần), nút lọc từng nhóm, bảng tổng hợp đối tượng × khoản mục và bảng chi tiết từng nhóm (huỷ bởi / khớp với chứng từ nào, tuổi, theo dõi, ghi chú); nhấn đúp dòng để mở chi tiết đối tượng. Theo bộ lọc đối tượng / khoản mục / tìm kiếm ở trên.
 
