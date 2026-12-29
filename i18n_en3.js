@@ -3875,3 +3875,6 @@ Object.assign(window.I18N_EN, {
 "Chào {name},\n\nPhòng Tài chính gửi anh/chị sao kê ngân hàng kỳ {from} – {to} ({n} tài khoản), file Excel đính kèm.\n\nTrân trọng.": "Hello {name},\n\nThe Finance Department sends you the bank statement for {from} – {to} ({n} accounts), Excel file attached.\n\nBest regards.",
 "Chào {name}, gửi anh/chị sao kê ngân hàng kỳ {from} – {to} ({n} tài khoản), file Excel đính kèm.": "Hello {name}, here is the bank statement for {from} – {to} ({n} accounts), Excel file attached."
 });
+Object.assign(window.I18N_EN, {"Excel BT chưa huỷ / huỷ 1 phần / huỷ thừa": "Excel: unreversed / partly reversed / over-reversed",
+"Báo cáo bút toán trích chưa huỷ, huỷ một phần và bút toán huỷ thừa (vượt số trích) – theo bộ lọc tài khoản / đối tượng / khoản mục đang chọn": "Report of accruals not reversed, partly reversed and over-reversals (exceeding the accrual) – per the selected account / partner / cost item filters",
+"Không có bút toán chưa huỷ, huỷ một phần hay huỷ thừa theo bộ lọc đang chọn": "No unreversed, partly reversed or over-reversed entries for the selected filters"});

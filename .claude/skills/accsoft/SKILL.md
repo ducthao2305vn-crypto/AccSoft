@@ -896,3 +896,5 @@ await p.evaluate(()=>window.api.q('stats'));
 - 5.75.3: atShow thêm cột Đối tượng, Khoản mục mỗi dòng.
 
 - 5.76.0: Gửi sao kê – bsSendDlg (app.js), IPC bs:mail (mailer, đính kèm theo từng người, accs riêng) và bs:wa (lưu Documents/AccSoft/SaoKe, clipboard FileNameW/NSFilenamesPboardType, whatsapp://send hoặc web.whatsapp.com). Danh sách người nhận: settings bs_rcp (bsRcpGet/bsRcpSet, WOPS).
+
+- 5.77.0: acr335 nút #a3XO – xlsxSheets 5 sheet (Thong tin, Tong hop DT x KM, Chua huy, Huy mot phan, Huy thua) từ R.all theo F.bp/F.tc; huỷ thừa = a<0 && open<0.

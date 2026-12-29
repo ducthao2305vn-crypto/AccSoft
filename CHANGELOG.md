@@ -1,5 +1,12 @@
 # Lịch sử phiên bản
 
+## 5.77.0
+- Trích trước 335: nút **Excel BT chưa huỷ / huỷ 1 phần / huỷ thừa** – báo cáo các bút toán cần xử lý theo bộ lọc đang chọn (đến ngày, TK, đối tượng, khoản mục):
+  - **Thong tin**: điều kiện lọc, số bút toán và số tiền từng nhóm, cách khớp.
+  - **Tong hop DT x KM**: mỗi đối tượng × khoản mục – số BT và còn lại của trích chưa huỷ, huỷ một phần, số huỷ thừa, còn lại thuần, bút toán cũ nhất; dòng tổng cộng.
+  - **Chua huy** / **Huy mot phan**: từng bút toán trích – kỳ, diễn giải, đã trích, đã huỷ, còn lại, huỷ bởi chứng từ nào, tuổi và nhóm tuổi, theo dõi, ghi chú.
+  - **Huy thua**: bút toán huỷ vượt số trích – số huỷ, đã khớp, phần thừa, khớp với bút toán trích nào, lưu ý kỳ không có bút toán trích.
+
 ## 5.76.0
 - Sao kê ngân hàng: nút **✉ Gửi sao kê** – gửi file Excel sao kê (kỳ "Xuất từ – đến" và tài khoản đang tích chọn) cho nhân viên.
   - Danh sách người nhận: thêm từ danh mục nhân viên (lấy email, số điện thoại) hoặc nhập tay; cột **Tài khoản riêng** để một người chỉ nhận một số tài khoản; **Lưu danh sách** để dùng lại lần sau.
