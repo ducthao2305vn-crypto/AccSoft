@@ -1,5 +1,9 @@
 # Lịch sử phiên bản
 
+## 5.78.2
+- Rà soát lỗi cùng loại với lỗi Phân tích sổ chi tiết (dòng số tiền 0): chạy toàn bộ 54 trang, các phân tích (sổ chi tiết, trích trước 335, sổ TK × đối tượng × khoản mục, sổ cái, công nợ 331, phải thu 138812 / 1388, tạm ứng 141, chi phí trả trước 242, TB) và phân tích dữ liệu nền trên dữ liệu có dòng số tiền 0 / gần 0, thiếu số chứng từ, diễn giải, đối tượng, khoản mục – không còn lỗi.
+- Thêm kiểm tra tự động `npm run check:edge` (dữ liệu giả lập, không dùng dữ liệu thật) để phát hiện lại lỗi loại này trước mỗi lần phát hành.
+
 ## 5.78.1
 - Sửa lỗi Phân tích sổ chi tiết (ledger): báo "Cannot read properties of undefined (reading 'status')" khi tài khoản × đối tượng có dòng hạch toán số tiền 0. Dòng số tiền 0 nay được đánh dấu khớp ("Dòng số tiền 0 – không ảnh hưởng số dư"); dòng nào không xác định được kết quả thì để "cần phân tích" thay vì dừng cả phân tích.
 

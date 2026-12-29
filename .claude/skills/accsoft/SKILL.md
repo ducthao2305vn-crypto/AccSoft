@@ -904,3 +904,5 @@ await p.evaluate(()=>window.api.q('stats'));
 - 5.78.0: acr335 tb(o{from,to,acc,bp}) cân đối TK×đối tượng (Có−Nợ); a35Tb READ; UI a35TbHtml trên tabs, A3F.from (#a3F).
 
 - 5.78.1: ledgerx analyze – dòng v=0 không vào P/N → thiếu kết quả → lỗi status; nay đánh ok, report có fallback check.
+
+- 5.78.2: scripts/edgecheck.js (npm run check:edge) – CSDL tạm, dòng biên (0, 0.001, thiếu CT/diễn giải/đối tượng/khoản mục), chạy lg/atc/gl/a35/recv/adv/ap/r88/tb/p242. Chạy trước mỗi lần phát hành khi sửa engine.

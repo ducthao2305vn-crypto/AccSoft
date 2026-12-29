@@ -1,7 +1,7 @@
 {
   "name": "accsoft",
   "productName": "AccSoft",
-  "version": "5.78.1",
+  "version": "5.78.2",
   "description": "Phân tích sổ hạch toán ERP: lỗi nhập liệu, tuổi nợ, kết quả kinh doanh",
   "main": "main.js",
   "author": "AccSoft",
@@ -9,6 +9,7 @@
   "scripts": {
     "start": "electron .",
     "bundle": "node scripts/bundle.js",
+    "check:edge": "node scripts/edgecheck.js",
     "start:bundle": "node scripts/bundle.js && electron out",
     "dist:win": "node scripts/bundle.js && electron-builder --win",
     "dist:mac": "node scripts/bundle.js && electron-builder --mac",
