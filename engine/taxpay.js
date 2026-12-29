@@ -91,7 +91,7 @@ function make(db, all, get) {
   //     Tháng nộp 1..citDue của năm Y+1: phần nộp vượt mức tạm nộp phải nộp = tiền quyết toán năm Y.
   function cit(o = {}) { const C = cfg(), tol = Math.max(0.005, +o.tol || 0.5); if (!C.cit.length) return { cfg: C, months: [], rows: [], years: [] };
     const P = C.cit, isC = a => isIn(a, P) && !C.excl.some(d => s(a).startsWith(d)), rate = C.citRate / 100, due = C.citDue,
-      kws = String(C.citKw).split(/[,;\n]+/).map(x => x.trim().toLowerCase()).filter(x => x.length >= 3), isProv = r => { const t = `${r.ds || ''} ${r.doc || ''}`.toLowerCase(); return kws.some(k => t.includes(k)); };
+      kws = String(C.citKw).split(/[,;\n]+/).map(x => x.trim().normalize('NFC').toLowerCase()).filter(x => x.length >= 3), isProv = r => { const t = `${r.ds || ''} ${r.doc || ''}`.normalize('NFC').toLowerCase(); return kws.some(k => t.includes(k)); };
     const maxYm = (get(`SELECT max(ym) m FROM entries`) || {}).m || '';
     const to = /^\d{4}-\d{2}$/.test(o.to || '') ? o.to : maxYm, from = /^\d{4}-\d{2}$/.test(o.from || '') ? o.from : to ? ymAdd(to, -11) : ''; if (!to) return { cfg: C, months: [], rows: [], years: [] };
     const y0 = +from.slice(0, 4) - 1, lo = `${y0}-01`, hi = ymAdd(`${+to.slice(0, 4) + 1}-12`, 0), M = new Map(), mo = ym => M.get(ym) || M.set(ym, { ym, rev: 0, acr: 0, prov: 0, adj: 0, pay: 0, pays: [], provL: [] }).get(ym);

@@ -1,5 +1,8 @@
 # Lịch sử phiên bản
 
+## 5.82.1
+- Thuế TNDN: nhận bút toán tạm tính không phụ thuộc kiểu mã hoá tiếng Việt (dựng sẵn / tổ hợp) của diễn giải khi xuất từ phần mềm kế toán – vd "Tạm nộp thuế TNDN tháng …" luôn khớp từ khoá "tạm nộp".
+
 ## 5.82.0
 - Kiểm tra nộp thuế – Thuế TNDN: số phải tạm nộp tháng N lấy theo **bút toán hạch toán tạm tính** của tháng N (mặc định), không còn tính theo % doanh thu.
   - Bút toán Có TK thuế TNDN được phân thành **tạm tính** và **thuế thực** (trích, điều chỉnh cuối năm) dựa vào diễn giải / số chứng từ có chứa từ khoá: tạm tính, tạm nộp, provisional, instalment, advance, prepaid, 0.5%… Sửa từ khoá ở ⚙ Tài khoản thuế cho đúng cách nhân viên ghi diễn giải.
