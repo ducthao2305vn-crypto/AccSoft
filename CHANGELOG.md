@@ -1,5 +1,8 @@
 # Lịch sử phiên bản
 
+## 5.78.1
+- Sửa lỗi Phân tích sổ chi tiết (ledger): báo "Cannot read properties of undefined (reading 'status')" khi tài khoản × đối tượng có dòng hạch toán số tiền 0. Dòng số tiền 0 nay được đánh dấu khớp ("Dòng số tiền 0 – không ảnh hưởng số dư"); dòng nào không xác định được kết quả thì để "cần phân tích" thay vì dừng cả phân tích.
+
 ## 5.78.0
 - Trích trước 335: bảng **Cân đối phát sinh** ngay trên phần chi tiết (mọi tab) – số dư đầu kỳ, phát sinh Nợ, phát sinh Có, số dư cuối kỳ (Có − Nợ, cùng công thức Trial balance). Chọn một đối tượng → cân đối của đối tượng đó theo từng tài khoản; chọn tất cả → theo từng tài khoản, mỗi tài khoản liệt kê các đối tượng, có dòng cộng tài khoản và tổng cộng (nhấn đúp đối tượng để xem chi tiết). Thêm ô **Từ ngày** (mặc định đầu năm của "Đến ngày").
 

@@ -53,6 +53,7 @@ function make(db, all, get, run) {
     // 4) FIFO
     const P = rest().filter(x => x.v > 0).map(x => ({ x, left: x.v })), N = rest().filter(x => x.v < 0).map(x => ({ x, left: -x.v }));
     let i = 0, j = 0; while (i < P.length && j < N.length) { const q = Math.min(P[i].left, N[j].left); P[i].left -= q; N[j].left -= q; if (P[i].left < 0.005) i++; if (N[j].left < 0.005) j++; }
+    for (const x of rest()) if (Z(x.v) && !R.has(key(x))) R.set(key(x), { status: 'ok', grp: '', how: 'Dòng số tiền 0 (không ảnh hưởng số dư)', left: 0 });
     for (const o of P.concat(N)) R.set(key(o.x), Z(o.left) ? { status: 'check', grp: '', how: 'Bù trừ FIFO (tương đối)', left: 0 } : { status: 'open', grp: '', how: o.left < Math.abs(o.x.v) - 0.004 ? 'Còn treo một phần (FIFO)' : 'Chưa có khoản đối ứng', left: (o.x.v > 0 ? 1 : -1) * o.left });
     return R; }
   // Tổng Nợ − Có, số dòng, ngày nhỏ / lớn nhất của từng nhóm khớp (theo toàn bộ thành viên đã lưu, không giới hạn kỳ)
@@ -72,7 +73,7 @@ function make(db, all, get, run) {
     const FULL = new Map(); for (const x of L) { const k = s(x.doc) || ('#' + x.id); FULL.set(k, (FULL.get(k) || 0) + 1); }
     const todo = L.filter(x => !keep(x)), A = analyze(todo, FULL, { win: o.win, tol: o.tol }), stamp = new Date().toISOString().slice(0, 19).replace('T', ' ');
     db.exec('BEGIN'); try {
-      for (const x of todo) { const a = A.get(key(x)), r = S.get(key(x));
+      for (const x of todo) { const a = A.get(key(x)) || { status: 'check', grp: '', how: 'Chưa xác định được', left: 0 }, r = S.get(key(x));
         run(`INSERT INTO lg_line(id, side, acc, bp, status, grp, how, note, manual, left, at) VALUES(?,?,?,?,?,?,?,?,0,?,?) ON CONFLICT(id, side) DO UPDATE SET acc=excluded.acc, bp=excluded.bp, status=excluded.status, grp=excluded.grp, how=excluded.how, left=excluded.left, at=excluded.at`,
           x.id, x.side, x.acc, x.p || '', a.status, a.grp, a.how, r ? r.note : '', a.left, stamp); S.set(key(x), { ...(r || {}), ...a, note: r ? r.note : '', manual: 0 }); }
       db.exec('COMMIT'); } catch (e) { db.exec('ROLLBACK'); throw e; }

@@ -902,3 +902,5 @@ await p.evaluate(()=>window.api.q('stats'));
 - 5.77.1: acr335 tab x "Cần xử lý" dùng a3Pend(R,F) (chung với Excel #a3XO), F.xs lọc nhóm all/a0/a1/ov.
 
 - 5.78.0: acr335 tb(o{from,to,acc,bp}) cân đối TK×đối tượng (Có−Nợ); a35Tb READ; UI a35TbHtml trên tabs, A3F.from (#a3F).
+
+- 5.78.1: ledgerx analyze – dòng v=0 không vào P/N → thiếu kết quả → lỗi status; nay đánh ok, report có fallback check.
