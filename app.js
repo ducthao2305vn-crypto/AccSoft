@@ -705,7 +705,13 @@ const AN_BY={acc1:'Tài khoản',acc:'Tài khoản chi tiết',item:'Khoản m�
 const PAL=['#FA4700','#001A79','#FF9C6B','#2970FF','#D63600','#875BF7','#17B26A','#EAAA08','#A4A7AE'];
 const ANST=ls.get('anPick',{});
 let AN={kind:'exp',view:[],R:null};
-async function vCost(){
+// Doanh thu & Chi phí: đối chiếu phát sinh theo TK cấp 3 với Trial balance (cùng kỳ, bỏ bút toán kết chuyển 911, chỉ tháng đang phân tích)
+async function vCost(...a){await vCost_0(...a);const R=AN.R;if(!R||!R.cur)return;const rev=AN.kind==='rev',last=ym=>{const[y,m]=ym.split('-').map(Number);return `${ym}-${String(new Date(y,m,0).getDate()).padStart(2,'0')}`};
+  let rp=[];try{rp=await aq('analysisRange',AN.kind,'acc1',R.cur.from,R.cur.to)}catch{}
+  const host=$('#anKpi')&&$('#anKpi').closest('section');if(!host)return;
+  tbRecon(host,{accs:rev?['511','512','515','711']:['6','8'],from:R.cur.from+'-01',to:last(R.cur.to),val:'mv',sign:rev?-1:1,by:'acc',keyLen:3,no911:true,incl:true,noOb:true,rep:Object.fromEntries(rp.map(x=>[x.g,x.v])),
+    title:`Đối chiếu ${rev?'doanh thu':'chi phí'} với Trial balance – ${R.cur.label}`,note:`theo TK cấp 3, ${rev?'Có − Nợ':'Nợ − Có'}, không gồm bút toán kết chuyển 911 và số dư đầu kỳ, chỉ các tháng đang phân tích · nếu lệch sau khi nạp / sửa dữ liệu: bấm Phân tích dữ liệu để tính lại`})}
+async function vCost_0(){
   const yms=(await aq('months')).filter(m=>m.included).map(m=>m.ym).sort();
   if(!yms.length){$('#anPick').innerHTML='<span class=mut>Chưa có dữ liệu.</span>';return}
   renderPick($('#anPick'),ANST,yms,()=>{ls.set('anPick',ANST);vCost()});
@@ -3742,8 +3748,8 @@ async function tbRecon(host,o){if(!host)return;let C=host.querySelector(':scope 
   const accTxt=[].concat(o.accs||[]).join(', '),ttl=o.title||`Đối chiếu với Trial balance – TK ${accTxt}`,when=o.val==='mv'?`phát sinh ${vn(o.from||'')} – ${vn(o.to||'')}`:`số dư đến ${o.to?vn(o.to):'nay'}`;
   if(o.skip){C.innerHTML=`<div class="row" style="gap:8px;align-items:center"><b>${esc(ttl)}</b><span class="badge s-open">Chưa đối chiếu</span><span class="mut s">${esc(o.skip)}</span></div>`;return}
   C.innerHTML=`<div class="row" style="gap:8px;align-items:center"><b>${esc(ttl)}</b><span class="spin"></span></div>`;
-  const by=o.by||'tot',sg=o.sign||1;let T;try{T=await aq('tbRecon',{accs:o.accs,exact:!!o.exact,to:o.to,from:o.val==='mv'?o.from:'',byBp:by==='bp'||by==='accbp',bp:o.bp?tbBp(o.bp):''})}catch(e){C.innerHTML=`<b>${esc(ttl)}</b> <span class=neg>${esc(e.message)}</span>`;return}
-  const kOf=x=>by==='acc'?x.a:by==='bp'?tbBp(x.p):by==='accbp'?x.a+'|'+tbBp(x.p):'Tổng',vOf=x=>sg*(o.val==='mv'?x.dr-x.cr:x.cb),M=new Map(),NM=new Map();
+  const by=o.by||'tot',sg=o.sign||1;let T;try{T=await aq('tbRecon',{accs:o.accs,exact:!!o.exact,no911:!!o.no911,incl:!!o.incl,noOb:!!o.noOb,to:o.to,from:o.val==='mv'?o.from:'',byBp:by==='bp'||by==='accbp',bp:o.bp?tbBp(o.bp):''})}catch(e){C.innerHTML=`<b>${esc(ttl)}</b> <span class=neg>${esc(e.message)}</span>`;return}
+  const kOf=x=>by==='acc'?(o.keyLen?x.a.slice(0,o.keyLen):x.a):by==='bp'?tbBp(x.p):by==='accbp'?x.a+'|'+tbBp(x.p):'Tổng',vOf=x=>sg*(o.val==='mv'?x.dr-x.cr:x.cb),M=new Map(),NM=new Map();
   for(const x of T.rows){const k=kOf(x);M.set(k,(M.get(k)||0)+vOf(x));if(x.n)NM.set(x.a,x.n)}
   const RP=new Map();if(by==='tot')RP.set('Tổng',+o.rep||0);else for(const[k0,v]of Object.entries(o.rep||{})){const k=by==='bp'?tbBp(k0):by==='accbp'?k0.split('|')[0]+'|'+tbBp(k0.split('|').slice(1).join('|')):k0;RP.set(k,(RP.get(k)||0)+(+v||0))}
   if(by==='tot'&&!M.has('Tổng'))M.set('Tổng',0);

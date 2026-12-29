@@ -1,5 +1,8 @@
 # Lịch sử phiên bản
 
+## 5.79.1
+- Doanh thu & Chi phí: thẻ **Đối chiếu với Trial balance** – phát sinh trong kỳ đang chọn theo TK cấp 3 (doanh thu 511 / 512 / 515 / 711: Có − Nợ; chi phí đầu 6 / 8: Nợ − Có), cùng phạm vi với báo cáo (bỏ bút toán kết chuyển 911 và số dư đầu kỳ, chỉ các tháng đang phân tích). Lệch → bảng chi tiết theo tài khoản; gợi ý bấm Phân tích dữ liệu nếu lệch do vừa nạp / sửa dữ liệu.
+
 ## 5.79.0
 - **Đối chiếu với Trial balance** trên các trang phân tích chưa có: thẻ ngay dưới thanh lọc, cho biết ✓ Khớp TB hoặc Lệch (số tiền, số dòng), bảng chi tiết báo cáo ↔ TB ↔ lệch (tự mở khi có lệch, có "Chỉ dòng lệch"). Cùng công thức trang Trial balance.
   - Chi phí trả trước 242: theo từng tài khoản chi tiết.

@@ -17,12 +17,12 @@ function make(db, all, get) {
   const zero = r => Math.abs(r.ob) < 0.005 && Math.abs(r.dr) < 0.005 && Math.abs(r.cr) < 0.005;
 
   // số liệu theo TK chi tiết (và theo đối tượng nếu byBp) – một lượt cho mỗi vế Nợ / Có
-  function sums(P, f, t, byBp) {
+  function sums(P, f, t, byBp, X = '') {
     const m = new Map();
     for (const [col, pc, sg] of [['acc_debit', 'partner_debit', 1], ['acc_credit', 'partner_credit', -1]]) {
       const bp = byBp ? `ifnull(nullif(trim(${pc}),''), '${NOBP}')` : `''`;
       for (const r of all(`SELECT ${col} a, ${bp} p, sum(CASE WHEN account_date<? THEN amount ELSE 0 END) ob, sum(CASE WHEN account_date>=? AND account_date<=? THEN amount ELSE 0 END) ps
-          FROM entries WHERE account_date<=? AND ifnull(${col},'')<>'' AND ${like(col, P)} GROUP BY 1,2`, f, f, t, t)) {
+          FROM entries WHERE account_date<=? AND ifnull(${col},'')<>'' AND ${like(col, P)}${X} GROUP BY 1,2`, f, f, t, t)) {
         const k = r.a + '\u0001' + r.p, o = m.get(k) || m.set(k, { a: r.a, p: r.p, ob: 0, dr: 0, cr: 0 }).get(k);
         o.ob += sg * r.ob; if (sg > 0) o.dr += r.ps; else o.cr += r.ps;
       }
@@ -80,7 +80,8 @@ function make(db, all, get) {
   // o: { accs: '242' | ['1388','131'], to, from (chỉ khi cần phát sinh), byBp, bp (lọc một đối tượng; '(không có đối tượng)' = trống) }
   function recon(o = {}) { const P = pres([].concat(o.accs || []).join(',')); if (!P.length) return { rows: [] };
     const f = okD(o.from) || '0000-01-01', t = okD(o.to) || '9999-12-31', byBp = !!o.byBp || !!o.bp, N = names(), bp = s(o.bp);
-    const rows = sums(P, f, t, byBp).filter(x => (!bp || x.p === bp) && (!o.exact || P.includes(x.a))).map(x => ({ a: x.a, n: N.get(x.a) || '', p: x.p, ob: x.ob, dr: x.dr, cr: x.cr, cb: x.ob + x.dr - x.cr }))
+    const X = (o.no911 ? ` AND ifnull(acc_debit,'') NOT LIKE '911%' AND ifnull(acc_credit,'') NOT LIKE '911%'` : '') + (o.incl ? ` AND ym IN (SELECT ym FROM months WHERE included=1)` : '') + (o.noOb ? ` AND ifnull(source_table,'')<>'OPENING_BALANCE'` : '');
+    const rows = sums(P, f, t, byBp, X).filter(x => (!bp || x.p === bp) && (!o.exact || P.includes(x.a))).map(x => ({ a: x.a, n: N.get(x.a) || '', p: x.p, ob: x.ob, dr: x.dr, cr: x.cr, cb: x.ob + x.dr - x.cr }))
       .filter(x => Math.abs(x.ob) > 0.004 || Math.abs(x.dr) > 0.004 || Math.abs(x.cr) > 0.004);
     return { from: f === '0000-01-01' ? '' : f, to: t === '9999-12-31' ? '' : t, rows }; }
   return { report, ledger, accList, recon };
