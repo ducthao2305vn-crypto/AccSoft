@@ -7,7 +7,7 @@ const file = path.join(os.tmpdir(), `accsoft_edge_${process.pid}.db`);
 const { db } = require('../engine/db').open(file);
 const imp = db.prepare(`INSERT INTO imports(file_name, row_count) VALUES('edgecheck', 0)`).run().lastInsertRowid;
 const ins = (o) => { const k = Object.keys(o); db.prepare(`INSERT INTO entries(import_id, ${k.join(',')}) VALUES(?, ${k.map(() => '?').join(',')})`).run(imp, ...k.map(c => o[c])); };
-const ACC = ['331', '3311', '3351', '3358', '138812', '1388', '141', '1121', '131', '6427', '511', '33381', '333524', '333311', '242'];
+const ACC = ['331', '3311', '3351', '3358', '138812', '1388', '141', '1121', '131', '6427', '511', '33381', '333524', '333311', '3334', '242'];
 const BP = ['V_S_001_A', 'V_S_002_B', '', null], TC = ['KM1', 'KM2', '', null];
 let n = 0;
 for (const a of ACC) for (let m = 1; m <= 12; m++) for (let i = 0; i < 4; i++) {
@@ -29,6 +29,6 @@ for (const a of ACC) {
 t('a35Report', () => Q.a35Report(T, '')); t('a35Tb', () => Q.a35Tb({ from: F, to: T }));
 for (const p of Q.a35Report(T, '').partners) t(`a35Detail ${p.p}`, () => Q.a35Detail(T, '', p.p));
 for (const [k, f] of [['recvAnalyze', () => Q.recvAnalyze('138812', T)], ['advReport', () => Q.advReport({ asOf: T, acc: '141' })], ['apReport', () => Q.apReport({ acc: '331', from: F, to: T })],
-  ['r88Report', () => Q.r88Report({ asOf: T })], ['tbReport', () => Q.tbReport({ from: F, to: T })], ['deepLines335', () => Q.deepLines335('2026-01', '2026-12', '')], ['p242Report', () => Q.p242Report({ asOf: T })], ['tpMonthly', () => Q.tpMonthly({ from: '2026-01', to: '2026-12' })], ['tpByDoc', () => Q.tpByDoc({ from: F, to: T })]]) t(k, f);
+  ['r88Report', () => Q.r88Report({ asOf: T })], ['tbReport', () => Q.tbReport({ from: F, to: T })], ['deepLines335', () => Q.deepLines335('2026-01', '2026-12', '')], ['p242Report', () => Q.p242Report({ asOf: T })], ['tpMonthly', () => Q.tpMonthly({ from: '2026-01', to: '2026-12' })], ['tpByDoc', () => Q.tpByDoc({ from: F, to: T })], ['tpCit', () => Q.tpCit({ from: '2026-01', to: '2026-12' })], ['tpOverview', () => Q.tpOverview({ from: '2026-01', to: '2026-12' })]]) t(k, f);
 try { db.close(); } catch { } for (const x of ['', '-wal', '-shm']) try { fs.unlinkSync(file + x); } catch { }
 console.log(`${n} dòng giả lập · ${ok} phép kiểm tra đạt · ${bad.length} lỗi`); if (bad.length) { console.log(bad.join('\n')); process.exit(1); }

@@ -1,5 +1,12 @@
 # Lịch sử phiên bản
 
+## 5.81.0
+- Kiểm tra nộp thuế – thêm 2 tab:
+  - **Tổng quan theo kỳ** (mở mặc định): mọi loại thuế × tháng trên một bảng – ✓ nộp đúng, số chênh (âm thiếu / dương thừa), "n CT" chứng từ chưa nộp đúng (sales / import tax), … chưa đến hạn; dòng quyết toán TNDN từng năm. Bấm tên loại thuế để xem chi tiết.
+  - **Thuế TNDN**: tạm nộp tháng N+1 so với **% doanh thu chịu thuế tháng N** (mặc định 0,5% doanh thu TK 511), không so với số dư vì phần trích lớn hơn. Quyết toán năm: thuế cả năm (trích + điều chỉnh cuối năm) − đã tạm nộp = phải nộp nốt, so với số nộp trong tháng 1–3 năm sau (phần vượt mức tạm nộp tính là quyết toán).
+  - ⚙ Tài khoản thuế: TK thuế TNDN (tự nhận theo tên Corporate income tax / CIT / TNDN), TK doanh thu chịu thuế, % tạm nộp, tháng hạn quyết toán. TK TNDN không còn bị kiểm tra theo nguyên tắc số dư = nộp tháng sau.
+  - Đối chiếu Trial balance cho cả 2 tab; Excel thêm sheet TNDN tạm nộp, TNDN quyết toán.
+
 ## 5.80.0
 - Trang mới **Kiểm tra nộp thuế** (cạnh Tờ khai thuế tháng):
   - **Thuế nộp tháng sau (N → N+1)** – mọi TK thuế 333 trừ sales tax / import tax: nguyên tắc số dư Có cuối tháng N = số tiền nộp (Nợ TK thuế / Có tiền 111–113) tháng N+1. Bảng tháng × TK thuế (✓ hoặc số chênh), chi tiết từng tháng: đầu tháng, phát sinh Có, số dư cuối, tháng nộp, đã nộp, Nợ khác (bù trừ), chênh lệch, tình trạng **Nộp đúng / Nộp thiếu / Nộp thừa / Chưa nộp / Dư Nợ / Chờ đến hạn**, chứng từ nộp.

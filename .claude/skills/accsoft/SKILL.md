@@ -912,3 +912,5 @@ await p.evaluate(()=>window.api.q('stats'));
 - 5.79.1: vCost bọc vCost_0 + tbRecon(val mv, keyLen 3, no911, incl, noOb) so với analysisRange(kind, acc1). recon thêm tuỳ chọn no911 / incl / noOb.
 
 - 5.80.0: trang taxp (vTP, TQF, id tq*, #tqBody) – engine/taxpay.js: cfg/setCfg (settings taxpay_cfg: accs, doc tự nhận theo tên TK, excl), monthly (số dư cuối N vs nộp tiền N+1, st ok/okOth/under/over/unpaid/neg/wait, hints nộp nhầm), byDoc (khớp nộp ↔ chứng từ: cùng số CT, diễn giải, đúng số tiền, FIFO). tbRecon gắn sẵn. Lưu ý: TPF/#tpF đã dùng cho ngăn chi phí phòng ban – không đặt trùng.
+
+- 5.81.0: taxpay.cit (tạm nộp N+1 = citRate% × doanh thu citRev tháng N; tháng 1..citDue năm sau phần vượt = quyết toán; years: tax=Có−Nợ không qua tiền, need=tax−inst) + overview (lines kind m/cit/d × months, bal cho tbRecon). Tab o mặc định, tab c TNDN. TK TNDN (cfg.cit) bị loại khỏi monthly.
