@@ -89,17 +89,29 @@ function make(db, all, get) {
     const docsOut = acr.filter(c => inR(c.d) || c.left > Z).map(c => ({ ...c, left: r2(c.left), paid: r2(c.a - c.left), st: stC(c), age: Math.floor((new Date(to === '9999-12-31' ? new Date() : to) - new Date(c.d)) / 864e5), payD: c.alloc.length ? c.alloc[c.alloc.length - 1].d : '' }));
     const paysOut = pay.filter(p => inR(p.d) || p.left > Z).map(p => ({ ...p, left: r2(p.left), st: p.left > Z ? (p.alloc.length ? 'overPart' : 'over') : p.alloc.some(z => /FIFO/.test(z.how)) ? 'fifo' : 'ok' }));
     const bal = new Map(); for (const c of acr) bal.set(c.acc, (bal.get(c.acc) || 0) + c.a); for (const p of pay) bal.set(p.acc, (bal.get(p.acc) || 0) - p.a);
-    const accs = [...bal.keys()].sort().map(a => ({ acc: a, name: N.get(a) || '', bal: r2(bal.get(a)), open: r2(acr.filter(c => c.acc === a).reduce((q, c) => q + c.left, 0)), over: r2(pay.filter(p => p.acc === a).reduce((q, p) => q + p.left, 0)) }));
+    // gợi ý: nộp sai số tiền so với chứng từ cùng số; nộp trùng (khoản nộp thừa trùng số tiền với khoản nộp khác)
+    const fm = v => r2(v).toLocaleString('en-US');
+    for (const c of docsOut) { const same = pay.filter(p => p.acc === c.acc && p.doc && p.doc === c.doc);
+      if (c.st === 'part' && same.length) c.hint = `Nộp ${fm(same.reduce((q, p) => q + p.a, 0))} theo chứng từ ${c.doc} – thiếu ${fm(c.left)} so với số thuế ${fm(c.a)}`;
+      else if (c.st === 'part' || c.st === 'unpaid') { const near = pay.find(p => p.acc === c.acc && p.left > Z && p.d >= c.d); c.hint = near ? `Có khoản nộp chưa gắn chứng từ ${near.doc} ${near.d} ${fm(near.left)} – kiểm tra có phải nộp cho chứng từ này` : c.st === 'unpaid' ? 'Chưa thấy khoản nộp nào' : `Đã nộp ${fm(c.a - c.left)}${c.alloc.some(z => /FIFO/.test(z.how)) ? ' (khoản nộp không ghi số chứng từ này)' : ''} – còn thiếu ${fm(c.left)}`; }
+      else if (c.st === 'fifo') c.hint = 'Đủ tiền nhưng khoản nộp không ghi số chứng từ / khác số tiền – kiểm tra lại'; }
+    for (const p of paysOut) { if (p.left <= Z) continue; const dup = pay.find(q => q !== p && q.id !== p.id && q.acc === p.acc && Math.abs(q.a - p.a) < 0.01 && (q.doc === p.doc || q.d === p.d));
+      const same = acr.filter(c => c.acc === p.acc && p.doc && c.doc === p.doc);
+      p.hint = dup ? `Trùng số tiền với khoản nộp ${dup.doc} ${dup.d} – có thể nộp / hạch toán trùng` : same.length ? `Nộp thừa ${fm(p.left)} so với chứng từ ${p.doc} (thuế ${fm(same.reduce((q, c) => q + c.a, 0))})` : !p.cashOk ? `Nợ TK thuế đối ứng ${p.other || '?'} (không phải tiền) – kiểm tra bút toán` : 'Không có chứng từ hạch toán tương ứng – có thể nộp sai loại thuế / sai số tiền'; }
+    const accs = [...bal.keys()].sort().map(a => { const sm = (L, f) => r2(L.filter(x => x.acc === a && f(x)).reduce((q, x) => q + x.a, 0)), ob = r2(sm(acr, c => c.d < from) - sm(pay, p => p.d < from));
+      return { acc: a, name: N.get(a) || '', bal: r2(bal.get(a)), ob, crIn: sm(acr, c => inR(c.d)), payIn: sm(pay, p => inR(p.d)),
+        openPrior: r2(acr.filter(c => c.acc === a && c.d < from).reduce((q, c) => q + c.left, 0)), openIn: r2(acr.filter(c => c.acc === a && c.d >= from).reduce((q, c) => q + c.left, 0)),
+        open: r2(acr.filter(c => c.acc === a).reduce((q, c) => q + c.left, 0)), over: r2(pay.filter(p => p.acc === a).reduce((q, p) => q + p.left, 0)) }; });
     const cnt = (L, k) => L.filter(x => x.st === k).length;
     return { cfg: C, from: from === '0000-01-01' ? '' : from, to: to === '9999-12-31' ? '' : to, accs, docs: docsOut, pays: paysOut,
       n: { paid: cnt(docsOut, 'paid'), fifo: cnt(docsOut, 'fifo'), part: cnt(docsOut, 'part'), unpaid: cnt(docsOut, 'unpaid'), over: paysOut.filter(p => p.left > Z).length, payFifo: cnt(paysOut, 'fifo') } }; }
   // (3) THUẾ TNDN: tạm nộp tháng N+1 = tỷ lệ % × doanh thu chịu thuế tháng N; quyết toán năm Y (thuế cả năm − đã tạm nộp) nộp chậm nhất tháng citDue năm Y+1.
   //     Tháng nộp 1..citDue của năm Y+1: phần nộp vượt mức tạm nộp phải nộp = tiền quyết toán năm Y.
-  function cit(o = {}) { const C = cfg(), tol = Math.max(0.005, +o.tol || 0.5); if (!C.cit.length) return { cfg: C, months: [], rows: [], years: [] };
+  function cit(o = {}) { const C = cfg(), tol = Math.max(0.005, +o.tol || 0.5); if (!C.cit.length) return { cfg: C, accs: [], months: [], rows: [], years: [], sumry: null };
     const P = C.cit, isC = a => isIn(a, P) && !C.excl.some(d => s(a).startsWith(d)), rate = C.citRate / 100, due = C.citDue,
       kws = String(C.citKw).split(/[,;\n]+/).map(x => x.trim().normalize('NFC').toLowerCase()).filter(x => x.length >= 3), isProv = r => { const t = `${r.ds || ''} ${r.doc || ''}`.normalize('NFC').toLowerCase(); return kws.some(k => t.includes(k)); };
     const maxYm = (get(`SELECT max(ym) m FROM entries`) || {}).m || '';
-    const to = /^\d{4}-\d{2}$/.test(o.to || '') ? o.to : maxYm, from = /^\d{4}-\d{2}$/.test(o.from || '') ? o.from : to ? ymAdd(to, -11) : ''; if (!to) return { cfg: C, months: [], rows: [], years: [] };
+    const to = /^\d{4}-\d{2}$/.test(o.to || '') ? o.to : maxYm, from = /^\d{4}-\d{2}$/.test(o.from || '') ? o.from : to ? ymAdd(to, -11) : ''; if (!to) return { cfg: C, accs: [], months: [], rows: [], years: [], sumry: null };
     const y0 = +from.slice(0, 4) - 1, lo = `${y0}-01`, hi = ymAdd(`${+to.slice(0, 4) + 1}-12`, 0), M = new Map(), mo = ym => M.get(ym) || M.set(ym, { ym, rev: 0, acr: 0, prov: 0, adj: 0, pay: 0, pays: [], provL: [] }).get(ym);
     for (const [c, sg] of [['acc_credit', 1], ['acc_debit', -1]]) for (const r of all(`SELECT ym, sum(amount) v FROM entries WHERE ym>=? AND ym<=? AND ${like(c, C.citRev)} AND ifnull(acc_debit,'') NOT LIKE '911%' AND ifnull(acc_credit,'') NOT LIKE '911%' GROUP BY 1`, lo, hi)) mo(r.ym).rev += sg * r.v;
     for (const r of all(`SELECT id, ym, account_date d, document_no doc, acc_debit dr, acc_credit cr, amount a, description ds FROM entries WHERE ym>=? AND ym<=? AND (${like('acc_debit', P)} OR ${like('acc_credit', P)})`, lo, hi)) {
@@ -116,6 +128,15 @@ function make(db, all, get) {
     const rows = months.map(ym => { const g = get0(ym), py = ymAdd(ym, 1), sp = split(py), q = req(ym), known = py <= maxYm, diff = r2(sp.inst - q);
       let st = Math.abs(diff) < tol ? 'ok' : !known ? 'wait' : sp.inst < tol ? 'unpaid' : diff < 0 ? 'under' : 'over'; if (q < tol && sp.inst < tol) st = 'none';
       return { ym, payYm: py, rev: r2(g.rev), req: q, basis: basis(ym), revReq: r2(Math.max(0, g.rev) * rate), prov: r2(g.prov), real: r2(g.acr - g.prov), provL: g.provL, acr: r2(g.acr), adj: r2(g.adj), pay: r2(get0(py).pay), inst: r2(sp.inst), settle: sp.settle, diff, st, pays: get0(py).pays }; });
+    for (const x of rows) { const seen = new Map(); for (const p of x.pays) seen.set(r2(p.a), (seen.get(r2(p.a)) || 0) + 1); const dup = [...seen].filter(([v, c]) => c > 1 && v > 0);
+      if (x.st === 'over' && dup.length) x.hint = `Có khoản nộp trùng số tiền (${dup.map(([v, c]) => `${v.toLocaleString('en-US')} × ${c}`).join(', ')}) – kiểm tra nộp / hạch toán trùng`;
+      else if (x.st === 'over' && x.req > 0 && Math.abs(x.inst - 2 * x.req) < tol) x.hint = 'Đã nộp gấp đôi số tạm tính – có thể nộp / hạch toán trùng';
+      else if (x.settle > 0) x.hint = `Phần nộp vượt mức tạm nộp ${x.settle.toLocaleString('en-US')} tính là quyết toán năm ${+x.payYm.slice(0, 4) - 1}`;
+      else if (x.basis === 'rev' && x.req > 0 && C.citMode === 'entry') x.hint = 'Tháng không có bút toán tạm tính – tạm dùng % doanh thu'; }
+    // số dư TK TNDN trong kỳ: dư đầu + tạm tính + thuế thực − Nợ khác − nộp = dư cuối
+    const sumP = k => r2(months.reduce((q, ym) => q + get0(ym)[k], 0));
+    const ob0 = r2((get(`SELECT sum(CASE WHEN ${like('acc_credit', P)} THEN amount ELSE 0 END) - sum(CASE WHEN ${like('acc_debit', P)} THEN amount ELSE 0 END) v FROM entries WHERE ym < ? AND (${like('acc_credit', P)} OR ${like('acc_debit', P)})`, from) || {}).v || 0);
+    const sumry = { ob: ob0, prov: sumP('prov'), real: r2(sumP('acr') - sumP('prov')), adj: sumP('adj'), pay: sumP('pay') }; sumry.close = r2(sumry.ob + sumry.prov + sumry.real - sumry.adj - sumry.pay);
     // quyết toán năm
     const years = []; for (let y = +from.slice(0, 4); y <= +to.slice(0, 4); y++) { let tax = 0, inst = 0, settle = 0;
       for (let m = 1; m <= 12; m++) { const ym = `${y}-${String(m).padStart(2, '0')}`, g = get0(ym); tax += g.acr - g.adj; inst += split(ymAdd(ym, 1)).inst; }
@@ -125,7 +146,7 @@ function make(db, all, get) {
       years.push({ y, tax: r2(tax), inst: r2(inst), need, settle: r2(settle), diff, st, dl, partial: !known }); }
     const N = names(P), end = ymAdd(to, 1) + '-01', bal = {};
     for (const a of N.keys()) { if (!isC(a)) continue; const g = get(`SELECT sum(CASE WHEN acc_credit=? THEN amount ELSE 0 END) - sum(CASE WHEN acc_debit=? THEN amount ELSE 0 END) v FROM entries WHERE account_date < ? AND (acc_credit=? OR acc_debit=?)`, a, a, end, a, a); bal[a] = r2((g && g.v) || 0); }
-    return { cfg: C, from, to, maxYm, hasProv, accs: [...N.keys()].filter(isC).map(a => ({ acc: a, name: N.get(a) || '', bal: bal[a] })), months, rows, years }; }
+    return { cfg: C, from, to, maxYm, hasProv, sumry, accs: [...N.keys()].filter(isC).map(a => ({ acc: a, name: N.get(a) || '', bal: bal[a] })), months, rows, years }; }
 
   // (4) TỔNG QUAN: mọi loại thuế × tháng – nộp đúng hay chưa
   function overview(o = {}) { const Mo = monthly(o), Ci = cit(o), months = Mo.months.length ? Mo.months : Ci.months, D = byDoc({ from: months[0] ? months[0] + '-01' : '', to: months.length ? months[months.length - 1] + '-31' : '' });

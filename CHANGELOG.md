@@ -1,5 +1,12 @@
 # Lịch sử phiên bản
 
+## 5.84.0
+- Kiểm tra nộp thuế – tab **Thuế TNDN** và **Sales tax / import tax** trình bày giống tab Thuế nộp tháng sau:
+  - Mở tab là danh sách **chỉ các kỳ / chứng từ không khớp** (cột chính lên trước: phải nộp, đã nộp, chênh, tình trạng, chứng từ nộp, gợi ý); hết lệch thì báo ✓. Nút lọc Nộp thiếu / Chưa nộp / Nộp thừa / Khớp / Tất cả.
+  - **Gợi ý** từng dòng: nộp trùng (cùng số tiền), nộp gấp đôi, nộp thiếu / thừa so với chứng từ cùng số, khoản nộp chưa gắn chứng từ có thể là của chứng từ còn nợ, Nợ TK thuế đối ứng không phải tiền, phần nộp tính là quyết toán TNDN.
+  - **Số dư** giải thích: TNDN – dư đầu + tạm tính + thuế thực − Nợ khác − tiền nộp = dư cuối (tách tạm tính tháng cuối và phần thuế thực chưa quyết toán); Sales / import tax – dư đầu, phát sinh, nộp trong kỳ, dư cuối = chứng từ trước kỳ chưa nộp + chứng từ trong kỳ chưa nộp − nộp thừa chưa gắn chứng từ.
+- Sửa lỗi tab Thuế TNDN không hiển thị khi chưa có TK thuế TNDN.
+
 ## 5.83.0
 - Kiểm tra nộp thuế – tab Thuế nộp tháng sau: đổi cách so sánh thành **phát sinh Có tháng N = số tiền nộp tháng N+1** (trước đây so với số dư cuối tháng, nên một khoản chênh lệch cũ từ trước kỳ làm mọi tháng đều báo nộp thiếu). Kỳ nào phát sinh = số nộp → khớp.
   - Mở tab là danh sách **Các kỳ không khớp** (gọn: thuế tháng, phát sinh phải nộp, tháng nộp, đã nộp, chênh, tình trạng, chứng từ nộp, gợi ý); hết lệch thì báo ✓ tất cả các kỳ khớp. Nút lọc Nộp thiếu / Chưa nộp / Nộp thừa / Khớp / Tất cả.

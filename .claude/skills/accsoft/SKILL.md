@@ -920,3 +920,5 @@ await p.evaluate(()=>window.api.q('stats'));
 - 5.82.1: citKw so khớp sau normalize(NFC) cả từ khoá và diễn giải (dữ liệu Excel có thể là NFD). Diễn giải thực tế của người dùng: "Tạm nộp thuế TNDN tháng …".
 
 - 5.83.0: taxpay.monthly so need = phát sinh Có tháng N (không so số dư) với nộp N+1; st thêm okBal (nộp = số dư cuối), bỏ neg; hint nộp trùng (2 khoản nộp cùng số tiền / gấp đôi); accSum: carryIn = dư đầu − nộp tháng đầu − Nợ khác tháng đầu, carryOut = dư cuối − phát sinh tháng cuối. UI tab m: mặc định lọc Không khớp, lsF key tqPick2.
+
+- 5.84.0: tab c / d giống tab m: mặc định chỉ dòng không khớp (TQF.st / TQF.dst = bad, reset khi đổi tab), cột chính trước, hint từng dòng (cit rows.hint; byDoc docs.hint / pays.hint), cit.sumry (ob, prov, real, adj, pay, close), byDoc accs thêm ob, crIn, payIn, openPrior, openIn. cit trả accs:[] khi chưa có TK TNDN (trước đó lỗi CI.accs undefined).
