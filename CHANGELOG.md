@@ -1,5 +1,14 @@
 # Lịch sử phiên bản
 
+## 5.85.0
+- Kiểm tra nộp thuế – **Sales tax / import tax** làm lại theo cách ghép chứng từ nộp tiền ↔ chứng từ hạch toán:
+  - Ghép theo **số chứng từ** (mọi dòng cùng số chứng từ gộp thành một), mỗi nhóm clear có tổng nộp = tổng hạch toán, chỉ cho lệch số lẻ.
+  - Tự ghép: cùng số chứng từ → diễn giải dòng nộp ghi số chứng từ → 1 nộp = 1 chứng từ đúng số tiền → **1 lần nộp = tổng nhiều chứng từ** → **nhiều lần nộp = 1 chứng từ** → nộp gộp cả tháng.
+  - **Ghép thủ công**: hai bảng chứng từ hạch toán / chứng từ nộp tiền chưa clear có ô chọn, hiện tổng và chênh khi chọn; nút Ghép chỉ bật khi lệch < 1. Nhóm ghép thủ công được lưu (giữ nguyên khi nạp lại dữ liệu), bỏ ghép được.
+  - Danh sách các nhóm clear (lọc Lệch số tiền / Ghép thủ công / Tất cả); số dư = hạch toán chưa clear − nộp chưa clear + chênh các nhóm. Excel: sheet Nhom clear, Chua clear.
+- **Thuế TNDN**: bảng **Phân loại bút toán Có TK thuế TNDN** gom theo mẫu diễn giải (bỏ số, ngày tháng) – tích mẫu nào là **bút toán trích**; bút toán trích được **dồn về tháng 12** và so tổng thuế cả năm với tổng đã nộp cho năm (tạm nộp + quyết toán đến tháng 3 năm sau). Mẫu không tích là tạm tính – tháng N+1 phải nộp đúng số này. Lưu phân loại / về mặc định theo từ khoá.
+- Sửa: TK thuế TNCN (Personal income tax) không còn bị tự nhận là TK thuế TNDN.
+
 ## 5.84.0
 - Kiểm tra nộp thuế – tab **Thuế TNDN** và **Sales tax / import tax** trình bày giống tab Thuế nộp tháng sau:
   - Mở tab là danh sách **chỉ các kỳ / chứng từ không khớp** (cột chính lên trước: phải nộp, đã nộp, chênh, tình trạng, chứng từ nộp, gợi ý); hết lệch thì báo ✓. Nút lọc Nộp thiếu / Chưa nộp / Nộp thừa / Khớp / Tất cả.
