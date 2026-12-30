@@ -1,5 +1,11 @@
 # Lịch sử phiên bản
 
+## 5.87.0
+- Trang mới **Kiểm soát chứng từ chuyển tiền** (Sổ sách & phân tích): nạp file chứng từ chuyển tiền xuất từ hệ thống (.xls / .xlsx: Document No, Transfer Status, Post Status, Document Status, VOffice Status, Created By…) – độc lập với dữ liệu hạch toán, nạp lại thì cập nhật theo số chứng từ.
+  - Phân loại từng chứng từ: **đã chuyển tiền – chưa hạch toán**; **đã hạch toán – chuyển tiền thất bại**; đã hạch toán nhưng **nghi trùng** / **không có trong sổ** / **lệch số tiền** với sổ đã nạp (đối chiếu số chứng từ hoặc Document Record với bút toán TK 112); **rác cần huỷ** (chuyển thất bại chưa hạch toán, VOffice từ chối, số tiền 0, trùng); **treo** chưa chuyển chưa hạch toán (tuổi theo ngày, cảnh báo quá N ngày); đang chuyển.
+  - Bảng **theo nhân viên tạo chứng từ** (cần xử lý, gấp, rác, treo, cũ nhất) – nút **Nhắc** tạo nội dung nhắc nhở liệt kê từng chứng từ và việc cần làm, sao chép để gửi email / WhatsApp.
+  - Danh sách lọc theo nhóm / nhân viên / phòng ban / tìm kiếm, cột Việc cần làm; **Bỏ qua** chứng từ đã biết (giữ khi nạp lại). Excel: cần xử lý, theo nhân viên, mỗi nhân viên một sheet, tất cả.
+
 ## 5.86.0
 - Trang mới **Gắn Nợ – Có theo chứng từ** (Sổ sách & phân tích; nút tắt "Gắn Nợ – Có" ở Sổ chi tiết TK × đối tượng × khoản mục và Trích trước 335): cho một tài khoản bất kỳ (33888, 3351, 3388, 1388…), gắn bút toán **phát sinh** (Có với TK nợ phải trả, Nợ với TK đầu 1/2/6/8) với bút toán **tất toán** (trả tiền, huỷ trích…).
   - Gộp các dòng cùng số chứng từ (và cùng đối tượng nếu bật "Gắn trong cùng đối tượng") thành một.
