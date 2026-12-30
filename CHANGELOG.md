@@ -1,5 +1,12 @@
 # Lịch sử phiên bản
 
+## 5.86.0
+- Trang mới **Gắn Nợ – Có theo chứng từ** (Sổ sách & phân tích; nút tắt "Gắn Nợ – Có" ở Sổ chi tiết TK × đối tượng × khoản mục và Trích trước 335): cho một tài khoản bất kỳ (33888, 3351, 3388, 1388…), gắn bút toán **phát sinh** (Có với TK nợ phải trả, Nợ với TK đầu 1/2/6/8) với bút toán **tất toán** (trả tiền, huỷ trích…).
+  - Gộp các dòng cùng số chứng từ (và cùng đối tượng nếu bật "Gắn trong cùng đối tượng") thành một.
+  - Tự gắn: cùng số chứng từ → diễn giải ghi số chứng từ → **cùng kỳ trong diễn giải** (vd "Estimate Mar 2026" ↔ "Reverse Mar 2026") → đúng số tiền → 1 bút toán tất toán cho nhiều chứng từ → nhiều bút toán tất toán cho 1 chứng từ → cùng kỳ nhưng lệch số tiền (huỷ trích thiếu / thừa).
+  - **Bấm vào nhóm** để xem từng dòng hai bên (diễn giải, đối tượng, khoản mục, TK đối ứng); gắn sai thì **Nhả** – bút toán về danh sách chưa gắn, máy không tự gắn lại; **gắn thủ công** bằng cách tích hai bên (hiện tổng và chênh). Thao tác được lưu, giữ nguyên khi nạp lại dữ liệu.
+  - Danh sách nhóm lệch số tiền / gắn thủ công / tất cả; tìm theo số chứng từ, diễn giải, đối tượng; số dư = chưa gắn (trước kỳ + trong kỳ) − tất toán chưa gắn + chênh các nhóm; đối chiếu Trial balance; Excel 3 sheet (nhóm, chưa gắn, chi tiết dòng).
+
 ## 5.85.0
 - Kiểm tra nộp thuế – **Sales tax / import tax** làm lại theo cách ghép chứng từ nộp tiền ↔ chứng từ hạch toán:
   - Ghép theo **số chứng từ** (mọi dòng cùng số chứng từ gộp thành một), mỗi nhóm clear có tổng nộp = tổng hạch toán, chỉ cho lệch số lẻ.

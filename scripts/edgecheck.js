@@ -25,6 +25,7 @@ for (const a of ACC) {
   for (const mode of ['line', 'doc', 'month', 'year']) t(`atcReport ${a} ${mode}`, () => Q.atcReport({ acc: a, from: F, to: T, mode }));
   t(`atcItems ${a}`, () => Q.atcItems({ acc: a, from: F, to: T }));
   t(`glBook ${a}`, () => Q.glBook({ acc: a, from: F, to: T }));
+  t(`dcMatch ${a}`, () => Q.dcMatch({ acc: a, from: F, to: T })); t(`dcMatch ${a} không theo đối tượng`, () => Q.dcMatch({ acc: a, to: T, byBp: false, exact: true }));
 }
 t('a35Report', () => Q.a35Report(T, '')); t('a35Tb', () => Q.a35Tb({ from: F, to: T }));
 for (const p of Q.a35Report(T, '').partners) t(`a35Detail ${p.p}`, () => Q.a35Detail(T, '', p.p));
