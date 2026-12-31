@@ -948,3 +948,5 @@ await p.evaluate(()=>window.api.q('stats'));
 - 5.89.4: acr335: bảng a35_tc(k, tc) khoản mục điều chỉnh theo k = doc|line|TK|bên|số tiền (load áp dụng, trả t0/adj); bước 2b huỷ có khoản mục → trích NOT cùng đối tượng (VIA.nt); gợi ý sug (huỷ thừa ↔ trích mở khác khoản mục). a35SetTc (WRITE/WOPS). app: a3TcCell select + A3T nháp, #a3SgAll, #a3TcSv; dropdown đối tượng lọc |TB|>0 khi only.
 
 - 5.90.0: acr335 tab x: chọn A3RV (Map k→dòng; chọn 1 dòng = cả doc+đối tượng), A3RVO {date,prefix,keepDoc} (ls a35RvO) → api.a35RevErp(items[{id,rev=open}], o) → main report:a35RevErp → qa a35RevLines (READ) → R.reversalErpBook(byDoc, keepDoc: row[1]=dept gốc, row[3]=doc gốc, sheet "Adjust"; adj giữ tiền tố "XXX: " rồi chèn prefix) → biff8 .xls.
+
+- 5.90.1: acr335 tab x: A3RV cắt theo A0/A1 của bộ lọc hiện tại mỗi lần vẽ; xoá A3RV sau khi xuất thành công.

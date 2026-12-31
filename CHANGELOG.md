@@ -1,5 +1,8 @@
 # Lịch sử phiên bản
 
+## 5.90.1
+- Sửa: **Trích trước 335 – xuất huỷ trích** giữ lại lựa chọn của lần trước (chọn đối tượng A xuất, đổi sang B xuất lại ra cả A và B). Nay chỉ xuất bút toán đã chọn **thuộc bộ lọc đối tượng / khoản mục đang xem**, và xoá lựa chọn sau khi xuất xong.
+
 ## 5.90.0
 - **Trích trước 335 → tạo bản huỷ trích (sheet Adjust) để import lại ERP**: ở thẻ "Cần xử lý", tích chọn bút toán trích chưa huỷ / huỷ một phần (chọn 1 dòng = cả số chứng từ, có ô chọn tất cả), chọn ngày hạch toán → **Xuất file huỷ trích (.xls)**.
   - File Excel 97-2003, sheet **Adjust**, đúng 126 cột mẫu GL Journal; mỗi số chứng từ trích gốc = 1 phiếu: phần chung (cột A–J) ở dòng đầu, các dòng chi tiết bên dưới.

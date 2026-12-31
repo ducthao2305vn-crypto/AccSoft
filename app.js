@@ -7338,7 +7338,7 @@ function a35Draw(AC){const H=$('#a3Body'),R=A3R,F=A3F,q=fqNz(F.q||''),hit=x=>(!F
     $('#a3Sv').onclick=async()=>{const L2=[...A3N].map(([k,v])=>({k,...v}));if(!L2.length)return;if(!await ask(`Lưu ghi chú / theo dõi cho ${L2.length} bút toán?`))return;try{await aq('a35SetNotes',L2);A3N.clear();await vA35()}catch(e){if(!e.cancelled)alert(e.message)}};
     if($('#a3Un'))$('#a3Un').onclick=()=>{A3N.clear();a35Draw(AC)};
   }
-  if(F.tab==='x'){const {A0,A1,OV,G,nm}=a3Pend(R,F),S=v=>v.reduce((q,x)=>q+x,0),f2=v=>Math.abs(v)>0.004?fmt2(v):'<span class=mut>–</span>',cu=x=>A3N.get(x.k)||x;
+  if(F.tab==='x'){const {A0,A1,OV,G,nm}=a3Pend(R,F);{const ok=new Set([...A0,...A1].map(x=>x.k));for(const k of [...A3RV.keys()])if(!ok.has(k))A3RV.delete(k)} /* chỉ giữ dòng đã chọn thuộc bộ lọc đối tượng / khoản mục đang xem */ const S=v=>v.reduce((q,x)=>q+x,0),f2=v=>Math.abs(v)>0.004?fmt2(v):'<span class=mut>–</span>',cu=x=>A3N.get(x.k)||x;
     if(!['all','a0','a1','ov'].includes(F.xs))F.xs='all';
     const t0=S(A0.map(x=>x.open)),t1=S(A1.map(x=>x.open)),tv=S(OV.map(x=>-x.open)),by=k=>(z=>({all:z,a0:z.filter(o=>o.a0n),a1:z.filter(o=>o.a1n),ov:z.filter(o=>o.ovn)})[k])(G);
     const mt=x=>(x.alloc||[]).map(z=>`${esc(z.doc||'')} <span class=mut>${a3per(z)}</span> ${fmt2(z.a)}`).join('<br>');
@@ -7368,7 +7368,7 @@ function a35Draw(AC){const H=$('#a3Body'),R=A3R,F=A3F,q=fqNz(F.q||''),hit=x=>(!F
     ['#a3RvD','#a3RvP','#a3RvK'].forEach(s=>$(s).onchange=rvOpt);
     if($('#a3RvClr'))$('#a3RvClr').onclick=()=>{A3RV.clear();a35Draw(AC)};
     $('#a3RvGo').onclick=async()=>{rvOpt();if(!A3RVO.date)return alert('Chọn ngày hạch toán của bản huỷ trích');const items=[...A3RV.values()].map(x=>({id:x.id,rev:x.open}));
-      try{const r=await api.a35RevErp(items,{date:A3RVO.date,prefix:A3RVO.prefix,keepDoc:A3RVO.keepDoc,dept:'VTL_Finance Dept.',docType:'GL Journal (Sub)'});if(r)alert(`Đã xuất ${num(r.docs)} phiếu huỷ trích (${num(r.lines)} dòng), tổng ${fmt2(-r.total)}:\n${r.file}`)}catch(e){alert(e.message)}};
+      try{const r=await api.a35RevErp(items,{date:A3RVO.date,prefix:A3RVO.prefix,keepDoc:A3RVO.keepDoc,dept:'VTL_Finance Dept.',docType:'GL Journal (Sub)'});if(r){alert(`Đã xuất ${num(r.docs)} phiếu huỷ trích (${num(r.lines)} dòng), tổng ${fmt2(-r.total)}:\n${r.file}`);A3RV.clear();a35Draw(AC)}}catch(e){alert(e.message)}};
   }
   if(F.tab==='c'){const C=[...R.partners].filter(hit).sort((a,b)=>Math.abs(b.diff)-Math.abs(a.diff)||b.flags.length-a.flags.length||Math.abs(b.tb)-Math.abs(a.tb));
     T.innerHTML=`<div class="hint" style="margin-bottom:8px">Số dư theo phân tích = còn lại chưa huỷ − huỷ vượt. Phải bằng số dư Có 335 trên Trial balance của từng đối tượng; cột "Còn lại theo bút toán" khác "Số dư" khi có huỷ vượt (huỷ nhiều hơn trích) – cần kiểm tra hạch toán.</div>
