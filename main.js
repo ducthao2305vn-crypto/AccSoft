@@ -342,7 +342,7 @@ async function init() {
     if (canceled) return null;
     fs.writeFileSync(filePath, R.XLSX.write(R.reversalErpBook(lines, { ...o, byDoc: true, keepDoc: o.keepDoc !== false, sheet: 'Adjust' }), { type: 'buffer', bookType: 'biff8' }));
     log.info(`Xuất file huỷ trích 335 ${filePath}: ${lines.length} dòng`); shell.showItemInFolder(filePath);
-    return { file: filePath, lines: lines.length, docs: new Set(lines.map(r => r.doc)).size, total: lines.reduce((s, r) => s + r.rev, 0) }; });
+    return { file: filePath, lines: lines.length, docs: new Set(lines.map(r => r.doc)).size, total: lines.filter(r => !r.tax).reduce((s, r) => s + r.rev, 0), tax: lines.filter(r => r.tax).length, taxAmt: lines.filter(r => r.tax).reduce((s, r) => s + r.rev, 0) }; });
   handle('report:reversalErp', async (_e, keys, o) => {
     const lines = await qa('reversalLines', keys, o.acc335 || '');
     if (!lines.length) throw new Error('Các khoản đã chọn không còn số trích treo để huỷ.');

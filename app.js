@@ -7368,7 +7368,7 @@ function a35Draw(AC){const H=$('#a3Body'),R=A3R,F=A3F,q=fqNz(F.q||''),hit=x=>(!F
     ['#a3RvD','#a3RvP','#a3RvK'].forEach(s=>$(s).onchange=rvOpt);
     if($('#a3RvClr'))$('#a3RvClr').onclick=()=>{A3RV.clear();a35Draw(AC)};
     $('#a3RvGo').onclick=async()=>{rvOpt();if(!A3RVO.date)return alert('Chọn ngày hạch toán của bản huỷ trích');const items=[...A3RV.values()].map(x=>({id:x.id,rev:x.open}));
-      try{const r=await api.a35RevErp(items,{date:A3RVO.date,prefix:A3RVO.prefix,keepDoc:A3RVO.keepDoc,dept:'VTL_Finance Dept.',docType:'GL Journal (Sub)'});if(r){alert(`Đã xuất ${num(r.docs)} phiếu huỷ trích (${num(r.lines)} dòng), tổng ${fmt2(-r.total)}:\n${r.file}`);A3RV.clear();a35Draw(AC)}}catch(e){alert(e.message)}};
+      try{const r=await api.a35RevErp(items,{date:A3RVO.date,prefix:A3RVO.prefix,keepDoc:A3RVO.keepDoc,dept:'VTL_Finance Dept.',docType:'GL Journal (Sub)'});if(r){alert(`Đã xuất ${num(r.docs)} phiếu huỷ trích (${num(r.lines)} dòng), tổng huỷ trích ${fmt2(-r.total)}${r.tax?`\nKèm ${num(r.tax)} dòng thuế (TK 333) cùng số chứng từ: ${fmt2(-r.taxAmt)}`:''}:\n${r.file}`);A3RV.clear();a35Draw(AC)}}catch(e){alert(e.message)}};
   }
   if(F.tab==='c'){const C=[...R.partners].filter(hit).sort((a,b)=>Math.abs(b.diff)-Math.abs(a.diff)||b.flags.length-a.flags.length||Math.abs(b.tb)-Math.abs(a.tb));
     T.innerHTML=`<div class="hint" style="margin-bottom:8px">Số dư theo phân tích = còn lại chưa huỷ − huỷ vượt. Phải bằng số dư Có 335 trên Trial balance của từng đối tượng; cột "Còn lại theo bút toán" khác "Số dư" khi có huỷ vượt (huỷ nhiều hơn trích) – cần kiểm tra hạch toán.</div>
