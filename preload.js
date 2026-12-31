@@ -102,6 +102,7 @@ contextBridge.exposeInMainWorld('api', {
   uePrices: mode => ipcRenderer.invoke('ue:prices', mode),
   bdImport: () => ipcRenderer.invoke('bd:import'),
   erImport: () => ipcRenderer.invoke('er:import'),
+  stImport: () => ipcRenderer.invoke('st:import'),
   ueExport: (asOf, gran) => ipcRenderer.invoke('ue:export', asOf, gran),
   llImport: () => ipcRenderer.invoke('ll:import'),
   advReconBook: (keys, o) => ipcRenderer.invoke('adv:reconBook', keys, o),

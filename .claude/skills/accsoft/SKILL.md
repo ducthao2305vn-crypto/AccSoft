@@ -936,3 +936,5 @@ await p.evaluate(()=>window.api.q('stats'));
 - 5.88.2: bankdocs trùng: dk = amt|bank|nt(descr) giữ số; pk bỏ số ⇒ SIM (giống mẫu, numDiff). D chỉ cùng trạng thái fail; khác fail ⇒ RT (chuyển lại). Trả dupTxt, dupRe, rel, descrs, reimb. app: bdCmp drawer tô từ khác, link data-bdcmp.
 
 - 5.88.3: expreports trùng: dk = kind|amt|nt(descr) giữ số, pk bỏ số (SIM); rej = !Completed hoặc VO denied/not approved ⇒ D cùng rej, RT khác rej (lập lại). cat R4 thay OK/WAIT khi có D; trả dup, rel, descrs. Completed + VO not approved + chưa Reimb ⇒ D2. app: ERGRP.DUP, erCmp, cột/Excel Nghi trùng.
+
+- 5.89.0: engine/statements.js (bảng stmts khoá k = Document No, trùng số ⇒ doc#n; stmts_imp; settings stmt_cfg {acc,full,min}, stmt_adj {k:{ex,add}} theo document_no). Dò: toks bỏ STOP, idf trên bút toán chi phí ≥ ngày tờ trình sớm nhất; direct = số tờ trình (alnum, bỏ tiền tố vtl) / số bản cứng có số; mã chữ+số phải khớp; gán tham lam theo điểm (trùng số tiền +0.3), không vượt 105% tổng (trừ direct). Trang stmt: vTT, TTF lsF ttPick, id tt* (tránh trùng trang staff dùng STF/stPick/vST).

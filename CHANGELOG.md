@@ -1,5 +1,13 @@
 # Lịch sử phiên bản
 
+## 5.89.0
+- Trang mới **Kiểm soát tờ trình** (Sổ sách & phân tích): nạp file danh mục tờ trình (Statement); nạp lại thì cập nhật theo số tờ trình (số trùng nhưng nội dung khác được giữ riêng).
+  - Cảnh báo xoá: tờ trình **chưa Completed** (chưa PO), **VOffice Denied**; tờ trình **VOffice chưa phê duyệt** (Not Signed / Processing, quá N ngày tô đỏ).
+  - Tờ trình **đã Approved, chưa Finished**: dò bút toán **chi phí sau ngày tờ trình** (TK Nợ cấu hình được, mặc định 6, 8, 211, 213, 241, 242, 1531, 1534; bỏ khấu hao / phân bổ / kết chuyển) theo **số tờ trình ghi trong diễn giải** hoặc **từ khoá hiếm** của nội dung (mã xe / mã trạm phải khớp; cùng phòng ban cộng điểm). Mỗi chứng từ hạch toán chỉ gán 1 tờ trình, ưu tiên điểm cao, không vượt số tiền tờ trình.
+  - Kết quả: **Đã chi đủ – chưa Finished** (≥ 90 %, cấu hình được) ⇒ cảnh báo chuyển Finished; **Đã chi một phần**; **Đã duyệt – chưa thanh toán** (danh sách, đánh dấu quá hạn clear).
+  - Bấm số đã chi: xem các chứng từ đã gán (tô vàng từ khớp), **Loại** chứng từ gán sai, **Gắn** chứng từ gợi ý hoặc nhập số chứng từ – điều chỉnh khoá theo số chứng từ, giữ khi nạp lại.
+  - Tổng hợp theo phòng ban, nút **Nhắc** (nội dung nhắc từng phòng), Excel (cần xử lý, chưa thanh toán, theo phòng ban, chứng từ đã gán, tất cả).
+
 ## 5.88.3
 - **Kiểm soát Expense Report – phát hiện bảng nghi trùng** (cùng cách với chứng từ chuyển tiền): cùng loại, cùng số tiền và diễn giải **giống hệt kể cả phần số** (ngày, kỳ, số hợp đồng, số tờ trình) ⇒ nghi trùng; bảng đã duyệt bình thường chuyển sang mục mới "Đã duyệt – nghi trùng bảng khác", các mục khác ghi thêm "trùng nội dung với …" (kèm cùng / khác Reimbursement).
   - Chỉ khác phần số (kỳ 21/11 – 05/12 và 06/12 – 20/12, mã trạm…) ⇒ khoản khác nhau, ghi chú "giống mẫu – khác …".
