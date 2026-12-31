@@ -1,5 +1,8 @@
 # Lịch sử phiên bản
 
+## 5.90.3
+- Sửa cách kèm bút toán thuế khi **xuất huỷ trích 335** (thay cho 5.90.2): không lấy theo TK 333 nữa. Khi chọn bút toán trích của một đối tượng, file tự kèm **mọi dòng trích 335 còn mở cùng số chứng từ thuộc đối tượng / khoản mục khác** (vd dòng Nợ 642 / Có 3358 đối tượng Tax của cùng chứng từ), dù đang lọc theo đối tượng khác – huỷ trọn chứng từ. Nút xuất ghi rõ "kèm n dòng cùng chứng từ của đối tượng khác", di chuột để xem chi tiết.
+
 ## 5.90.2
 - **Trích trước 335 – xuất huỷ trích kèm bút toán thuế cùng số chứng từ** (thuế nhà thầu, thường ở đối tượng Tax): huỷ là huỷ cả chứng từ, nên file Adjust tự thêm mọi dòng có TK 333 của các số chứng từ đã chọn, số tiền âm toàn bộ, nằm cùng phiếu với bút toán gốc.
   - Thuế ghi Nợ 335 / Có 333x (trừ thẳng vào số trích): dòng trích được huỷ đủ số gốc (cộng lại phần thuế đã trừ) để cả chứng từ về 0; thuế ghi Nợ 6xx / Có 333x: huỷ thêm dòng thuế.

@@ -952,3 +952,5 @@ await p.evaluate(()=>window.api.q('stats'));
 - 5.90.1: acr335 tab x: A3RV cắt theo A0/A1 của bộ lọc hiện tại mỗi lần vẽ; xoá A3RV sau khi xuất thành công.
 
 - 5.90.2: a35RevLines: thêm dòng TK 333 cùng document_no (tax:true, rev = amount, huỷ toàn bộ); thuế Nợ 335 cùng doc ⇒ cộng lại vào rev dòng trích cùng doc + TK (ưu tiên cùng đối tượng), trần = số gốc. main trả tax/taxAmt.
+
+- 5.90.3: bỏ kèm dòng TK 333 ở a35RevLines; thay bằng a3RvExtra() phía app: dòng trích (a>0, open>0) cùng doc trong A3R.all (không lọc) chưa chọn ⇒ thêm vào items khi xuất.

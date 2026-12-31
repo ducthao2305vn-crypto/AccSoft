@@ -694,17 +694,7 @@ function make(db) {
     for (let i = 0; i < ids.length; i += 500) { const c = ids.slice(i, i + 500);
       out.push(...all(`SELECT id, document_no doc, account_date d, due_date due, acc_debit_name drName, acc_credit_name crName, acc_debit dr, acc_credit cr, amount a, partner_debit bp, partner_credit bpCr, type_of_cost t,
         description ds, description_parent dsp, department dept, department_sub deptSub, group_cost grpCost, services, location, project, currency FROM entries WHERE id IN (${c.map(() => '?').join(',')})`, ...c)); }
-    // bút toán thuế (nhà thầu…) cùng số chứng từ: huỷ cả chứng từ ⇒ kèm mọi dòng có TK 333 của các chứng từ đã chọn, huỷ toàn bộ số tiền
-    const docs = [...new Set(out.map(r => r.doc).filter(Boolean))], tax = [];
-    for (let i = 0; i < docs.length; i += 500) { const c = docs.slice(i, i + 500);
-      tax.push(...all(`SELECT id, document_no doc, account_date d, due_date due, acc_debit_name drName, acc_credit_name crName, acc_debit dr, acc_credit cr, amount a, partner_debit bp, partner_credit bpCr, type_of_cost t,
-        description ds, description_parent dsp, department dept, department_sub deptSub, group_cost grpCost, services, location, project, currency FROM entries
-        WHERE document_no IN (${c.map(() => '?').join(',')}) AND (acc_debit LIKE '333%' OR acc_credit LIKE '333%') AND amount<>0`, ...c).filter(r => !M.has(r.id)).map(r => ({ ...r, rev: Math.round(r.a * 100) / 100, tax: true }))); }
-    // bút toán thuế ghi Nợ 335 (trừ thẳng vào số trích) cùng chứng từ đã làm giảm số còn lại của dòng trích ⇒ huỷ kèm thì dòng trích phải huỷ đủ phần đó
-    const R0 = out.map(r => ({ ...r, rev: M.get(r.id) }));
-    for (const t of tax) if (String(t.dr || '').startsWith('335')) { const c = R0.filter(r => r.doc === t.doc && r.cr === t.dr), g = c.find(r => r.bpCr === t.bp && r.rev < r.a - 0.005) || c.find(r => r.rev < r.a - 0.005);
-      if (g) g.rev = Math.round(Math.min(g.a, g.rev + t.a) * 100) / 100; }
-    return R0.concat(tax).map(r => ({ ...r, drName: r.drName || r.dr, crName: r.crName || r.cr })).sort((p, q) => String(p.doc).localeCompare(String(q.doc)) || !!p.tax - !!q.tax || p.id - q.id); }
+    return out.map(r => ({ ...r, rev: M.get(r.id), drName: r.drName || r.dr, crName: r.crName || r.cr })).sort((p, q) => String(p.doc).localeCompare(String(q.doc)) || p.id - q.id); }
   function reversalLines(keys, acc = '') {
     const want = new Set(keys), out = [];
     for (const g of require('./accrual').match(all, { acc }).groups) {
