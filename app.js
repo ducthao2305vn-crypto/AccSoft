@@ -156,7 +156,11 @@ function moreMenu(sec){const ids=MOREMENU[sec],S=document.getElementById(sec);if
   B.forEach(b=>w.lastChild.appendChild(b))}
 document.addEventListener('click',e=>{if(!e.target.closest('.moremenu'))document.querySelectorAll('.mm-pop').forEach(x=>x.classList.add('hide'))});
 for(const sec of Object.keys(MOREMENU)){const el=document.getElementById(sec);if(el){let q=0;new MutationObserver(()=>{if(q)return;q=requestAnimationFrame(()=>{q=0;try{moreMenu(sec)}catch{}})}).observe(el,{childList:true,subtree:true})}}
-async function go(p){
+// Giữ trang: chuyển qua lại bằng menu / thanh tab nhóm thì trang đã mở hiện lại ngay (không tải lại) nếu dữ liệu chưa đổi (không có ghi / import)
+// và kỳ làm việc chung không đổi. Bấm lại mục menu của trang đang mở = tải lại.
+const KEEP={};
+async function go(p,o={}){
+  const _ep=o.keep&&api.qEpoch?await api.qEpoch().catch(()=>null):null,_same=PAGE===p;
   // chuyển trang: đóng cửa sổ chi tiết của trang cũ (hỏi lại nếu đang có thay đổi chưa lưu)
   {const D=document.getElementById('drawer');if(D&&!D.classList.contains('hide')){const dirty=/chưa lưu|Có thay đổi chưa/i.test([...D.querySelectorAll('.mut,span,#ccSt,#eaSt')].filter(e=>e.offsetParent&&!e.children.length).map(e=>e.textContent).join('|'));
     if(dirty&&!await ask('Cửa sổ chi tiết đang có thay đổi chưa lưu. Rời trang và bỏ các thay đổi này?'))return;closeDetail()}}
@@ -166,15 +170,18 @@ async function go(p){
   try{if(p!=='overview')ls.set('navRecent',[p,...NAVX.rec().filter(x=>x!==p)].slice(0,8));navExtra()}catch{}
   $$('.content>section').forEach(s=>s.classList.toggle('hide',s.id!==p));
   $('#pTitle').textContent=TITLES[p][0];$('#pSub').textContent=TITLES[p][1];$('#pSub').title=TITLES[p][1];$('#content').scrollTop=0;
-  try{gpApply(p)}catch{}
-  await loadWith(p,$('#'+p),VIEWS[p]);
-  try{if(staleFix())await VIEWS[p]();fltBtn()}catch{}
+  let _gp=false;try{_gp=gpApply(p)}catch{}
+  const _sec=$('#'+p);
+  if(o.keep&&!_same&&!_gp&&_ep!=null&&KEEP[p]===_ep&&_sec&&_sec.children.length){try{fltBtn()}catch{}}
+  else{delete KEEP[p];await loadWith(p,_sec,VIEWS[p]);
+    try{if(staleFix())await VIEWS[p]();fltBtn()}catch{}
+    if(o.keep||KEEP[p]===undefined){const e2=api.qEpoch?await api.qEpoch().catch(()=>null):null;if(e2!=null&&PAGE===p)KEEP[p]=e2}}
   try{gpBar()}catch{}
   try{hubRemember(p);hubBuild()}catch{}
 }
 $('#sideRv').onclick=()=>go('errors');
 document.addEventListener('click',e=>{const k=e.target.closest('[data-gg]');if(k){FIL={group:k.dataset.gg,status:k.closest('#ovKpi')?'open':undefined};OFF=0;go('errors')}});
-$('#nav').onclick=e=>{const b=e.target.closest('[data-p]');if(b)go(b.dataset.p)};
+$('#nav').onclick=e=>{const b=e.target.closest('[data-p]');if(b)go(b.dataset.p,{keep:true})};
 document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)go(g.dataset.go);if(e.target.closest('[data-act=import]'))doImport()});
 /* ---------- Kỳ rà soát lỗi ---------- */
 const QN=m=>Math.floor((+m.slice(5)-1)/3)+1;
@@ -7038,7 +7045,7 @@ const GPA={
     get:()=>({from:`${BPF.year}-${String(BPF.from).padStart(2,'0')}`,to:`${BPF.year}-${String(BPF.to).padStart(2,'0')}`})},
   fin:{set:g=>{FP.mode=g.mode;FP.pm=g.to;FP.pq=`${g.to.slice(0,4)}-Q${Math.floor((+g.to.slice(5)-1)/3)+1}`;FP.py=g.to.slice(0,4);FP.from=g.from;FP.to=g.to;gpS(FP,'finPick')},get:()=>({from:FP.from||'',to:FP.to||''})},
 };
-function gpApply(p){if(!GP||!GP.to||!GPA[p]||GPSEEN[p]===GP.v)return;try{GPA[p].set(GP);GPSEEN[p]=GP.v;ls.set('gPerSeen',GPSEEN)}catch(e){console.warn('gpApply',p,e)}}
+function gpApply(p){if(!GP||!GP.to||!GPA[p]||GPSEEN[p]===GP.v)return false;try{GPA[p].set(GP);GPSEEN[p]=GP.v;ls.set('gPerSeen',GPSEEN);return true}catch(e){console.warn('gpApply',p,e)}return false}
 function gpDiff(p){if(!GP||!GP.to||!GPA[p])return false;try{const r=GPA[p].get();if(r.y!=null)return r.y!==GP.to.slice(0,4);if(r.from!=null&&r.from!==''&&r.from!==GP.from)return true;return !!r.to&&r.to!==GP.to}catch{return false}}
 let GPMS=[];
 function gpBar(){let w=document.getElementById('gpW');const t=document.getElementById('btnColAll');if(!t)return;
@@ -7128,9 +7135,9 @@ function hubMark(){const h=hubOf(PAGE);document.querySelectorAll('#nav [data-hub
   let B=document.getElementById('hubBar');const C=$('#content');if(!C)return;if(!B){B=document.createElement('div');B.id='hubBar';C.insertBefore(B,C.firstChild)}
   if(!h){B.style.display='none';return}const Hd=new Set(NAVC().hidden),L=h.pages.filter(p=>!Hd.has(p)||p===PAGE);
   B.style.display='';B.innerHTML=`<div class="card" data-ck="1" style="padding:8px 16px 0;margin-bottom:16px"><div class="navlbl">${esc(h.n)}</div><div class="navtabs">${L.map(p=>`<button data-hp="${p}" class="${p===PAGE?'on':''}" title="${esc(TITLES[p][1]||'')}">${esc(HUBLBL[p]||TITLES[p][0])}</button>`).join('')}</div></div>`;
-  B.querySelectorAll('[data-hp]').forEach(b=>b.onclick=()=>go(b.dataset.hp))}
+  B.querySelectorAll('[data-hp]').forEach(b=>b.onclick=()=>go(b.dataset.hp,{keep:true}))}
 document.addEventListener('click',e=>{const b=e.target.closest('#nav [data-hub]');if(!b)return;e.stopPropagation();const h=HUBS.find(x=>x.k===b.dataset.hub),Hd=new Set(NAVC().hidden),last=ls.get('hubLast',{})[h.k];
-  go(h.pages.includes(last)&&!Hd.has(last)?last:(h.pages.find(p=>!Hd.has(p))||h.pages[0]))},true);
+  go(h.pages.includes(last)&&!Hd.has(last)?last:(h.pages.find(p=>!Hd.has(p))||h.pages[0]),{keep:true})},true);
 // nhớ trang con mở gần nhất của mỗi nhóm
 function hubRemember(p){const h=HUBS.find(x=>x.pages.includes(p));if(!h)return;const o=ls.get('hubLast',{});o[h.k]=p;ls.set('hubLast',o)}
 // Tuỳ chỉnh menu: tắt / bật gộp, ẩn trang không dùng (vẫn mở được bằng tìm chức năng Ctrl+P)

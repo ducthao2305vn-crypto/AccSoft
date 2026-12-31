@@ -1,5 +1,11 @@
 # Lịch sử phiên bản
 
+## 5.91.0
+- **Giữ trang đã mở khi chuyển qua lại**: chuyển trang bằng menu bên trái hoặc thanh tab của nhóm trang (vd Kiểm soát chuyển tiền / Tờ trình / Expense Report), trang đã mở hiện lại **ngay lập tức** với nguyên bộ lọc, thẻ, cuộn bảng đang xem – không tải và vẽ lại từ đầu.
+  - Tự tải lại khi dữ liệu đã đổi (import, lưu điều chỉnh, ghi bất kỳ ở trang khác) hoặc kỳ làm việc chung đổi.
+  - Muốn tải lại thủ công: bấm lại mục menu / tab của chính trang đang mở.
+  - Các liên kết nhảy trang kèm bộ lọc (vd bấm nhóm lỗi ở Tổng quan) vẫn tải lại như cũ.
+
 ## 5.90.3
 - Sửa cách kèm bút toán thuế khi **xuất huỷ trích 335** (thay cho 5.90.2): không lấy theo TK 333 nữa. Khi chọn bút toán trích của một đối tượng, file tự kèm **mọi dòng trích 335 còn mở cùng số chứng từ thuộc đối tượng / khoản mục khác** (vd dòng Nợ 642 / Có 3358 đối tượng Tax của cùng chứng từ), dù đang lọc theo đối tượng khác – huỷ trọn chứng từ. Nút xuất ghi rõ "kèm n dòng cùng chứng từ của đối tượng khác", di chuột để xem chi tiết.
 

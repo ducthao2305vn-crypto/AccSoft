@@ -6,6 +6,7 @@ contextBridge.exposeInMainWorld('api', {
   logError: (msg, stack) => ipcRenderer.invoke('log:renderer', msg, stack),
   openLogs: () => ipcRenderer.invoke('log:open'),
   info: () => ipcRenderer.invoke('app:info'),
+  qEpoch: () => ipcRenderer.invoke('q:epoch'),
   pickAndImport: () => ipcRenderer.invoke('import:pick'),
   pickAndEnrich: () => ipcRenderer.invoke('enrich:pick'),
   importFiles: files => ipcRenderer.invoke('import:files', files.map(f => webUtils.getPathForFile(f))),

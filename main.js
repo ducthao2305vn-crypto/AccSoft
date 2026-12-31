@@ -313,6 +313,7 @@ async function init() {
   Q = make(r.db);
   startQueryWorker();
   handle('q', (_e, name, ...args) => { if (!READ.includes(name) && !WRITE.includes(name)) throw new Error('Không hỗ trợ: ' + name); return qa(name, ...args); });
+  handle('q:epoch', () => qEpoch); // phiên bản dữ liệu: đổi mỗi khi có ghi / import → trang giữ sẵn biết khi nào phải tải lại
   handle('app:info', () => ({ version: app.getVersion(), dbFile, needRecheck: r.needRecheck, appDir: appDir(), ...dbInfo }));
   handle('db:openFolder', () => shell.showItemInFolder(dbFile));
   // mở file vừa xuất (chỉ file báo cáo đang tồn tại – không chạy chương trình)

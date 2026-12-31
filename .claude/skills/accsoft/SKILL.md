@@ -954,3 +954,5 @@ await p.evaluate(()=>window.api.q('stats'));
 - 5.90.2: a35RevLines: thêm dòng TK 333 cùng document_no (tax:true, rev = amount, huỷ toàn bộ); thuế Nợ 335 cùng doc ⇒ cộng lại vào rev dòng trích cùng doc + TK (ưu tiên cùng đối tượng), trần = số gốc. main trả tax/taxAmt.
 
 - 5.90.3: bỏ kèm dòng TK 333 ở a35RevLines; thay bằng a3RvExtra() phía app: dòng trích (a>0, open>0) cùng doc trong A3R.all (không lọc) chưa chọn ⇒ thêm vào items khi xuất.
+
+- 5.91.0: giữ trang – go(p,{keep:true}) từ #nav / hub tab / hub button: bỏ qua VIEWS[p]() nếu KEEP[p]===api.qEpoch() (main q:epoch = qEpoch, tăng ở mọi truy vấn ghi / invalidateQueries), gpApply trả false, section có nội dung, và p khác trang hiện tại (bấm lại = tải lại). Liên kết data-go/data-gg không keep.
