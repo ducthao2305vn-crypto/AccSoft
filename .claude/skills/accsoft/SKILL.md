@@ -932,3 +932,5 @@ await p.evaluate(()=>window.api.q('stats'));
 - 5.88.0: engine/expreports.js (bảng exp_reports khoá Document No, exp_reports_imp; kind adv/pay theo Document Type), main er:import (nhiều file, raw:false; dateParser tự nhận ngày/tháng theo cột), erReport/erSetIgn/erClear; trang erep vER (ERF lsF erPick). Duyệt = Document Status Completed + Reimbursement; so entries.document_no = Reimbursement (hoặc Record Reference); tổng Approved các bảng cùng Reimb. vs sum(amount) hoặc sum − dòng 333. staffKeys gom Accountant Email sai chính tả (tên trước dấu chấm, tiền tố, Levenshtein ≤ 2).
 
 - 5.88.1: worker finalize replace: open = mọi tháng nạp lại > max(ym) các tháng khác ⇒ carryOver(…, open) bỏ gstate (res.before null) ⇒ bỏ bước cross (affectedMonths + analyze toàn lịch sử). keep.open → main hiện ghi chú. Trước đó nút thắt: gstate ~60s + cross ~70s trên 1,1 triệu dòng.
+
+- 5.88.2: bankdocs trùng: dk = amt|bank|nt(descr) giữ số; pk bỏ số ⇒ SIM (giống mẫu, numDiff). D chỉ cùng trạng thái fail; khác fail ⇒ RT (chuyển lại). Trả dupTxt, dupRe, rel, descrs, reimb. app: bdCmp drawer tô từ khác, link data-bdcmp.

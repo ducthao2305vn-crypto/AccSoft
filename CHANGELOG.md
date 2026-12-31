@@ -1,5 +1,11 @@
 # Lịch sử phiên bản
 
+## 5.88.2
+- **Kiểm soát chứng từ chuyển tiền – nghi trùng so sánh nội dung chặt hơn**: chỉ coi là trùng khi cùng số tiền, ngân hàng và diễn giải **giống hệt kể cả phần số** (ngày, kỳ, số hợp đồng, số hoá đơn). Diễn giải chỉ khác phần số (vd. kỳ 01/08 – 31/08 và 01/09 – 30/09) ⇒ khoản khác nhau, chỉ ghi chú "giống mẫu – khác …".
+  - Bản chuyển lỗi và bản chuyển lại cùng nội dung ⇒ ghi "đã chuyển lại bằng …" / "là bản chuyển lại của …", không báo trùng.
+  - Trùng nội dung nhưng **khác số Reimbursement** ⇒ ghi rõ "nghi lập 2 bảng cho cùng khoản chi".
+  - Link **So sánh nội dung**: hiện diễn giải các chứng từ liên quan cạnh nhau, tô vàng chữ / số khác nhau. Excel thêm cột Liên quan.
+
 ## 5.88.1
 - **Nạp lại tháng đang làm nhanh hơn nhiều**: khi tháng nạp lại là tháng cuối cùng của sổ (chưa chốt), không chụp / tính lại quy tắc toàn cục cho toàn bộ các tháng trước – chỉ ghép bút toán cũ – mới, giữ điều chỉnh và phân tích bổ sung các dòng thêm / sửa của tháng đó (thử trên sổ 1,1 triệu dòng: 154 giây → 9 giây). Khi chốt tháng, chạy Phân tích lại toàn bộ để cập nhật cảnh báo liên tháng. Nạp lại tháng cũ vẫn tính lại đầy đủ như trước.
 

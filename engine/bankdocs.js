@@ -58,13 +58,21 @@ function make(db, all, get) {
     // sổ đã nạp: số tiền bút toán ngân hàng (112) theo số chứng từ; các tháng có dữ liệu
     const L = new Map(); for (const r of all(`SELECT document_no doc, sum(CASE WHEN acc_debit LIKE '112%' THEN amount ELSE 0 END) dr, sum(CASE WHEN acc_credit LIKE '112%' THEN amount ELSE 0 END) cr, count(*) n FROM entries WHERE ifnull(document_no,'')<>'' AND ifnull(acc_debit,'') NOT LIKE '911%' GROUP BY 1`)) L.set(r.doc, r);
     const months = new Set(all(`SELECT DISTINCT ym FROM entries`).map(r => r.ym)), lMax = (get(`SELECT max(account_date) m FROM entries`) || {}).m || '', inLedger = d => !!d && months.has(d.slice(0, 7)) && d <= lMax, age = d => d ? Math.max(0, Math.round((new Date(today) - new Date(d)) / 864e5)) : null;
-    // nghi trùng: cùng số tiền + ngân hàng + diễn giải (bỏ số), trong các chứng từ chưa hạch toán hoặc trùng với chứng từ đã hạch toán
-    const dk = r => `${r2(r.amt_conv)}|${s(r.bank)}|${s(r.descr).toLowerCase().replace(/\d+/g, '#').replace(/\s+/g, ' ')}`, dup = new Map();
-    for (const r of rows) if (r2(r.amt_conv) > 0) (dup.get(dk(r)) || dup.set(dk(r), []).get(dk(r))).push(r);
+    // nghi trùng: cùng số tiền + ngân hàng + diễn giải GIỐNG HỆT (giữ cả số: ngày, kỳ, số hợp đồng, số hoá đơn).
+    // Diễn giải chỉ khác phần số (vd. kỳ 01/08 – 31/08 và 01/09 – 30/09, phí ngày 02 và 10) ⇒ khoản khác nhau, không coi là trùng – chỉ ghi chú để tham khảo.
+    // Một bản chuyển lỗi (Transfer fail) và một bản chuyển lại cùng nội dung ⇒ là chuyển lại, không phải trùng.
+    const nt = t => s(t).toLowerCase().replace(/\s+/g, ' ').replace(/\s*([,.:;\-_/()$])\s*/g, '$1').trim();
+    const dk = r => `${r2(r.amt_conv)}|${s(r.bank)}|${nt(r.descr)}`, pk = r => `${r2(r.amt_conv)}|${s(r.bank)}|${nt(r.descr).replace(/\d+/g, '#')}`, dup = new Map(), sim = new Map();
+    for (const r of rows) if (r2(r.amt_conv) > 0) { (dup.get(dk(r)) || dup.set(dk(r), []).get(dk(r))).push(r); (sim.get(pk(r)) || sim.set(pk(r), []).get(pk(r))).push(r); }
+    const isFail = r => /fail/i.test(r.transfer), numDiff = (a, b) => { const A = nt(a).match(/[\d][\d/.\-,]*/g) || [], B = nt(b).match(/[\d][\d/.\-,]*/g) || [];
+      for (let i = 0; i < Math.max(A.length, B.length); i++) if (A[i] !== B[i]) return `${A[i] || '–'} ↔ ${B[i] || '–'}`; return ''; };
     const out = rows.map(r => { const posted = r.post === 'Posted' && r.docst === 'Completed', tr = s(r.transfer).toLowerCase(), succ = /success/.test(tr), fail = /fail/.test(tr), prog = /progress/.test(tr), ym = (r.acc_date || '').slice(0, 7);
       const le = L.get(r.doc) || (r.rec ? L.get(r.rec) : null), lAmt = le ? r2(Math.max(le.dr, le.cr)) : null, a = age(r.acc_date || r.tx_date); let cat, lst = '';
       if (le) lst = Math.abs(lAmt - r2(r.amt_conv)) < 0.5 || !lAmt ? 'Có trong sổ' : `Sổ ${lAmt.toLocaleString('en-US')}`; else lst = inLedger(r.acc_date) ? 'Không có trong sổ' : 'Chưa nạp sổ ngày này';
-      const D = (dup.get(dk(r)) || []).filter(x => x.doc !== r.doc);
+      const D = (dup.get(dk(r)) || []).filter(x => x.doc !== r.doc && isFail(x) === isFail(r)), RT = (dup.get(dk(r)) || []).filter(x => x.doc !== r.doc && isFail(x) !== isFail(r));
+      const SIM = (sim.get(pk(r)) || []).filter(x => x.doc !== r.doc && dk(x) !== dk(r)), dRe = D.filter(x => s(x.reimb) && s(r.reimb) && x.reimb !== r.reimb);
+      const dupTxt = D.length ? `trùng nội dung với ${D.slice(0, 3).map(x => x.doc + (s(x.reimb) && s(r.reimb) ? (x.reimb === r.reimb ? ' (cùng Reimbursement)' : ` (khác Reimbursement ${x.reimb} ↔ ${r.reimb} – nghi lập 2 bảng cho cùng khoản chi)`) : '')).join(', ')}` : '';
+      const note2 = [RT.length ? (isFail(r) ? `đã chuyển lại bằng ${RT.slice(0, 3).map(x => `${x.doc} (${s(x.transfer)})`).join(', ')}` : `là bản chuyển lại của ${RT.slice(0, 3).map(x => `${x.doc} (${s(x.transfer)})`).join(', ')} – không phải trùng`) : '', SIM.length ? `giống mẫu ${SIM.slice(0, 3).map(x => `${x.doc} nhưng khác ${numDiff(x.descr, r.descr)}`).join('; ')} – không coi là trùng` : ''].filter(Boolean).join(' · ');
       if (r.ign) cat = 'IGN';
       else if (succ && !posted) cat = 'S1'; else if (posted && fail) cat = 'S2';
       else if (posted && !le && inLedger(r.acc_date)) cat = 'S3'; else if (posted && le && lAmt && Math.abs(lAmt - r2(r.amt_conv)) >= 0.5) cat = 'S4';
@@ -73,8 +81,8 @@ function make(db, all, get) {
       else if (!r2(r.amt_conv) && !r2(r.amt)) cat = 'J3'; else if (/denied|reject/i.test(r.vo)) cat = 'J2'; else if (fail) cat = 'J1';
       else if (D.length) cat = 'J4'; else if (prog) cat = 'P1'; else cat = 'P2';
       const [label, sev, todo] = CAT[cat], lvl = cat === 'P2' ? (a >= oldD ? 2 : a >= warnD ? 1 : 0) : sev;
-      return { doc: r.doc, rec: r.rec, dept: r.dept, accDate: r.acc_date, txDate: r.tx_date, descr: r.descr, bank: r.bank, cur: r.cur, amt: r2(r.amt_conv || r.amt), transfer: r.transfer, resp: r.resp, post: r.post, docst: r.docst, vo: r.vo,
-        createdBy: r.created_by, updatedBy: r.updated_by, autoPay: r.auto_pay, autoCreated: r.auto_created, action: r.action, posted, cat, label, sev: lvl, todo: D.length && cat !== 'OK' && cat !== 'IGN' ? `${todo} · trùng với ${D.slice(0, 3).map(x => x.doc).join(', ')}` : todo, dup: D.map(x => x.doc), age: a,
+      return { doc: r.doc, rec: r.rec, reimb: r.reimb, dept: r.dept, accDate: r.acc_date, txDate: r.tx_date, descr: r.descr, bank: r.bank, cur: r.cur, amt: r2(r.amt_conv || r.amt), transfer: r.transfer, resp: r.resp, post: r.post, docst: r.docst, vo: r.vo,
+        createdBy: r.created_by, updatedBy: r.updated_by, autoPay: r.auto_pay, autoCreated: r.auto_created, action: r.action, posted, cat, label, sev: lvl, todo: [todo, D.length && cat !== 'OK' && cat !== 'IGN' ? dupTxt : ''].filter(Boolean).join(' · '), dup: D.map(x => x.doc), dupTxt, dupRe: dRe.length > 0, rel: note2, descrs: D.concat(SIM).slice(0, 4).map(x => ({ doc: x.doc, descr: x.descr, reimb: x.reimb, transfer: x.transfer, post: x.post })), age: a,
         ledger: lst, lAmt, ign: !!r.ign, note: r.note || '', gone: !!(last && r.last_seen < last.at && r.acc_date >= last.d_min && r.acc_date <= last.d_max) }; });
     const act = out.filter(x => !x.gone), bad = x => !['OK', 'IGN'].includes(x.cat), sm = L2 => r2(L2.reduce((q, x) => q + x.amt, 0)), c = k => act.filter(x => x.cat === k);
     const staff = [...new Set(act.map(x => x.createdBy || '(không rõ)'))].map(u => { const R = act.filter(x => (x.createdBy || '(không rõ)') === u), B = R.filter(bad);
