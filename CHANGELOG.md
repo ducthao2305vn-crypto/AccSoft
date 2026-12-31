@@ -1,5 +1,8 @@
 # Lịch sử phiên bản
 
+## 5.89.1
+- **Nạp lại = thay toàn bộ** cho Kiểm soát chứng từ chuyển tiền, Kiểm soát Expense Report, Kiểm soát tờ trình: chứng từ / bảng / tờ trình không còn trong file mới (đã xoá trên hệ thống) bị xoá khỏi dữ liệu, không còn sót số đã xoá. Expense Report thay theo từng loại (nạp file Expense Report không xoá ER Payment và ngược lại); chọn nhiều file một lần được tính là một lần nạp. Đánh dấu Bỏ qua / ghi chú của số còn tồn tại được giữ. Thông báo sau khi nạp ghi số đã xoá.
+
 ## 5.89.0
 - Trang mới **Kiểm soát tờ trình** (Sổ sách & phân tích): nạp file danh mục tờ trình (Statement); nạp lại thì cập nhật theo số tờ trình (số trùng nhưng nội dung khác được giữ riêng).
   - Cảnh báo xoá: tờ trình **chưa Completed** (chưa PO), **VOffice Denied**; tờ trình **VOffice chưa phê duyệt** (Not Signed / Processing, quá N ngày tô đỏ).

@@ -457,12 +457,12 @@ async function init() {
     if (canceled) return null; const wb = R.XLSX.read(fs.readFileSync(filePaths[0]), { type: 'buffer' }), aoa = R.XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' });
     return { ...(await qa('ueImportPrices', aoa, mode || 'merge')), file: path.basename(filePaths[0]) }; });
   handle('st:import', async () => { const { canceled, filePaths } = await dialog.showOpenDialog(win, { title: 'Chọn file danh mục tờ trình (Statement)', properties: ['openFile', 'multiSelections'], filters: [{ name: 'Excel / CSV', extensions: ['xls', 'xlsx', 'csv'] }] });
-    if (canceled) return null; const res = [];
-    for (const f of filePaths) { const wb = R.XLSX.read(fs.readFileSync(f), { type: 'buffer' }), aoa = R.XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '', raw: false }); res.push(await qa('stImport', aoa, path.basename(f))); }
+    if (canceled) return null; const res = [], batch = new Date().toISOString().slice(0, 19).replace('T', ' '); // cùng một lần nạp nhiều file
+    for (const f of filePaths) { const wb = R.XLSX.read(fs.readFileSync(f), { type: 'buffer' }), aoa = R.XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '', raw: false }); res.push(await qa('stImport', aoa, path.basename(f), batch)); }
     return res; });
   handle('er:import', async () => { const { canceled, filePaths } = await dialog.showOpenDialog(win, { title: 'Chọn file Expense Report / Expense Report Payment (chọn được nhiều file)', properties: ['openFile', 'multiSelections'], filters: [{ name: 'Excel / CSV', extensions: ['xls', 'xlsx', 'csv'] }] });
-    if (canceled) return null; const res = [];
-    for (const f of filePaths) { const wb = R.XLSX.read(fs.readFileSync(f), { type: 'buffer' }), aoa = R.XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '', raw: false }); res.push(await qa('erImport', aoa, path.basename(f))); }
+    if (canceled) return null; const res = [], batch = new Date().toISOString().slice(0, 19).replace('T', ' '); // cùng một lần nạp nhiều file
+    for (const f of filePaths) { const wb = R.XLSX.read(fs.readFileSync(f), { type: 'buffer' }), aoa = R.XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '', raw: false }); res.push(await qa('erImport', aoa, path.basename(f), batch)); }
     return res; });
   handle('bd:import', async () => { const { canceled, filePaths } = await dialog.showOpenDialog(win, { title: 'Chọn file chứng từ chuyển tiền (Document No, Transfer Status, Post Status, Document Status…)', filters: [{ name: 'Excel / CSV', extensions: ['xls', 'xlsx', 'csv'] }] });
     if (canceled) return null; const wb = R.XLSX.read(fs.readFileSync(filePaths[0]), { type: 'buffer', cellDates: true }), aoa = R.XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '', raw: true });

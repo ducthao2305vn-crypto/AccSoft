@@ -938,3 +938,5 @@ await p.evaluate(()=>window.api.q('stats'));
 - 5.88.3: expreports trùng: dk = kind|amt|nt(descr) giữ số, pk bỏ số (SIM); rej = !Completed hoặc VO denied/not approved ⇒ D cùng rej, RT khác rej (lập lại). cat R4 thay OK/WAIT khi có D; trả dup, rel, descrs. Completed + VO not approved + chưa Reimb ⇒ D2. app: ERGRP.DUP, erCmp, cột/Excel Nghi trùng.
 
 - 5.89.0: engine/statements.js (bảng stmts khoá k = Document No, trùng số ⇒ doc#n; stmts_imp; settings stmt_cfg {acc,full,min}, stmt_adj {k:{ex,add}} theo document_no). Dò: toks bỏ STOP, idf trên bút toán chi phí ≥ ngày tờ trình sớm nhất; direct = số tờ trình (alnum, bỏ tiền tố vtl) / số bản cứng có số; mã chữ+số phải khớp; gán tham lam theo điểm (trùng số tiền +0.3), không vượt 105% tổng (trừ direct). Trang stmt: vTT, TTF lsF ttPick, id tt* (tránh trùng trang staff dùng STF/stPick/vST).
+
+- 5.89.1: bankdocs / expreports / statements importAoa(aoa, file, batch): sau upsert DELETE dòng last_seen <> batch (ER theo kind của file); main er:import / st:import dùng chung batch cho nhiều file; trả del. Chỉ xoá khi file có ≥ 1 dòng.

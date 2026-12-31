@@ -36,12 +36,12 @@ function make(db, all, get) {
     first_seen TEXT, last_seen TEXT, src TEXT, ign INTEGER DEFAULT 0, note TEXT)`);
   db.exec(`CREATE TABLE IF NOT EXISTS exp_reports_imp (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT, file TEXT, kind TEXT, n INTEGER, d_min TEXT, d_max TEXT)`);
 
-  function importAoa(aoa, file) { const hi = aoa.findIndex(r => (r || []).some(c => nk(c) === 'documentno') && (r || []).some(c => nk(c) === 'documentstatus'));
+  function importAoa(aoa, file, batch) { const hi = aoa.findIndex(r => (r || []).some(c => nk(c) === 'documentno') && (r || []).some(c => nk(c) === 'documentstatus'));
     if (hi < 0) throw new Error(`${file || 'File'}: không thấy cột "Document No" / "Document Status" – kiểm tra file Expense Report`);
     const H = aoa[hi].map(nk), ix = {}; for (const [k, alts] of Object.entries(COLS)) ix[k] = H.findIndex(h => alts.includes(h));
     if (ix.reimb < 0) throw new Error(`${file || 'File'}: thiếu cột Reimbursement`);
     const body = aoa.slice(hi + 1), g = (r, k) => ix[k] >= 0 ? r[ix[k]] : null, pd = dateParser(body.map(r => g(r, 'expDate'))), pv = dateParser(body.map(r => g(r, 'voDate')));
-    const at = new Date().toISOString().slice(0, 19).replace('T', ' '); let n = 0, dmin = '', dmax = '', kinds = new Set();
+    const at = s(batch) || new Date().toISOString().slice(0, 19).replace('T', ' '); let n = 0, del = 0, dmin = '', dmax = '', kinds = new Set();
     const up = db.prepare(`INSERT INTO exp_reports (doc, kind, dtype, dept, requester, exp_date, req_email, acc_email, adv, descr, budget, reimb, docst, action, amt, tax, unapp, app, vo, reason, vo_ref, vo_date, created_by, updated_by, processed, auto_created, rec_ref, first_seen, last_seen, src)
       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(doc) DO UPDATE SET kind=excluded.kind, dtype=excluded.dtype, dept=excluded.dept, requester=excluded.requester, exp_date=excluded.exp_date, req_email=excluded.req_email,
       acc_email=excluded.acc_email, adv=excluded.adv, descr=excluded.descr, budget=excluded.budget, reimb=excluded.reimb, docst=excluded.docst, action=excluded.action, amt=excluded.amt, tax=excluded.tax, unapp=excluded.unapp, app=excluded.app,
@@ -52,8 +52,10 @@ function make(db, all, get) {
           num(g(r, 'amt')), num(g(r, 'tax')), num(g(r, 'unapp')), ix.app >= 0 ? num(g(r, 'app')) : num(g(r, 'amt')), s(g(r, 'vo')), s(g(r, 'reason')), s(g(r, 'voRef')), pv(g(r, 'voDate')), s(g(r, 'createdBy')), s(g(r, 'updatedBy')),
           s(g(r, 'processed')), s(g(r, 'autoCreated')), s(g(r, 'recRef')), at, at, file || '');
         n++; if (d) { if (!dmin || d < dmin) dmin = d; if (!dmax || d > dmax) dmax = d; } }
+      // nạp lại = thay toàn bộ: xoá bảng cùng loại (Expense Report / ER Payment) không còn trong file (đã xoá trên hệ thống)
+      if (n) for (const k of kinds) del += db.prepare(`DELETE FROM exp_reports WHERE kind=? AND ifnull(last_seen,'')<>?`).run(k, at).changes;
       db.prepare(`INSERT INTO exp_reports_imp (at, file, kind, n, d_min, d_max) VALUES (?,?,?,?,?,?)`).run(at, file || '', [...kinds].join(','), n, dmin, dmax); db.exec('COMMIT'); } catch (e) { db.exec('ROLLBACK'); throw e; }
-    if (!n) throw new Error(`${file || 'File'}: không có dòng nào`); return { n, dmin, dmax, file, kinds: [...kinds] }; }
+    if (!n) throw new Error(`${file || 'File'}: không có dòng nào`); return { n, del, dmin, dmax, file, kinds: [...kinds] }; }
   function setIgn(o = {}) { const docs = [].concat(o.docs || []).map(s).filter(Boolean); if (!docs.length) throw new Error('Chưa chọn bảng'); const st = db.prepare(`UPDATE exp_reports SET ign=?, note=? WHERE doc=?`); for (const d of docs) st.run(o.ign ? 1 : 0, s(o.note), d); return docs.length; }
   function clear() { db.exec(`DELETE FROM exp_reports; DELETE FROM exp_reports_imp;`); return true; }
 
