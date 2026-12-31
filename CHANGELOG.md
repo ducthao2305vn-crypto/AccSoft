@@ -1,5 +1,10 @@
 # Lịch sử phiên bản
 
+## 5.88.0
+- Trang mới **Kiểm soát Expense Report** (Sổ sách & phân tích): nạp file Expense Report (thanh toán nội bộ / hoàn ứng) và Expense Report Payment (thanh toán đối tác, chuyển theo danh sách) – chọn nhiều file một lần, nạp lại thì cập nhật theo số bảng.
+  - Phân loại: **chưa duyệt** (tuổi theo Expense Date, cảnh báo quá N ngày), bị từ chối / số tiền 0, **đã duyệt nhưng chưa có số Reimbursement**, **đã duyệt nhưng Reimbursement chưa có trong sổ** (so với Document No dữ liệu hạch toán, chỉ báo khi sổ đã nạp tới ngày đó), **lệch số tiền** (tổng Approved Amount các bảng cùng Reimbursement so với tổng bút toán của chứng từ, có xét phần thuế), đã ghi sổ.
+  - Tổng hợp theo **kế toán duyệt** (gom các cách ghi sai email Accountant Email về một người) hoặc **phòng ban nhập bảng**; nút **Nhắc** tạo nội dung nhắc nhở liệt kê từng bảng; Bỏ qua bảng đã biết; Excel (cần xử lý, theo kế toán, theo phòng ban, mỗi kế toán một sheet, tất cả).
+
 ## 5.87.0
 - Trang mới **Kiểm soát chứng từ chuyển tiền** (Sổ sách & phân tích): nạp file chứng từ chuyển tiền xuất từ hệ thống (.xls / .xlsx: Document No, Transfer Status, Post Status, Document Status, VOffice Status, Created By…) – độc lập với dữ liệu hạch toán, nạp lại thì cập nhật theo số chứng từ.
   - Phân loại từng chứng từ: **đã chuyển tiền – chưa hạch toán**; **đã hạch toán – chuyển tiền thất bại**; đã hạch toán nhưng **nghi trùng** / **không có trong sổ** / **lệch số tiền** với sổ đã nạp (đối chiếu số chứng từ hoặc Document Record với bút toán TK 112); **rác cần huỷ** (chuyển thất bại chưa hạch toán, VOffice từ chối, số tiền 0, trùng); **treo** chưa chuyển chưa hạch toán (tuổi theo ngày, cảnh báo quá N ngày); đang chuyển.
