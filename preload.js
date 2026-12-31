@@ -116,6 +116,7 @@ contextBridge.exposeInMainWorld('api', {
   finXlsx: p => ipcRenderer.invoke('report:fin', p),
   accrueErp: (items, o) => ipcRenderer.invoke('report:accrueErp', items, o),
   reversalErp: (keys, o) => ipcRenderer.invoke('report:reversalErp', keys, o),
+  a35RevErp: (items, o) => ipcRenderer.invoke('report:a35RevErp', items, o),
   accrualXlsx: (f, t, a) => ipcRenderer.invoke('report:accrual', f, t, a),
   openDbFolder: () => ipcRenderer.invoke('db:openFolder'),
   openFile: (f, folder) => ipcRenderer.invoke('file:open', f, !!folder),

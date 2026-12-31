@@ -1,5 +1,11 @@
 # Lịch sử phiên bản
 
+## 5.90.0
+- **Trích trước 335 → tạo bản huỷ trích (sheet Adjust) để import lại ERP**: ở thẻ "Cần xử lý", tích chọn bút toán trích chưa huỷ / huỷ một phần (chọn 1 dòng = cả số chứng từ, có ô chọn tất cả), chọn ngày hạch toán → **Xuất file huỷ trích (.xls)**.
+  - File Excel 97-2003, sheet **Adjust**, đúng 126 cột mẫu GL Journal; mỗi số chứng từ trích gốc = 1 phiếu: phần chung (cột A–J) ở dòng đầu, các dòng chi tiết bên dưới.
+  - Giữ Department, DocumentNo của chứng từ gốc (bỏ chọn "Giữ số chứng từ gốc" nếu muốn để trống); ngày / kỳ / hạn = ngày huỷ; mọi trường chi tiết (TK, đối tượng, khoản mục, phòng ban con, nhóm chi phí…) giữ như bút toán gốc, mã và tên nối bằng "-".
+  - Số tiền = **âm số còn lại chưa huỷ** của từng dòng; diễn giải thêm chữ **Adjust** (giữ tiền tố bộ phận, vd "FIN: Adjust …"; đổi được chữ thêm vào).
+
 ## 5.89.4
 - **Trích trước 335**:
   - Danh sách đối tượng chỉ liệt kê **đối tượng còn số dư trên Trial balance** (hiện "TB còn …", sắp theo số dư); ô tích đổi tên "Chỉ đối tượng còn số dư TB".

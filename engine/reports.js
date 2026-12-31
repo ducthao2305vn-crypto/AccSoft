@@ -37,13 +37,13 @@ function reversalErpBook(lines, o) {
   const { sheet, headers } = require('./gl_journal_headers.json');
   const d8 = String(o.date), dmy = d8.split('-').reverse().join('/'), per = `${d8.slice(0, 4)}_${+d8.slice(5, 7)}`;
   const due = o.due ? String(o.due).split('-').reverse().join('/') : dmy;
-  const aoa = [headers], pre = o.prefix ?? 'VTL: Adjust ', adj = t => pre + String(t || '').replace(/^VTL[:_\s]*/i, '');
+  const aoa = [headers], pre = o.prefix ?? 'VTL: Adjust ', adj = o.keepDoc ? t => { const m = String(t || '').match(/^([A-Za-z]{2,6}:\s*)?([\s\S]*)$/); return (m[1] || '') + pre + m[2]; } /* giữ tiền tố bộ phận "FIN: " rồi thêm Adjust */ : t => pre + String(t || '').replace(/^VTL[:_\s]*/i, '');
   // Huỷ trích (o.byDoc): mỗi số chứng từ trích gốc = 1 phiếu: phần chung 1 dòng (diễn giải = Adjust + diễn giải CT gốc), các dòng chi tiết bên dưới.
   // Trích trước: cả file 1 phiếu như cũ.
   const L = o.byDoc ? [...lines].sort((p, q) => String(p.doc).localeCompare(String(q.doc)) || String(p.d).localeCompare(String(q.d))) : lines, nDoc = new Set(L.map(r => r.doc)).size;
   L.forEach((r, i) => {
     const row = new Array(headers.length).fill(null), first = i === 0 || (o.byDoc && L[i - 1].doc !== r.doc);
-    if (first) { row[1] = o.dept || null; row[2] = o.docType || 'GL Journal (Sub)'; row[3] = o.byDoc && nDoc > 1 ? null : (o.docNo || null); row[5] = dmy; row[6] = per;
+    if (first) { row[1] = (o.keepDoc && r.dept) || o.dept || null; row[2] = o.docType || 'GL Journal (Sub)'; row[3] = o.keepDoc ? (r.doc || null) : o.byDoc && nDoc > 1 ? null : (o.docNo || null); /* keepDoc: giữ số chứng từ trích gốc (mẫu Adjust của đơn vị) */ row[5] = dmy; row[6] = per;
       row[7] = o.byDoc ? (o.desc || adj(r.dsp || r.ds)) : (o.desc || 'VTL: Adjust Estimate expense (AccSoft)'); }
     const bp = o.byDoc ? null : bpVd(r.bpCr || r.bp);
     const amt = r.out != null ? r.out : -r.rev;
@@ -51,7 +51,7 @@ function reversalErpBook(lines, o) {
       22: o.byDoc ? bpVd(r.bp) : bp, 23: o.byDoc ? bpVd(r.bpCr) : bp, 24: vd(r.t), /* huỷ trích: đối tượng Nợ / Có giữ nguyên như bút toán trích */ 25: r.deptSub || null, 27: vd(r.grpCost), 29: vd(r.services), 36: vd(r.location), 44: vd(r.project), 46: 1, 47: 0, 51: 'N', 55: 'N' });
     aoa.push(row);
   });
-  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), sheet.slice(0, 31)); return wb;
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), (o.sheet || sheet).slice(0, 31)); return wb;
 }
 function accrueCheckBook(lines, o) {
   return book([['Doi chieu trich truoc', lines.map(r => ({ 'Kỳ trích mới': o.target, 'Từ CT trích kỳ': r.per, 'CT gốc': r.doc, 'TK Nợ': r.drName, 'TK Có': r.crName, 'Đối tượng': r.bpCr || r.bp, 'Đối tượng (ERP)': bpVd(r.bpCr || r.bp),
