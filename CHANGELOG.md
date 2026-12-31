@@ -1,5 +1,11 @@
 # Lịch sử phiên bản
 
+## 5.89.4
+- **Trích trước 335**:
+  - Danh sách đối tượng chỉ liệt kê **đối tượng còn số dư trên Trial balance** (hiện "TB còn …", sắp theo số dư); ô tích đổi tên "Chỉ đối tượng còn số dư TB".
+  - Khớp thêm bước: huỷ trích **có khoản mục** nhưng không còn bút toán trích cùng khoản mục → khớp với bút toán trích **không ghi khoản mục** cùng đối tượng (thường gặp khi chuyển trích sang phải trả mà bút toán gốc / bút toán chuyển không chọn khoản mục) – hết cảnh "TB = 0 nhưng vẫn còn trích".
+  - **Điều chỉnh khoản mục** từng bút toán ở thẻ Bút toán trích & huỷ: chọn lại khoản mục (không sửa dữ liệu gốc, giữ khi nạp lại, hiện khoản mục gốc), có **gợi ý khoản mục gốc** (khoản mục của bút toán trích / huỷ còn mở cùng đối tượng, ưu tiên đúng số tiền) và nút "Áp dụng gợi ý khoản mục" cho cả danh sách đang lọc → Lưu khoản mục (xác nhận).
+
 ## 5.89.3
 - **Kiểm soát tờ trình**: tờ trình đã qua tháng lập không xoá được trên hệ thống ⇒ việc cần làm đổi thành **chuyển Finished** để đánh dấu không còn sử dụng (chưa Completed, bị từ chối, chưa phê duyệt). Tờ trình **Finished = Yes** được coi là đã đóng – không còn cảnh báo dù chưa Completed / chưa phê duyệt.
 - Nút **Excel mục đang xem** ở danh sách của Kiểm soát tờ trình, Kiểm soát Expense Report, Kiểm soát chứng từ chuyển tiền: xuất đúng danh sách theo nút lọc đang chọn (vd. "Đã chi đủ – chưa Finished", "Chưa có Reimbursement", "Gấp"), tên file / sheet theo mục.

@@ -14,13 +14,18 @@
 const NOBP = '(không có đối tượng)', NOT = '(không có khoản mục)';
 const s = v => String(v ?? '').trim();
 const { period } = require('./accrual');
-const VIA = { per: 'Theo kỳ', fifo: 'FIFO khoản mục', bp: 'FIFO theo đối tượng' };
+const VIA = { per: 'Theo kỳ', fifo: 'FIFO khoản mục', nt: 'Trích không ghi khoản mục', bp: 'FIFO theo đối tượng' };
 const nameOf = p => String(p || '').split('_').slice(2).join('_') || String(p || '');
 const okD = v => /^\d{4}-\d{2}-\d{2}$/.test(v || '') ? v : '9999-12-31';
 const r2 = v => Math.round(v * 100) / 100, Z = 0.005;
 
 function make(db, all) {
   db.exec(`CREATE TABLE IF NOT EXISTS a35_note (k TEXT PRIMARY KEY, note TEXT, fu TEXT, ts TEXT)`);
+  // khoản mục điều chỉnh tay (không sửa dữ liệu gốc) – khoá theo chứng từ|line|TK|bên|số tiền, giữ khi nạp lại
+  db.exec(`CREATE TABLE IF NOT EXISTS a35_tc (k TEXT PRIMARY KEY, tc TEXT, ts TEXT)`);
+  const tcAdj = () => new Map(all(`SELECT k, tc FROM a35_tc`).map(r => [r.k, r.tc]));
+  function setTc(L) { const up = db.prepare(`INSERT OR REPLACE INTO a35_tc(k, tc, ts) VALUES(?,?,datetime('now','localtime'))`), del = db.prepare(`DELETE FROM a35_tc WHERE k=?`); let n = 0;
+    db.exec('BEGIN'); try { for (const x of L || []) { const k = s(x.k); if (!k) continue; if (x.tc == null || x.tc === '' || x.reset) del.run(k); else up.run(k, s(x.tc)); n++; } db.exec('COMMIT'); } catch (e) { db.exec('ROLLBACK'); throw e; } return { n }; }
   const notes = () => { const M = new Map(); for (const r of all(`SELECT k, note, fu FROM a35_note`)) M.set(r.k, r); return M; };
   // L: [{k, note, fu}] – note/fu trống thì xoá
   function setNotes(L) { const up = db.prepare(`INSERT OR REPLACE INTO a35_note(k, note, fu, ts) VALUES(?,?,?,datetime('now','localtime'))`), del = db.prepare(`DELETE FROM a35_note WHERE k=?`); let n = 0;
@@ -30,13 +35,13 @@ function make(db, all) {
     const a = accOk(acc), t = okD(asOf), lk = `${a}%`;
     const rows = all(`SELECT id, document_no doc, line_no line, account_date d, ym, acc_debit dr, acc_credit cr, amount amt, partner_debit bpD, partner_credit bpC, type_of_cost tc, description ds, created_by u, ifnull(source_table,'') src
       FROM entries WHERE account_date<=? AND (acc_credit LIKE ? OR acc_debit LIKE ?) AND amount<>0 ORDER BY account_date, id`, t, lk, lk);
-    const L = [];
+    const L = [], TA = tcAdj();
     for (const r of rows) for (const side of ['cr', 'dr']) {
       const ac = side === 'cr' ? r.cr : r.dr; if (!s(ac).startsWith(a)) continue;
-      const p = s(side === 'cr' ? r.bpC : r.bpD) || NOBP, tc = s(r.tc) || NOT, other = side === 'cr' ? r.dr : r.cr;
+      const p = s(side === 'cr' ? r.bpC : r.bpD) || NOBP, tc0 = s(r.tc) || NOT, k = [s(r.doc), r.line ?? '', ac, side, r2(r.amt)].join('|'), tc = TA.has(k) ? (TA.get(k) || NOT) : tc0, other = side === 'cr' ? r.dr : r.cr;
       // ảnh hưởng tới số dư Có: Có +, Nợ −
       const v = side === 'cr' ? r.amt : -r.amt, ob = r.src === 'OPENING_BALANCE', pd = period(r.ds);
-      L.push({ id: r.id, k: [s(r.doc), r.line ?? '', ac, side, r2(r.amt)].join('|'), doc: r.doc, line: r.line, d: r.d, ym: r.ym, acc: ac, other, p, t: tc, v, ds: r.ds, u: r.u, ob,
+      L.push({ id: r.id, k, t0: tc0, adj: TA.has(k), doc: r.doc, line: r.line, d: r.d, ym: r.ym, acc: ac, other, p, t: tc, v, ds: r.ds, u: r.u, ob,
         per: v > 0 ? (pd || r.ym) : pd, perSrc: pd ? 'dg' : 'th',
         kind: v > 0 ? (ob ? 'ob' : 'acr') : (s(other).startsWith('331') ? 'pay' : s(other).startsWith('335') ? 'move' : side === 'cr' ? 'neg' : 'rev') });
     }
@@ -60,9 +65,17 @@ function make(db, all) {
         take(rel, [...C.filter(ln => Math.abs(ln.open - rel.left) <= Z), ...C.filter(ln => Math.abs(ln.open - rel.left) > Z)], VIA.per); }
       // 2) cùng khoản mục – FIFO theo ngày
       for (const it of o.I.values()) if (it.t !== NOT) for (const rel of it.rels) if (rel.left > Z) take(rel, it.open, VIA.fifo);
+      // 2b) huỷ trích có khoản mục nhưng không còn trích cùng khoản mục → bút toán trích KHÔNG ghi khoản mục cùng đối tượng (FIFO)
+      const ntOpen = allOpen.filter(ln => ln.t === NOT);
+      if (ntOpen.length) for (const it of o.I.values()) if (it.t !== NOT) for (const rel of it.rels) if (rel.left > Z) take(rel, ntOpen, VIA.nt);
       // 3) huỷ trích không có khoản mục / còn thừa → bút toán còn mở bất kỳ cùng đối tượng (sớm nhất)
       for (const it of o.I.values()) if (it.t === NOT) for (const rel of it.rels) if (rel.left > Z) take(rel, allOpen, VIA.bp);
     }
+    // gợi ý khoản mục gốc: huỷ còn thừa ↔ trích còn mở cùng đối tượng nhưng khác khoản mục (ưu tiên đúng số tiền, rồi sớm nhất)
+    for (const o of P.values()) { const op = [...o.I.values()].flatMap(it => it.open).filter(ln => ln.open > Z).sort(byDate), rl = [...o.I.values()].flatMap(it => it.rels).filter(x => x.left > Z);
+      if (!op.length || !rl.length) continue;
+      for (const rel of rl) { const C = op.filter(ln => ln.t !== rel.t); if (!C.length) continue; const m = C.find(ln => Math.abs(ln.open - rel.left) <= Z) || C[0]; rel.sug = m.t; }
+      for (const ln of op) { const C = rl.filter(x => x.t !== ln.t); if (!C.length) continue; const m = C.find(x => Math.abs(x.left - ln.open) <= Z) || C.slice().sort((a, b) => b.left - a.left)[0]; ln.sug = m.t; } }
     // TB theo TK × đối tượng – truy vấn độc lập, cùng công thức trang Trial balance (Có − Nợ, đối tượng trống → "(không có đối tượng)")
     const TB = new Map(), lk = `${a}%`;
     for (const [col, pc, sg] of [['acc_credit', 'partner_credit', 1], ['acc_debit', 'partner_debit', -1]])
@@ -83,9 +96,9 @@ function make(db, all) {
       const tbv = TB.get(o.p) || 0; const row = { p: o.p, name: o.name, tb: r2(tbv), an: r2(an), open: r2(open), over: r2(over), diff: r2(tbv - an), items, nOpen: items.reduce((q, x) => q + x.nOpen, 0), nItems: items.filter(x => x.open > Z || x.over > Z).length, flags };
       if (Math.abs(row.tb) < Z && row.open < Z && row.over < Z) continue;
       partners.push(row);
-      for (const it of o.I.values()) { for (const x of it.open) { const ln = { id: x.id, k: x.k, doc: x.doc, d: x.d, ym: x.ym, per: x.per, perSrc: x.perSrc, acc: x.acc, p: o.p, name: o.name, t: x.t, ds: x.ds, u: x.u, a: r2(x.a), rev: r2(x.rev), open: r2(x.open), kind: x.kind, st: stA(x), age: Math.floor((asD - new Date(x.d)) / 864e5), alloc: x.alloc, ...nt(x.k) };
+      for (const it of o.I.values()) { for (const x of it.open) { const ln = { id: x.id, k: x.k, doc: x.doc, d: x.d, ym: x.ym, per: x.per, perSrc: x.perSrc, acc: x.acc, p: o.p, name: o.name, t: x.t, t0: x.t0, adj: x.adj, sug: x.open > Z ? x.sug || '' : '', ds: x.ds, u: x.u, a: r2(x.a), rev: r2(x.rev), open: r2(x.open), kind: x.kind, st: stA(x), age: Math.floor((asD - new Date(x.d)) / 864e5), alloc: x.alloc, ...nt(x.k) };
           all2.push(ln); if (x.open > Z) lines.push(ln); }
-        for (const x of it.rels) all2.push({ id: x.id, k: x.k, doc: x.doc, d: x.d, ym: x.ym, per: x.per, perSrc: x.per ? 'dg' : '', perMiss: !!x.perMiss, acc: x.acc, p: o.p, name: o.name, t: x.t, ds: x.ds, u: x.u, a: -r2(x.a), rev: r2(x.a - x.left), open: -r2(x.left), kind: x.kind, st: stR(x), age: Math.floor((asD - new Date(x.d)) / 864e5), alloc: x.to, ...nt(x.k) }); }
+        for (const x of it.rels) all2.push({ id: x.id, k: x.k, doc: x.doc, d: x.d, ym: x.ym, per: x.per, perSrc: x.per ? 'dg' : '', perMiss: !!x.perMiss, acc: x.acc, p: o.p, name: o.name, t: x.t, t0: x.t0, adj: x.adj, sug: x.left > Z ? x.sug || '' : '', ds: x.ds, u: x.u, a: -r2(x.a), rev: r2(x.a - x.left), open: -r2(x.left), kind: x.kind, st: stR(x), age: Math.floor((asD - new Date(x.d)) / 864e5), alloc: x.to, ...nt(x.k) }); }
     }
     partners.sort((x, y) => y.open - x.open || x.p.localeCompare(y.p)); lines.sort((x, y) => x.d.localeCompare(y.d) || x.id - y.id); all2.sort((x, y) => x.d.localeCompare(y.d) || x.id - y.id);
     const tb = r2(partners.reduce((q, x) => q + x.tb, 0)), an = r2(partners.reduce((q, x) => q + x.an, 0));
@@ -115,6 +128,6 @@ function make(db, all) {
     const rows = [...M.values()].map(g => ({ ...g, ob: r2(g.ob), dr: r2(g.dr), cr: r2(g.cr), cb: r2(g.ob + g.cr - g.dr) })).filter(g => g.n || Math.abs(g.ob) > Z || Math.abs(g.cb) > Z).sort((x, y) => x.acc.localeCompare(y.acc) || x.p.localeCompare(y.p));
     const accs = [...new Set(rows.map(g => g.acc))].map(acc => { const L = rows.filter(g => g.acc === acc), S = k => r2(L.reduce((q, g) => q + g[k], 0)); return { acc, name: NM.get(acc) || '', ob: S('ob'), dr: S('dr'), cr: S('cr'), cb: S('cb'), rows: L }; });
     const S = k => r2(accs.reduce((q, g) => q + g[k], 0)); return { from: f === '0000-01-01' ? '' : f, to: t === '9999-12-31' ? '' : t, bp, accs, ob: S('ob'), dr: S('dr'), cr: S('cr'), cb: S('cb') }; }
-  return { report, detail, accs, setNotes, tb };
+  return { report, detail, accs, setNotes, setTc, tb };
 }
 module.exports = { make, NOBP, NOT };

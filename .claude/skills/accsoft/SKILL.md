@@ -944,3 +944,5 @@ await p.evaluate(()=>window.api.q('stats'));
 - 5.89.2: xoá khi nạp lại giới hạn theo tháng có trong file: M = các yyyy-mm của dòng trong file; DELETE … AND substr(ngày,1,7) IN M (bank: coalesce(acc_date, tx_date); ER: exp_date + kind; tờ trình: req_date).
 
 - 5.89.3: tờ trình: Finished=Yes ⇒ F trước mọi trạng thái; pastM (tháng lập < tháng hiện tại) ⇒ todo X1/X2/X3 "chuyển Finished". app: bdRow/erRow/ttRow tách ra dùng chung, xlsView(prefix, sel nút lọc, F, map) + nút #ttXv/#erXv/#bdXv.
+
+- 5.89.4: acr335: bảng a35_tc(k, tc) khoản mục điều chỉnh theo k = doc|line|TK|bên|số tiền (load áp dụng, trả t0/adj); bước 2b huỷ có khoản mục → trích NOT cùng đối tượng (VIA.nt); gợi ý sug (huỷ thừa ↔ trích mở khác khoản mục). a35SetTc (WRITE/WOPS). app: a3TcCell select + A3T nháp, #a3SgAll, #a3TcSv; dropdown đối tượng lọc |TB|>0 khi only.
