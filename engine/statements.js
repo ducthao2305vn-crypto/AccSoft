@@ -30,7 +30,7 @@ function make(db, all, get) {
     if (hi < 0) throw new Error(`${file || 'File'}: không thấy cột "Document No" / "VO Status" – kiểm tra file danh mục tờ trình`);
     const H = aoa[hi].map(nk), ix = {}; for (const [k, alts] of Object.entries(COLS)) ix[k] = H.findIndex(h => alts.includes(h));
     const body = aoa.slice(hi + 1), g = (r, k) => ix[k] >= 0 ? r[ix[k]] : null, P = {}; for (const k of ['reqDate', 'deadline', 'hardDate', 'voDate', 'created']) P[k] = dateParser(body.map(r => g(r, k)));
-    const at = s(batch) || new Date().toISOString().slice(0, 19).replace('T', ' '), seen = new Map(); let n = 0, del = 0, dmin = '', dmax = '';
+    const at = s(batch) || new Date().toISOString().slice(0, 19).replace('T', ' '), seen = new Map(), M = new Set(); let n = 0, del = 0, dmin = '', dmax = '';
     const up = db.prepare(`INSERT INTO stmts (k, doc, dept, requester, approver, req_date, descr, deadline, cur, amt, amt_conv, hard, hard_date, chk, reason, docst, vo, vo_ref, vo_date, created_by, updated_by, created, finished, dtype, action, first_seen, last_seen, src)
       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(k) DO UPDATE SET doc=excluded.doc, dept=excluded.dept, requester=excluded.requester, approver=excluded.approver, req_date=excluded.req_date, descr=excluded.descr,
       deadline=excluded.deadline, cur=excluded.cur, amt=excluded.amt, amt_conv=excluded.amt_conv, hard=excluded.hard, hard_date=excluded.hard_date, chk=excluded.chk, reason=excluded.reason, docst=excluded.docst, vo=excluded.vo, vo_ref=excluded.vo_ref,
@@ -41,9 +41,9 @@ function make(db, all, get) {
         up.run(k, doc, s(g(r, 'dept')), s(g(r, 'requester')), s(g(r, 'approver')), d, s(g(r, 'descr')), P.deadline(g(r, 'deadline')), s(g(r, 'cur')), num(g(r, 'amt')), ix.amtConv >= 0 ? num(g(r, 'amtConv')) : num(g(r, 'amt')),
           s(g(r, 'hard')), P.hardDate(g(r, 'hardDate')), s(g(r, 'check')), s(g(r, 'reason')), s(g(r, 'docst')), s(g(r, 'vo')), s(g(r, 'voRef')), P.voDate(g(r, 'voDate')), s(g(r, 'createdBy')), s(g(r, 'updatedBy')), P.created(g(r, 'created')),
           s(g(r, 'finished')), s(g(r, 'dtype')), s(g(r, 'action')), at, at, file || '');
-        n++; if (d) { if (!dmin || d < dmin) dmin = d; if (!dmax || d > dmax) dmax = d; } }
-      // nạp lại = thay toàn bộ: xoá tờ trình không còn trong file (đã xoá trên hệ thống)
-      if (n) del = db.prepare(`DELETE FROM stmts WHERE ifnull(last_seen,'')<>?`).run(at).changes;
+        n++; M.add((d || '').slice(0, 7)); if (d) { if (!dmin || d < dmin) dmin = d; if (!dmax || d > dmax) dmax = d; } }
+      // nạp lại = thay các THÁNG (theo Request Date) có trong file: tờ trình không còn trong file bị xoá; tháng khác giữ nguyên
+      if (n) del = db.prepare(`DELETE FROM stmts WHERE ifnull(last_seen,'')<>? AND substr(ifnull(req_date,''),1,7) IN (${[...M].map(() => '?').join(',')})`).run(at, ...M).changes;
       db.prepare(`INSERT INTO stmts_imp (at, file, n, d_min, d_max) VALUES (?,?,?,?,?)`).run(at, file || '', n, dmin, dmax); db.exec('COMMIT'); } catch (e) { db.exec('ROLLBACK'); throw e; }
     if (!n) throw new Error(`${file || 'File'}: không có dòng nào`); return { n, del, dmin, dmax, file }; }
   function setIgn(o = {}) { const ks = [].concat(o.keys || []).map(s).filter(Boolean); if (!ks.length) throw new Error('Chưa chọn tờ trình'); const st = db.prepare(`UPDATE stmts SET ign=?, note=? WHERE k=?`); for (const k of ks) st.run(o.ign ? 1 : 0, s(o.note), k); return ks.length; }

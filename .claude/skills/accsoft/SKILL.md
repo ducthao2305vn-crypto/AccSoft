@@ -940,3 +940,5 @@ await p.evaluate(()=>window.api.q('stats'));
 - 5.89.0: engine/statements.js (bảng stmts khoá k = Document No, trùng số ⇒ doc#n; stmts_imp; settings stmt_cfg {acc,full,min}, stmt_adj {k:{ex,add}} theo document_no). Dò: toks bỏ STOP, idf trên bút toán chi phí ≥ ngày tờ trình sớm nhất; direct = số tờ trình (alnum, bỏ tiền tố vtl) / số bản cứng có số; mã chữ+số phải khớp; gán tham lam theo điểm (trùng số tiền +0.3), không vượt 105% tổng (trừ direct). Trang stmt: vTT, TTF lsF ttPick, id tt* (tránh trùng trang staff dùng STF/stPick/vST).
 
 - 5.89.1: bankdocs / expreports / statements importAoa(aoa, file, batch): sau upsert DELETE dòng last_seen <> batch (ER theo kind của file); main er:import / st:import dùng chung batch cho nhiều file; trả del. Chỉ xoá khi file có ≥ 1 dòng.
+
+- 5.89.2: xoá khi nạp lại giới hạn theo tháng có trong file: M = các yyyy-mm của dòng trong file; DELETE … AND substr(ngày,1,7) IN M (bank: coalesce(acc_date, tx_date); ER: exp_date + kind; tờ trình: req_date).

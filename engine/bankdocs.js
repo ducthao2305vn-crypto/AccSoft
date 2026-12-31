@@ -26,7 +26,7 @@ function make(db, all, get) {
   function importAoa(aoa, file, batch) { const hi = aoa.findIndex(r => (r || []).some(c => nk(c) === 'documentno')); if (hi < 0) throw new Error('Không thấy cột "Document No" – kiểm tra lại file xuất chứng từ chuyển tiền');
     const H = aoa[hi].map(nk), ix = {}; for (const [k, alts] of Object.entries(COLS)) ix[k] = H.findIndex(h => alts.includes(h));
     for (const k of ['transfer', 'post', 'docst']) if (ix[k] < 0) throw new Error(`Thiếu cột ${({ transfer: 'Transfer Status', post: 'Post Status', docst: 'Document Status' })[k]}`);
-    const at = String(batch || '').trim() || new Date().toISOString().slice(0, 19).replace('T', ' '), g = (r, k) => ix[k] >= 0 ? r[ix[k]] : null; let n = 0, del = 0, dmin = '', dmax = '';
+    const at = String(batch || '').trim() || new Date().toISOString().slice(0, 19).replace('T', ' '), g = (r, k) => ix[k] >= 0 ? r[ix[k]] : null; let n = 0, del = 0, dmin = '', dmax = ''; const M = new Set();
     const up = db.prepare(`INSERT INTO bank_docs (doc, rec, dtype, dept, org, acc_date, tx_date, descr, bank, tcode, cur, amt, amt_conv, transfer, resp, ref, post, docst, vo, vo_ref, vo_date, created_by, updated_by, action, auto_created, auto_pay, reimb, first_seen, last_seen, src)
       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(doc) DO UPDATE SET rec=excluded.rec, dtype=excluded.dtype, dept=excluded.dept, org=excluded.org, acc_date=excluded.acc_date, tx_date=excluded.tx_date,
       descr=excluded.descr, bank=excluded.bank, tcode=excluded.tcode, cur=excluded.cur, amt=excluded.amt, amt_conv=excluded.amt_conv, transfer=excluded.transfer, resp=excluded.resp, ref=excluded.ref, post=excluded.post, docst=excluded.docst,
@@ -35,9 +35,9 @@ function make(db, all, get) {
     db.exec('BEGIN'); try { for (const r of aoa.slice(hi + 1)) { const doc = s(g(r, 'doc')); if (!doc) continue; const ad = isoDate(g(r, 'accDate')), td = isoDate(g(r, 'txDate')), amt = num(g(r, 'amt')), ac = ix.amtConv >= 0 ? num(g(r, 'amtConv')) : amt;
         up.run(doc, s(g(r, 'rec')), s(g(r, 'dtype')), s(g(r, 'dept')), s(g(r, 'org')), ad, td, s(g(r, 'descr')), s(g(r, 'bank')), s(g(r, 'tcode')), s(g(r, 'cur')), amt, ac, s(g(r, 'transfer')), s(g(r, 'resp')), s(g(r, 'ref')),
           s(g(r, 'post')), s(g(r, 'docst')), s(g(r, 'vo')), s(g(r, 'voRef')), isoDate(g(r, 'voDate')), s(g(r, 'createdBy')), s(g(r, 'updatedBy')), s(g(r, 'action')), s(g(r, 'autoCreated')), s(g(r, 'autoPay')), s(g(r, 'reimb')), at, at, file || '');
-        n++; const d = ad || td; if (d) { if (!dmin || d < dmin) dmin = d; if (!dmax || d > dmax) dmax = d; } }
-      // nạp lại = thay toàn bộ: xoá chứng từ không còn trong file (đã xoá trên hệ thống)
-      if (n) del = db.prepare(`DELETE FROM bank_docs WHERE ifnull(last_seen,'')<>?`).run(at).changes;
+        n++; const d = ad || td; M.add((d || '').slice(0, 7)); if (d) { if (!dmin || d < dmin) dmin = d; if (!dmax || d > dmax) dmax = d; } }
+      // nạp lại = thay các THÁNG có trong file: chứng từ của các tháng đó không còn trong file (đã xoá trên hệ thống) bị xoá; tháng khác giữ nguyên
+      if (n) del = db.prepare(`DELETE FROM bank_docs WHERE ifnull(last_seen,'')<>? AND substr(coalesce(nullif(acc_date,''), tx_date, ''),1,7) IN (${[...M].map(() => '?').join(',')})`).run(at, ...M).changes;
       db.prepare(`INSERT INTO bank_docs_imp (at, file, n, d_min, d_max) VALUES (?,?,?,?,?)`).run(at, file || '', n, dmin, dmax); db.exec('COMMIT'); } catch (e) { db.exec('ROLLBACK'); throw e; }
     if (!n) throw new Error('File không có dòng chứng từ nào'); return { n, del, dmin, dmax, file }; }
 

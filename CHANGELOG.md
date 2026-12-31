@@ -1,5 +1,8 @@
 # Lịch sử phiên bản
 
+## 5.89.2
+- **Nạp lại chỉ thay các tháng có trong file** (chứng từ chuyển tiền, Expense Report, tờ trình): ví dụ nạp file tháng 10 thì chỉ xoá số của tháng 10 không còn trong file và cập nhật lại tháng 10; các tháng khác giữ nguyên. Tháng xác định theo Account Date (chuyển tiền, không có thì Transaction Date), Expense Date (Expense Report, theo từng loại), Request Date (tờ trình).
+
 ## 5.89.1
 - **Nạp lại = thay toàn bộ** cho Kiểm soát chứng từ chuyển tiền, Kiểm soát Expense Report, Kiểm soát tờ trình: chứng từ / bảng / tờ trình không còn trong file mới (đã xoá trên hệ thống) bị xoá khỏi dữ liệu, không còn sót số đã xoá. Expense Report thay theo từng loại (nạp file Expense Report không xoá ER Payment và ngược lại); chọn nhiều file một lần được tính là một lần nạp. Đánh dấu Bỏ qua / ghi chú của số còn tồn tại được giữ. Thông báo sau khi nạp ghi số đã xoá.
 
