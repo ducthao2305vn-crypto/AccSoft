@@ -942,3 +942,5 @@ await p.evaluate(()=>window.api.q('stats'));
 - 5.89.1: bankdocs / expreports / statements importAoa(aoa, file, batch): sau upsert DELETE dòng last_seen <> batch (ER theo kind của file); main er:import / st:import dùng chung batch cho nhiều file; trả del. Chỉ xoá khi file có ≥ 1 dòng.
 
 - 5.89.2: xoá khi nạp lại giới hạn theo tháng có trong file: M = các yyyy-mm của dòng trong file; DELETE … AND substr(ngày,1,7) IN M (bank: coalesce(acc_date, tx_date); ER: exp_date + kind; tờ trình: req_date).
+
+- 5.89.3: tờ trình: Finished=Yes ⇒ F trước mọi trạng thái; pastM (tháng lập < tháng hiện tại) ⇒ todo X1/X2/X3 "chuyển Finished". app: bdRow/erRow/ttRow tách ra dùng chung, xlsView(prefix, sel nút lọc, F, map) + nút #ttXv/#erXv/#bdXv.

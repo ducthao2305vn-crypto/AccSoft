@@ -54,9 +54,9 @@ function make(db, all, get) {
     if (!a.ex.length && !a.add.length) delete A[k]; setS('stmt_adj', A); return true; }
   function setCfg(o = {}) { const c = cfg(); for (const k of Object.keys(DEF)) if (o[k] != null && o[k] !== '') c[k] = typeof DEF[k] === 'number' ? +o[k] : s(o[k]); setS('stmt_cfg', c); return c; }
 
-  const CAT = { X1: ['Chưa Completed (chưa PO) – xoá', 2, 'Xoá tờ trình nháp / chưa hoàn tất'], X2: ['VOffice bị từ chối – xoá', 2, 'Xoá tờ trình bị từ chối (Denied)'],
+  const CAT = { X1: ['Chưa Completed (chưa PO) – xoá / Finished', 2, 'Xoá tờ trình nháp / chưa hoàn tất'], X2: ['VOffice bị từ chối – xoá / Finished', 2, 'Xoá tờ trình bị từ chối (Denied)'],
     X3: ['VOffice chưa phê duyệt', 1, 'Theo dõi trình ký; không trình nữa thì xoá'], A1: ['Đã chi đủ – chưa Finished', 3, 'Chuyển tờ trình sang Finished'], A2: ['Đã chi một phần', 1, 'Theo dõi phần còn lại; xong thì Finished'],
-    A3: ['Đã duyệt – chưa thanh toán', 0, ''], F: ['Đã Finished', 0, ''], IGN: ['Đã bỏ qua', 0, ''] };
+    A3: ['Đã duyệt – chưa thanh toán', 0, ''], F: ['Đã Finished (đã đóng / không dùng)', 0, ''], IGN: ['Đã bỏ qua', 0, ''] };
 
   function report(o = {}) { const C = cfg(), today = /^\d{4}-\d{2}-\d{2}$/.test(o.asOf || '') ? o.asOf : new Date().toISOString().slice(0, 10), oldD = +o.oldDays || 30;
     const rows = all(`SELECT * FROM stmts ORDER BY req_date DESC, k DESC`), imps = all(`SELECT * FROM stmts_imp ORDER BY id DESC LIMIT 10`), adj = getS('stmt_adj') || {};
@@ -98,12 +98,14 @@ function make(db, all, get) {
     const out = rows.map(r => { const done = r.docst === 'Completed', appr = /approved/i.test(r.vo), fin = /^y/i.test(r.finished), total = r2(r.amt_conv || r.amt), a = age(r.req_date);
       const docs = new Map((asg.get(r.k) || []).map(g => [g.doc, g]));
       const D = [...docs.values()].sort((p, q) => p.d < q.d ? -1 : 1), paid = r2(D.reduce((q, g) => q + g.a, 0)), pct = total ? Math.round(paid / total * 100) : (paid ? 100 : 0);
-      let cat; if (r.ign) cat = 'IGN'; else if (!done) cat = 'X1'; else if (/denied|reject|not approved/i.test(r.vo)) cat = 'X2'; else if (!appr) cat = 'X3'; else if (fin) cat = 'F';
+      let cat; if (r.ign) cat = 'IGN'; else if (fin) cat = 'F'; else if (!done) cat = 'X1'; else if (/denied|reject|not approved/i.test(r.vo)) cat = 'X2'; else if (!appr) cat = 'X3';
       else if (D.length && pct >= C.full) cat = 'A1'; else if (D.length) cat = 'A2'; else cat = 'A3';
-      const [label, sev, todo] = CAT[cat], over = cat[0] === 'A' && r.deadline && r.deadline < today;
+      // tờ trình đã qua tháng lập không xoá được trên hệ thống ⇒ chuyển Finished để đánh dấu không còn sử dụng (Finished = Yes ⇒ coi như đã đóng)
+      const pastM = !!r.req_date && r.req_date.slice(0, 7) < today.slice(0, 7), todoX = cat === 'X3' ? (pastM ? 'Đã qua tháng: không trình nữa thì chuyển Finished (không xoá được)' : CAT.X3[2]) : (cat === 'X1' || cat === 'X2') && pastM ? 'Đã qua tháng – không xoá được: chuyển Finished để đánh dấu không còn sử dụng' : null;
+      const [label, sev, todo0] = CAT[cat], todo = todoX || todo0, over = cat[0] === 'A' && r.deadline && r.deadline < today;
       return { k: r.k, doc: r.doc, dept: r.dept, requester: r.requester, approver: r.approver, reqDate: r.req_date, descr: r.descr, deadline: r.deadline, cur: r.cur, total, hard: r.hard, docst: r.docst, vo: r.vo, voDate: r.vo_date,
         createdBy: r.created_by, finished: r.finished, age: a, cat, label, sev: cat === 'X3' && a >= oldD ? 2 : cat === 'A3' && over ? 1 : sev, todo: over && cat !== 'A1' ? [todo, `quá hạn clear ${r.deadline.split('-').reverse().join('/')}`].filter(Boolean).join(' · ') : todo,
-        over, paid, pct, left: r2(total - paid), docs: D, alt: (alt.get(r.k) || []).sort((p, q) => q.sc - p.sc).slice(0, 8), ign: !!r.ign, note: r.note || '', toks: toks(r.descr) }; });
+        pastM, over, paid, pct, left: r2(total - paid), docs: D, alt: (alt.get(r.k) || []).sort((p, q) => q.sc - p.sc).slice(0, 8), ign: !!r.ign, note: r.note || '', toks: toks(r.descr) }; });
     const bad = x => ['X1', 'X2', 'X3', 'A1'].includes(x.cat), sm = X => r2(X.reduce((q, x) => q + x.total, 0)), c = k => out.filter(x => x.cat === k);
     const by = key => [...new Set(out.map(x => x[key] || '(không rõ)'))].map(u => { const R = out.filter(x => (x[key] || '(không rõ)') === u);
       return { key: u, total: R.length, del: R.filter(x => ['X1', 'X2'].includes(x.cat)).length, pend: R.filter(x => x.cat === 'X3').length, fin: R.filter(x => x.cat === 'A1').length, part: R.filter(x => x.cat === 'A2').length,

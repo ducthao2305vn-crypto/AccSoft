@@ -1,5 +1,9 @@
 # Lịch sử phiên bản
 
+## 5.89.3
+- **Kiểm soát tờ trình**: tờ trình đã qua tháng lập không xoá được trên hệ thống ⇒ việc cần làm đổi thành **chuyển Finished** để đánh dấu không còn sử dụng (chưa Completed, bị từ chối, chưa phê duyệt). Tờ trình **Finished = Yes** được coi là đã đóng – không còn cảnh báo dù chưa Completed / chưa phê duyệt.
+- Nút **Excel mục đang xem** ở danh sách của Kiểm soát tờ trình, Kiểm soát Expense Report, Kiểm soát chứng từ chuyển tiền: xuất đúng danh sách theo nút lọc đang chọn (vd. "Đã chi đủ – chưa Finished", "Chưa có Reimbursement", "Gấp"), tên file / sheet theo mục.
+
 ## 5.89.2
 - **Nạp lại chỉ thay các tháng có trong file** (chứng từ chuyển tiền, Expense Report, tờ trình): ví dụ nạp file tháng 10 thì chỉ xoá số của tháng 10 không còn trong file và cập nhật lại tháng 10; các tháng khác giữ nguyên. Tháng xác định theo Account Date (chuyển tiền, không có thì Transaction Date), Expense Date (Expense Report, theo từng loại), Request Date (tờ trình).
 
