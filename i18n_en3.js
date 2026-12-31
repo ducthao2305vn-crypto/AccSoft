@@ -3936,3 +3936,4 @@ Object.assign(window.I18N_EN, {"Kiểm soát Expense Report": "Expense report co
 "Mọi loại": "All types", "Mọi kế toán": "All accountants", "Số bảng": "Report no.", "Người đề nghị": "Requester"});
 Object.assign(window.I18N_EN, {"Đang ghi nhận trạng thái quy tắc toàn cục trước khi thay…": "Recording global rule state before replacing…"});
 Object.assign(window.I18N_EN, {"So sánh nội dung": "Compare content", "So sánh nội dung chứng từ": "Compare document content", "Chứng từ đang xem": "Current document", "Trùng nội dung": "Same content", "Giống mẫu – khác số": "Same pattern – different numbers", "Liên quan": "Related"});
+Object.assign(window.I18N_EN, {"Nghi trùng": "Suspected duplicate", "Đã duyệt – nghi trùng bảng khác": "Approved – suspected duplicate", "So sánh nội dung Expense Report": "Compare expense report content", "Bảng đang xem": "Current report", "Lập lại": "Re-created"});

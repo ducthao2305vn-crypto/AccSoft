@@ -61,6 +61,7 @@ function make(db, all, get) {
     R2: ['Đã duyệt – lệch số tiền với sổ', 3, 'Đối chiếu số tiền bảng kê với bút toán của chứng từ Reimbursement'],
     R3: ['Đã duyệt – chưa có số Reimbursement', 2, 'Tạo Reimbursement (đưa lên chi phí) cho bảng đã duyệt'],
     D1: ['Chưa duyệt', 1, 'Duyệt (Complete) hoặc trả lại phòng ban'], D2: ['Bị từ chối / không duyệt (VOffice)', 2, 'Trả lại / huỷ bảng bị từ chối'], D3: ['Rác – số tiền 0, chưa duyệt', 2, 'Xoá bảng tạo nhầm'],
+    R4: ['Đã duyệt – nghi trùng bảng khác', 2, 'Kiểm tra trùng – huỷ bảng thừa / thu hồi nếu đã chi'],
     OK: ['Đã duyệt – đã ghi sổ', 0, ''], WAIT: ['Đã duyệt – chưa nạp sổ ngày này', 0, 'Nạp dữ liệu hạch toán để đối chiếu'], IGN: ['Đã bỏ qua', 0, ''] };
 
   function report(o = {}) { const today = /^\d{4}-\d{2}-\d{2}$/.test(o.asOf || '') ? o.asOf : new Date().toISOString().slice(0, 10), oldD = +o.oldDays || 15, tol = Math.max(0.005, +o.tol || 0.5);
@@ -73,25 +74,39 @@ function make(db, all, get) {
     // tổng Approved Amount theo số Reimbursement (1 Reimbursement có thể gom nhiều bảng)
     const byR = new Map(); for (const r of rows) if (s(r.reimb) && r.docst === 'Completed') (byR.get(r.reimb) || byR.set(r.reimb, []).get(r.reimb)).push(r);
     const age = d => d ? Math.max(0, Math.round((new Date(today) - new Date(d)) / 864e5)) : null, cover = d => !!d && !!lMax && d <= lMax && d >= lMin.slice(0, 7) + '-01';
+    // nghi trùng: cùng loại + cùng số tiền + diễn giải GIỐNG HỆT kể cả phần số (ngày, kỳ, số hợp đồng, số tờ trình…).
+    // Chỉ khác phần số (kỳ 21/11 – 05/12 và 06/12 – 20/12, mã trạm khác…) ⇒ khoản khác nhau, chỉ ghi chú. Bảng bị từ chối / chưa duyệt và bảng lập lại đã duyệt ⇒ lập lại, không phải trùng.
+    const nt = t => s(t).toLowerCase().replace(/\s+/g, ' ').replace(/\s*([,.:;\-_/()$&*=])\s*/g, '$1').trim(), amtOf = r => r2(r.app || r.amt);
+    const dk = r => `${r.kind}|${amtOf(r)}|${nt(r.descr)}`, pk = r => `${r.kind}|${amtOf(r)}|${nt(r.descr).replace(/\d+/g, '#')}`, DUP = new Map(), SIMM = new Map();
+    for (const r of rows) if (amtOf(r) > 0 && s(r.descr)) { (DUP.get(dk(r)) || DUP.set(dk(r), []).get(dk(r))).push(r); (SIMM.get(pk(r)) || SIMM.set(pk(r), []).get(pk(r))).push(r); }
+    const rej = r => r.docst !== 'Completed' || /denied|not approved|reject/i.test(r.vo), numDiff = (a, b) => { const A = nt(a).match(/\d[\d/.\-,]*/g) || [], B = nt(b).match(/\d[\d/.\-,]*/g) || [];
+      for (let i = 0; i < Math.max(A.length, B.length); i++) if (A[i] !== B[i]) return `${A[i] || '–'} ↔ ${B[i] || '–'}`; return ''; };
     const out = rows.map(r => { const done = r.docst === 'Completed', rb = s(r.reimb), le = rb ? L.get(rb) : null, grp = rb ? byR.get(rb) || [] : [], gAmt = r2(grp.reduce((q, x) => q + x.app, 0));
       let lAmt = null, diff = null; if (le) { const cands = [r2(le.a), r2(le.a - le.tx)]; lAmt = cands.find(v => Math.abs(v - gAmt) < tol) ?? cands[0]; diff = r2(gAmt - lAmt); }
       let cat; if (r.ign) cat = 'IGN';
       else if (!done) cat = /denied|not approved|reject/i.test(r.vo) ? 'D2' : !r2(r.amt) && !r2(r.app) ? 'D3' : 'D1';
+      else if (!rb && /denied|not approved|reject/i.test(r.vo)) cat = 'D2';
       else if (!rb) cat = r.rec_ref && L.get(r.rec_ref) ? 'OK' : 'R3';
       else if (!le) cat = cover(r.exp_date) || cover(r.vo_date) ? 'R1' : 'WAIT';
       else cat = Math.abs(diff) >= tol ? 'R2' : 'OK';
-      const [label, sev, todo] = CAT[cat], a = age(r.exp_date);
+      const same = (DUP.get(dk(r)) || []).filter(x => x.doc !== r.doc), D = same.filter(x => rej(x) === rej(r)), RT = same.filter(x => rej(x) !== rej(r)), SIM = (SIMM.get(pk(r)) || []).filter(x => x.doc !== r.doc && dk(x) !== dk(r));
+      if (D.length && (cat === 'OK' || cat === 'WAIT') && !rej(r)) cat = 'R4';
+      const dupTxt = D.length ? `trùng nội dung với ${D.slice(0, 3).map(x => x.doc + (s(x.reimb) && rb ? (x.reimb === rb ? ' (cùng Reimbursement)' : ` (khác Reimbursement ${x.reimb} ↔ ${rb})`) : '')).join(', ')}${D.length > 3 ? ` và ${D.length - 3} bảng khác` : ''}` : '';
+      const rel = [RT.length ? (rej(r) ? `đã lập lại bằng ${RT.slice(0, 3).map(x => `${x.doc} (${s(x.docst)} · VO ${s(x.vo)})`).join(', ')}` : `là bảng lập lại của ${RT.slice(0, 3).map(x => `${x.doc} (${s(x.docst)} · VO ${s(x.vo)})`).join(', ')} – không phải trùng`) : '',
+        SIM.length ? `giống mẫu ${SIM.slice(0, 3).map(x => `${x.doc} nhưng khác ${numDiff(x.descr, r.descr)}`).join('; ')} – không coi là trùng` : ''].filter(Boolean).join(' · ');
+      const [label, sev, todo0] = CAT[cat], a = age(r.exp_date), todo = [todo0, D.length && cat !== 'IGN' ? dupTxt : ''].filter(Boolean).join(' · ');
       return { doc: r.doc, kind: r.kind, dtype: r.dtype, dept: r.dept, requester: r.requester, expDate: r.exp_date, accEmail: r.acc_email, reqEmail: r.req_email, adv: r.adv, descr: r.descr, budget: r.budget, reimb: rb, recRef: r.rec_ref,
         docst: r.docst, vo: r.vo, amt: r2(r.amt), tax: r2(r.tax), app: r2(r.app), createdBy: r.created_by, updatedBy: r.updated_by, processed: r.processed, age: a, cat, label, sev: cat === 'D1' && a >= oldD ? 2 : sev, todo,
-        nInR: grp.length, gAmt, lAmt, diff, lDate: le ? le.d : '', lAcc: le ? `Nợ ${s(le.dr)} / Có ${s(le.cr)}` : '', ign: !!r.ign, note: r.note || '' }; });
+        nInR: grp.length, gAmt, lAmt, diff, lDate: le ? le.d : '', lAcc: le ? `Nợ ${s(le.dr)} / Có ${s(le.cr)}` : '', ign: !!r.ign, note: r.note || '',
+        dup: D.map(x => x.doc), rel, descrs: D.concat(RT, SIM).slice(0, 5).map(x => ({ doc: x.doc, descr: x.descr, reimb: x.reimb, st: `${s(x.docst)} · VO ${s(x.vo)}`, amt: amtOf(x) })) }; });
     const SK = staffKeys([...new Set(out.map(x => x.accEmail))]); for (const x of out) x.staff = SK.get(x.accEmail) || '(không rõ)';
     const bad = x => !['OK', 'IGN', 'WAIT'].includes(x.cat), sm = X => r2(X.reduce((q, x) => q + (x.app || x.amt), 0)), c = k => out.filter(x => x.cat === k);
     const by = key => [...new Set(out.map(x => x[key] || '(không rõ)'))].map(u => { const R = out.filter(x => (x[key] || '(không rõ)') === u), B = R.filter(bad);
       return { key: u, emails: [...new Set(R.map(x => x.accEmail).filter(Boolean))], total: R.length, bad: B.length, draft: B.filter(x => x.cat[0] === 'D').length, old: B.filter(x => x.cat === 'D1' && x.age >= oldD).length, noReimb: B.filter(x => x.cat === 'R3').length, notLedger: B.filter(x => x.cat === 'R1').length,
-        diff: B.filter(x => x.cat === 'R2').length, amtBad: sm(B), oldest: B.reduce((q, x) => Math.max(q, x.age || 0), 0) }; }).sort((a, b) => b.bad - a.bad);
+        diff: B.filter(x => x.cat === 'R2').length, dup: B.filter(x => x.dup.length).length, amtBad: sm(B), oldest: B.reduce((q, x) => Math.max(q, x.age || 0), 0) }; }).sort((a, b) => b.bad - a.bad);
     return { today, oldD, tol, imps, lMin, lMax, rows: out, byAcc: by('staff'), byDept: by('dept'), cats: Object.fromEntries(Object.entries(CAT).map(([k, v]) => [k, v[0]])),
       n: { total: out.length, adv: out.filter(x => x.kind === 'adv').length, pay: out.filter(x => x.kind === 'pay').length, OK: c('OK').length, R1: c('R1').length, R1a: sm(c('R1')), R2: c('R2').length, R2a: r2(c('R2').reduce((q, x) => q + Math.abs(x.diff || 0), 0)), R3: c('R3').length, R3a: sm(c('R3')),
-        D1: c('D1').length, D1a: sm(c('D1')), old: c('D1').filter(x => x.age >= oldD).length, D2: c('D2').length, D3: c('D3').length, WAIT: c('WAIT').length, IGN: c('IGN').length } }; }
+        D1: c('D1').length, D1a: sm(c('D1')), old: c('D1').filter(x => x.age >= oldD).length, D2: c('D2').length, D3: c('D3').length, WAIT: c('WAIT').length, IGN: c('IGN').length, R4: c('R4').length, dup: out.filter(x => x.dup.length && !x.ign).length } }; }
   return { importAoa, report, setIgn, clear };
 }
 module.exports = { make, dateParser };

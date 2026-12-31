@@ -934,3 +934,5 @@ await p.evaluate(()=>window.api.q('stats'));
 - 5.88.1: worker finalize replace: open = mọi tháng nạp lại > max(ym) các tháng khác ⇒ carryOver(…, open) bỏ gstate (res.before null) ⇒ bỏ bước cross (affectedMonths + analyze toàn lịch sử). keep.open → main hiện ghi chú. Trước đó nút thắt: gstate ~60s + cross ~70s trên 1,1 triệu dòng.
 
 - 5.88.2: bankdocs trùng: dk = amt|bank|nt(descr) giữ số; pk bỏ số ⇒ SIM (giống mẫu, numDiff). D chỉ cùng trạng thái fail; khác fail ⇒ RT (chuyển lại). Trả dupTxt, dupRe, rel, descrs, reimb. app: bdCmp drawer tô từ khác, link data-bdcmp.
+
+- 5.88.3: expreports trùng: dk = kind|amt|nt(descr) giữ số, pk bỏ số (SIM); rej = !Completed hoặc VO denied/not approved ⇒ D cùng rej, RT khác rej (lập lại). cat R4 thay OK/WAIT khi có D; trả dup, rel, descrs. Completed + VO not approved + chưa Reimb ⇒ D2. app: ERGRP.DUP, erCmp, cột/Excel Nghi trùng.

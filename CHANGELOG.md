@@ -1,5 +1,11 @@
 # Lịch sử phiên bản
 
+## 5.88.3
+- **Kiểm soát Expense Report – phát hiện bảng nghi trùng** (cùng cách với chứng từ chuyển tiền): cùng loại, cùng số tiền và diễn giải **giống hệt kể cả phần số** (ngày, kỳ, số hợp đồng, số tờ trình) ⇒ nghi trùng; bảng đã duyệt bình thường chuyển sang mục mới "Đã duyệt – nghi trùng bảng khác", các mục khác ghi thêm "trùng nội dung với …" (kèm cùng / khác Reimbursement).
+  - Chỉ khác phần số (kỳ 21/11 – 05/12 và 06/12 – 20/12, mã trạm…) ⇒ khoản khác nhau, ghi chú "giống mẫu – khác …".
+  - Một bảng bị từ chối / chưa duyệt và một bảng đã duyệt cùng nội dung ⇒ "lập lại", không báo trùng. Bảng Completed nhưng VOffice Not Approved / Denied chưa có Reimbursement ⇒ xếp "Bị từ chối".
+  - Nút lọc **Nghi trùng**, cột Nghi trùng trong bảng tổng hợp, nội dung Nhắc có mục nghi trùng, link **So sánh nội dung** (tô vàng chỗ khác), Excel thêm cột Liên quan.
+
 ## 5.88.2
 - **Kiểm soát chứng từ chuyển tiền – nghi trùng so sánh nội dung chặt hơn**: chỉ coi là trùng khi cùng số tiền, ngân hàng và diễn giải **giống hệt kể cả phần số** (ngày, kỳ, số hợp đồng, số hoá đơn). Diễn giải chỉ khác phần số (vd. kỳ 01/08 – 31/08 và 01/09 – 30/09) ⇒ khoản khác nhau, chỉ ghi chú "giống mẫu – khác …".
   - Bản chuyển lỗi và bản chuyển lại cùng nội dung ⇒ ghi "đã chuyển lại bằng …" / "là bản chuyển lại của …", không báo trùng.
