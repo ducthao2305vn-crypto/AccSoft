@@ -1,5 +1,8 @@
 # Lịch sử phiên bản
 
+## 5.88.1
+- **Nạp lại tháng đang làm nhanh hơn nhiều**: khi tháng nạp lại là tháng cuối cùng của sổ (chưa chốt), không chụp / tính lại quy tắc toàn cục cho toàn bộ các tháng trước – chỉ ghép bút toán cũ – mới, giữ điều chỉnh và phân tích bổ sung các dòng thêm / sửa của tháng đó (thử trên sổ 1,1 triệu dòng: 154 giây → 9 giây). Khi chốt tháng, chạy Phân tích lại toàn bộ để cập nhật cảnh báo liên tháng. Nạp lại tháng cũ vẫn tính lại đầy đủ như trước.
+
 ## 5.88.0
 - Trang mới **Kiểm soát Expense Report** (Sổ sách & phân tích): nạp file Expense Report (thanh toán nội bộ / hoàn ứng) và Expense Report Payment (thanh toán đối tác, chuyển theo danh sách) – chọn nhiều file một lần, nạp lại thì cập nhật theo số bảng.
   - Phân loại: **chưa duyệt** (tuổi theo Expense Date, cảnh báo quá N ngày), bị từ chối / số tiền 0, **đã duyệt nhưng chưa có số Reimbursement**, **đã duyệt nhưng Reimbursement chưa có trong sổ** (so với Document No dữ liệu hạch toán, chỉ báo khi sổ đã nạp tới ngày đó), **lệch số tiền** (tổng Approved Amount các bảng cùng Reimbursement so với tổng bút toán của chứng từ, có xét phần thuế), đã ghi sổ.

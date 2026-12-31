@@ -435,7 +435,7 @@ function affectedMonths(before, after) { const M = new Set(), q = (sql, ...a) =>
   if (db.prepare(`SELECT 1 x FROM temp.chg WHERE dr LIKE '335%' OR cr LIKE '335%' LIMIT 1`).get()) q(`SELECT DISTINCT ym FROM entries WHERE (acc_debit LIKE '335%' OR acc_credit LIKE '335%' OR substr(acc_debit,1,1) IN ('6','8')) AND (partner_debit IN (SELECT bp FROM temp.chg) OR partner_credit IN (SELECT bpc FROM temp.chg) OR partner_credit IN (SELECT bp FROM temp.chg) OR partner_debit IN (SELECT bpc FROM temp.chg))`); // ACCRUAL_NOT_REVERSED
   if (before.bank !== after.bank) q(`SELECT ym FROM months`); // CASH_NO_BANK: tỷ lệ ghi số TK ngân hàng vượt / dưới ngưỡng
   return M; }
-function carryOver(months, importId) {
+function carryOver(months, importId, open = false) {
   const has = t => !!db.prepare(`SELECT 1 FROM sqlite_master WHERE type='table' AND name=?`).get(t), res = { same: [], changed: [], pairs: 0, adj: 0, errs: 0, resig: [], oldLeft: [] };
   db.exec('CREATE TEMP TABLE IF NOT EXISTS idmap(o INTEGER PRIMARY KEY, n INTEGER, full INTEGER); DELETE FROM idmap;');
   const ins = db.prepare('INSERT OR IGNORE INTO idmap(o, n, full) VALUES(?,?,?)');
@@ -485,7 +485,8 @@ function carryOver(months, importId) {
     { const io = db.prepare('INSERT OR IGNORE INTO temp.oldleft(id) VALUES(?)'); for (const id of res.oldLeft) io.run(id); }
     db.exec(`INSERT INTO temp.chg SELECT acc_debit, acc_credit, amount, document_no, type_of_cost, type_of_revenue, product, partner_debit, partner_credit, account_date, ym FROM entries
       WHERE id IN (SELECT id FROM temp.oldleft) OR id IN (SELECT o FROM idmap WHERE full=0) OR id IN (SELECT id FROM scan_todo)`);
-    res.before = gstate(importId); res.oldLeft = res.oldLeft.length;
+    // tháng đang làm (tháng cuối cùng của sổ): không chụp trạng thái quy tắc toàn cục cho các tháng trước – nạp lại nhanh
+    if (!open) { post({ type: 'progress', label: 'Đang ghi nhận trạng thái quy tắc toàn cục trước khi thay…' }); res.before = gstate(importId); } res.oldLeft = res.oldLeft.length; res.open = open;
     db.exec('COMMIT');
   } catch (e) { try { db.exec('ROLLBACK'); } catch { } throw e; }
   return res;
@@ -502,7 +503,9 @@ const TASKS = {
     const months = db.prepare('SELECT DISTINCT ym FROM entries WHERE import_id=? AND ym IS NOT NULL').all(importId).map(r => r.ym);
     let merged = 0;
     let keep = null; const prevOk = new Set(db.prepare('SELECT ym FROM months WHERE analyzed_ver=?').all(RULES_VERSION).map(r => r.ym));
-    if (mode === 'replace') { try { keep = carryOver(months, importId); } catch (e) { keep = { err: String(e.message || e) }; } deleteMonths(months, importId); }
+    if (mode === 'replace') { const mx = (db.prepare(`SELECT max(ym) m FROM entries WHERE import_id<>? AND ym NOT IN (${months.map(() => '?').join(',') || "''"})`).get(importId, ...months) || {}).m || '';
+      const open = !!months.length && months.every(m => m > mx); // các tháng nạp lại đều sau mọi tháng khác ⇒ tháng đang làm, chưa chốt
+      try { keep = carryOver(months, importId, open); } catch (e) { keep = { err: String(e.message || e) }; } deleteMonths(months, importId); }
     if (mode === 'merge') {
       post({ type: 'progress', label: 'Đang gộp – bỏ các bút toán đã có…' });
       db.exec('BEGIN');

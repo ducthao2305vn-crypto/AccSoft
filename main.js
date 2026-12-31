@@ -121,8 +121,9 @@ async function importFiles(files) {
         try { const rb = await qa('faRebind'); if (rb && (rb.n || rb.marks || rb.ok)) log.info(`Gắn lại ${rb.n || 0} điều chỉnh, ${rb.ok || 0} xác nhận dòng tiền, ${rb.marks || 0} đánh dấu rà soát sau khi nạp lại dữ liệu`); } catch (e) { log.info('faRebind: ' + e.message); } // id bút toán đổi khi thay dữ liệu tháng
         try { const oa = await qa('orphanAuto'); if (oa && oa.n) log.info(`Tự gắn ${oa.n} điều chỉnh vào bút toán bị đổi số chứng từ / line`); } catch { }
         const msg = `${(mode === 'merge' ? fin.kept : r.rows).toLocaleString('vi')} dòng · ${r.months.join(', ')} · ${Math.round(r.secs)} giây` + (mode === 'merge' ? ` · gộp: bỏ ${fin.merged.toLocaleString('vi')} bút toán đã có` : mode === 'replace' ? ' · thay thế tháng trùng' : '') + (fin.keep && !fin.keep.err ? `\n   Giữ lại: ${fin.keep.adj.toLocaleString('vi')} điều chỉnh / đánh dấu, ${fin.keep.errs.toLocaleString('vi')} kết quả rà soát` + (fin.keep.same.length ? ` · không đổi (không cần phân tích lại): ${fin.keep.same.join(', ')}` : '') + (fin.keep.changed.length ? ` · có thay đổi: ${fin.keep.changed.map(c => `${c.ym} (+${c.add} mới, ${c.edit} sửa, −${c.del} bỏ${(fin.keep.inc || []).some(x => x.ym === c.ym) ? ' – đã tự phân tích bổ sung các dòng này' : ' – cần phân tích lại'})`).join(', ')}` : '') : fin.keep && fin.keep.err ? ' · lỗi ghép điều chỉnh: ' + fin.keep.err : '') + (fin.keep && (fin.keep.cross || []).length ? `\n   Tính lại quy tắc toàn cục (trùng lặp, bất thường…) cho tháng liên quan: ${fin.keep.cross.join(', ')}` : '');
-        log.info(`Nạp ${name} (${mb} MB) thành công (chưa phân tích): ${msg}`, { file });
-        out.push(`✓ ${name}: ${msg}`);
+        const msg2 = msg + (fin.keep && fin.keep.open ? `\n   Tháng đang làm (tháng cuối của sổ): nạp nhanh – không tính lại quy tắc toàn cục các tháng trước. Khi chốt tháng, chạy Phân tích lại toàn bộ để cập nhật cảnh báo liên tháng.` : '');
+        log.info(`Nạp ${name} (${mb} MB) thành công (chưa phân tích): ${msg2}`, { file });
+        out.push(`✓ ${name}: ${msg2}`);
       } catch (e) { failed = true; log.error(`Nạp ${name} (${mb} MB) thất bại`, e, { file }); out.push(`✗ ${name}: LỖI – ${firstLine(e.message)}`); }
     }
     // tự nhận diện danh mục mới (đối tượng, nhân viên, phòng ban, khoản mục) – xem / xác nhận ở Nạp dữ liệu → Danh mục tự nhận diện
