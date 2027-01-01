@@ -960,3 +960,5 @@ await p.evaluate(()=>window.api.q('stats'));
 - 5.92.0: trang kstk (vKS, KSF/KSP, id ks*): engine/kitstock.js (KHÔNG nhầm engine/unearned.js = UE thu cước trả trước) – bảng ur_snap(ym, as_of, kit json, pkg json), settings ur_price {kit: giá} (học từ sheet "Kit" chỉ thêm loại mới), ur_cfg {defPrice 1, std 30, stdMax 35}. main ks:import (mọi sheet tên có kit|stock, raw) → ksImport; ks:export → xlsx Kit + TON KENH GOI có công thức (fs.writeFileSync + X.write, vendor xlsx không có writeFile). tbRecon acc KSF.acc (3387) sign -1.
 
 - 5.92.1: handler IPC luôn có tham số đầu _e (event) – ks:import/ks:export thiếu ⇒ DataCloneError.
+
+- 5.92.2: kstk – ô số ngày tuỳ ý #ksMdN (KSF.md), nhãn lọc rõ; export dùng minDays = KSF.md.

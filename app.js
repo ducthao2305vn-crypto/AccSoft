@@ -3798,10 +3798,11 @@ async function vKS(){const H=$('#ksBody');if(!H)return;let R;try{R=KSR=await aq(
   const f2=v=>fmt2(v),head=`<div class="card"><div class="card-h"><div><h3>Doanh thu chưa thực hiện – tồn kit & tồn gói cước</h3><div class="hint">Nạp file có sheet <b>"12. KIT STOCK"</b> (kit đã bán chưa kích hoạt) và <b>"Total stock for YYYYMM"</b> (tồn gói cước còn dùng sang kỳ sau). Kỳ lấy theo tên sheet (Total stock for 202701 ⇒ số dư 31/12/2026). Sheet "Kit" (nếu có) dùng để học đơn giá kit; kit chưa có đơn giá tính mặc định ${f2(R.cfg?R.cfg.defPrice:1)} USD.</div></div>
     <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center">
       ${R.periods.length?`<label class="s">Kỳ <select class="input" id="ksYm">${R.periods.map(p=>`<option value="${p.ym}" ${p.ym===R.ym?'selected':''}>${vn(p.asOf)}</option>`).join('')}</select></label>`:''}
-      <label class="s">Tồn gói <select class="input" id="ksMd">${[[0,'Tất cả gói'],[8,'Loại gói dưới 8 ngày'],[16,'Loại gói dưới 16 ngày']].map(([v,l])=>`<option value="${v}" ${+KSF.md===v?'selected':''}>${l}</option>`).join('')}</select></label>
+      <label class="s">Tồn gói lấy vào báo cáo / file <select class="input" id="ksMd">${[[0,'Tất cả gói'],[8,'Chỉ gói từ 8 ngày (loại gói dưới 8 ngày)'],[16,'Chỉ gói trên 15 ngày (loại gói dưới 16 ngày)'],...([0,8,16].includes(+KSF.md||0)?[]:[[+KSF.md,`Chỉ gói từ ${+KSF.md} ngày`]])].map(([v,l])=>`<option value="${v}" ${(+KSF.md||0)===v?'selected':''}>${l}</option>`).join('')}</select></label>
+      <label class="s" title="Chỉ lấy gói có thời hạn (hết hạn − đăng ký) từ số ngày này trở lên">hoặc từ <input type="number" min="0" class="input" id="ksMdN" value="${+KSF.md||''}" placeholder="0" style="width:64px"> ngày</label>
       <label class="s" title="Để trống: lấy theo tên sheet Total stock for YYYYMM">Ngày số dư khi nạp <input type="date" class="input" id="ksAs"></label>
       <button class="btn sm" id="ksImp">${ic('upload')}Nạp file tồn kit / gói cước</button>
-      ${R.ym?`<button class="btn sm primary" id="ksX">${ic('download')}Xuất Excel (Kit + TON KENH GOI)</button><button class="btn sm ghost" id="ksDel">${ic('x')}Xoá kỳ này</button>`:''}
+      ${R.ym?`<button class="btn sm primary" id="ksX">${ic('download')}Xuất Excel (Kit + TON KENH GOI${+KSF.md?` – gói từ ${+KSF.md} ngày`:''})</button><button class="btn sm ghost" id="ksDel">${ic('x')}Xoá kỳ này</button>`:''}
     </div></div>${R.ym?`<div class="hint" style="margin-top:6px">File: ${esc(R.file||'')} · nạp lúc ${esc(R.at||'')} · nạp lại cùng kỳ sẽ thay dữ liệu kỳ đó</div>`:''}</div>`;
   if(!R.ym){H.innerHTML=head+'<div class="card"><div class="note">Chưa có dữ liệu – bấm "Nạp file tồn kit / gói cước".</div></div>';return ksBind(R)}
   const T=R.pkgTot,K=R.kitTot,md=+R.minDays||0;
@@ -3833,6 +3834,7 @@ async function vKS(){const H=$('#ksBody');if(!H)return;let R;try{R=KSR=await aq(
 function ksBind(R){const re=()=>{ls.set('ksPick',KSF);vKS()};
   const y=$('#ksYm');if(y)y.onchange=()=>{KSF.ym=y.value;KSP.clear();re()};
   const m=$('#ksMd');if(m)m.onchange=()=>{KSF.md=+m.value;re()};
+  const mn=$('#ksMdN');if(mn)mn.onchange=()=>{KSF.md=Math.max(0,Math.round(+mn.value||0));re()};
   $$('[data-kst]').forEach(b=>b.onclick=()=>{KSF.tab=b.dataset.kst;re()});
   const q=$('#ksQ');if(q)q.onchange=()=>{KSF.q=q.value;re()};
   const ac=$('#ksAcc');if(ac)ac.onchange=()=>{KSF.acc=ac.value.trim()||'3387';re()};

@@ -1,5 +1,8 @@
 # Lịch sử phiên bản
 
+## 5.92.2
+- **Doanh thu chưa thực hiện – kit & gói**: ô chọn tồn gói ghi rõ **"Chỉ gói trên 15 ngày (loại gói dưới 16 ngày)"** / "Chỉ gói từ 8 ngày", thêm ô nhập số ngày tuỳ ý ("hoặc từ … ngày"). Nút xuất Excel ghi rõ đang lọc gói từ bao nhiêu ngày; file TON KENH GOI chỉ gồm các gói đó.
+
 ## 5.92.1
 - Sửa lỗi **"Error invoking remote method 'ks:import': DataCloneError"** khi nạp file / xuất Excel ở trang Doanh thu chưa thực hiện – kit & gói.
 
