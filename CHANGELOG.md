@@ -1,5 +1,11 @@
 # Lịch sử phiên bản
 
+## 5.93.0
+- **Doanh thu chưa thực hiện – thêm tồn thẻ cào active**: nạp file tồn thẻ cào (bảng Năm kích hoạt × mệnh giá, cột Chiết khấu %) bằng cùng nút "Nạp file…"; kỳ lấy theo ngày báo cáo (NGÀY 01/01/2027 ⇒ số dư 31/12/2026) và cộng vào kỳ đó cùng tồn kit, tồn gói.
+  - Thẻ mới **"Tồn thẻ cào"**: số thẻ theo năm × mệnh giá, tổng thẻ, tỷ trọng, giá trị = Σ số thẻ × mệnh giá, **sau chiết khấu = giá trị × (1 − chiết khấu %)**; dòng tổng, giá trị và tỷ trọng theo mệnh giá.
+  - **Sửa chiết khấu % theo từng năm kích hoạt** trên trang (nháp → Lưu chiết khấu), giữ cho các kỳ sau; xoá trống = lấy lại tỷ lệ trong file.
+  - Tổng doanh thu chưa thực hiện và đối chiếu Trial balance cộng thêm tồn thẻ cào sau chiết khấu; file Excel xuất thêm sheet **"The cao"** theo bố cục mẫu, có công thức.
+
 ## 5.92.2
 - **Doanh thu chưa thực hiện – kit & gói**: ô chọn tồn gói ghi rõ **"Chỉ gói trên 15 ngày (loại gói dưới 16 ngày)"** / "Chỉ gói từ 8 ngày", thêm ô nhập số ngày tuỳ ý ("hoặc từ … ngày"). Nút xuất Excel ghi rõ đang lọc gói từ bao nhiêu ngày; file TON KENH GOI chỉ gồm các gói đó.
 

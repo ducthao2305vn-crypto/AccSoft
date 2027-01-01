@@ -962,3 +962,5 @@ await p.evaluate(()=>window.api.q('stats'));
 - 5.92.1: handler IPC luôn có tham số đầu _e (event) – ks:import/ks:export thiếu ⇒ DataCloneError.
 
 - 5.92.2: kstk – ô số ngày tuỳ ý #ksMdN (KSF.md), nhãn lọc rõ; export dùng minDays = KSF.md.
+
+- 5.93.0: kitstock thẻ cào – ur_snap.card json {den, rows[{y,c[],d}], file}; nhận sheet có dòng "Năm kích hoạt" (cột số = mệnh giá trước "Tổng thẻ", "Chiết khấu %"); ngày từ tiêu đề dd/mm/yyyy − 1. Chiết khấu sửa: settings ur_disc {năm: tỷ lệ} > file. ks:import đọc mọi sheet. Export sheet "The cao". UI tab card, KSD nháp, ksSetDisc (WOPS/WRITE).
