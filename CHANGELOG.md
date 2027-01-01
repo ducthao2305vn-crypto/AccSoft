@@ -1,5 +1,12 @@
 # Lịch sử phiên bản
 
+## 5.94.0
+- **Trang mới "Tồn kênh tài khoản gốc"** (nhóm Công nợ phải thu): tính nghĩa vụ cam kết cung cấp cho khách hàng theo tháng (TK 3387.02) đúng bố cục và công thức mẫu – đầu kỳ, tồn TK gốc / khuyến mại, nạp trong kỳ (thẻ cào, pincode, topup/anypay, ví điện tử, cộng trực tiếp), hệ số quy đổi, tiêu dùng trước / sau quy đổi, cuối kỳ và **bút toán hạch toán** (Nợ 3387.01 / Có 3387.02, Nợ 3387.02 / Có 3387.03, Có 511).
+  - **Ô xanh = nhập tay theo tháng** ngay trên bảng (nháp → Lưu); các dòng còn lại tự tính. Đầu kỳ (1), tỷ lệ chiết khấu đầu kỳ (5), tồn TK gốc (9), khuyến mại đầu kỳ (13–16) chưa nhập thì tự lấy cuối kỳ tháng trước.
+  - Thuế suất VAT / tiêu thụ đặc biệt theo tháng (mặc định 0 như mẫu).
+  - **Nạp file mẫu** (sheet có cột Target / How to calculate, mỗi cột một tháng) để lấy số các tháng đã làm; thêm tháng mới, xoá tháng, ẩn dòng chi tiết bằng 0, xuất Excel.
+  - Đối chiếu Trial balance: dư cuối kỳ 3387.02 tháng cuối đang xem với TK 338702 (đổi được).
+
 ## 5.93.0
 - **Doanh thu chưa thực hiện – thêm tồn thẻ cào active**: nạp file tồn thẻ cào (bảng Năm kích hoạt × mệnh giá, cột Chiết khấu %) bằng cùng nút "Nạp file…"; kỳ lấy theo ngày báo cáo (NGÀY 01/01/2027 ⇒ số dư 31/12/2026) và cộng vào kỳ đó cùng tồn kit, tồn gói.
   - Thẻ mới **"Tồn thẻ cào"**: số thẻ theo năm × mệnh giá, tổng thẻ, tỷ trọng, giá trị = Σ số thẻ × mệnh giá, **sau chiết khấu = giá trị × (1 − chiết khấu %)**; dòng tổng, giá trị và tỷ trọng theo mệnh giá.

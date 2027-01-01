@@ -7,6 +7,8 @@ contextBridge.exposeInMainWorld('api', {
   openLogs: () => ipcRenderer.invoke('log:open'),
   info: () => ipcRenderer.invoke('app:info'),
   qEpoch: () => ipcRenderer.invoke('q:epoch'),
+  tkImport: () => ipcRenderer.invoke('tk:import'),
+  tkExport: o => ipcRenderer.invoke('tk:export', o),
   ksImport: asOf => ipcRenderer.invoke('ks:import', asOf),
   ksExport: o => ipcRenderer.invoke('ks:export', o),
   pickAndImport: () => ipcRenderer.invoke('import:pick'),

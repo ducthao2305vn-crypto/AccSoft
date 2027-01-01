@@ -964,3 +964,5 @@ await p.evaluate(()=>window.api.q('stats'));
 - 5.92.2: kstk – ô số ngày tuỳ ý #ksMdN (KSF.md), nhãn lọc rõ; export dùng minDays = KSF.md.
 
 - 5.93.0: kitstock thẻ cào – ur_snap.card json {den, rows[{y,c[],d}], file}; nhận sheet có dòng "Năm kích hoạt" (cột số = mệnh giá trước "Tổng thẻ", "Chiết khấu %"); ngày từ tiêu đề dd/mm/yyyy − 1. Chiết khấu sửa: settings ur_disc {năm: tỷ lệ} > file. ks:import đọc mọi sheet. Export sheet "The cao". UI tab card, KSD nháp, ksSetDisc (WOPS/WRITE).
+
+- 5.94.0: trang tkgoc (vTK, TKF/TKD, id tk*): engine/tkgoc.js – ROWS = dòng mẫu (khoá = số dòng mẫu, mã cột C), IN = ô xanh, calc(inp, prev) theo đúng công thức mẫu (đã khớp 117 ô của file mẫu), CARRY đầu kỳ ← cuối kỳ tháng trước liền kề; bảng tkg_m(ym, inp json). Nạp: dòng tiêu đề Target/How to calculate, cột tháng = ngày dòng tiêu đề, ô nhập theo mã cột C. Tỷ lệ nhập % lưu dạng tỷ lệ. tbRecon 338702 sign -1.
