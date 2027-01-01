@@ -466,11 +466,11 @@ async function init() {
     if (canceled) return null; const wb = R.XLSX.read(fs.readFileSync(filePaths[0]), { type: 'buffer' }), aoa = R.XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' });
     return { ...(await qa('ueImportPrices', aoa, mode || 'merge')), file: path.basename(filePaths[0]) }; });
   // Doanh thu chưa thực hiện – tồn kit & tồn gói cước: nạp cả workbook (mọi sheet), xuất báo cáo Kit + TON KENH GOI (có công thức như mẫu)
-  handle('ks:import', async (asOf) => { const { canceled, filePaths } = await dialog.showOpenDialog(win, { title: 'Chọn file tồn kit / tồn gói cước (sheet "12. KIT STOCK", "Total stock for YYYYMM")', properties: ['openFile'], filters: [{ name: 'Excel', extensions: ['xls', 'xlsx'] }] });
+  handle('ks:import', async (_e, asOf) => { const { canceled, filePaths } = await dialog.showOpenDialog(win, { title: 'Chọn file tồn kit / tồn gói cước (sheet "12. KIT STOCK", "Total stock for YYYYMM")', properties: ['openFile'], filters: [{ name: 'Excel', extensions: ['xls', 'xlsx'] }] });
     if (canceled) return null; const f = filePaths[0], wb = R.XLSX.read(fs.readFileSync(f), { type: 'buffer' }), sheets = {};
     for (const n of wb.SheetNames) if (/kit|stock/i.test(n)) sheets[n] = R.XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, defval: '', raw: true });
     return qa('ksImport', sheets, path.basename(f), asOf || ''); });
-  handle('ks:export', async (o) => { const r = await qa('ksReport', o || {}); if (!r.ym) throw new Error('Chưa có dữ liệu');
+  handle('ks:export', async (_e, o) => { const r = await qa('ksReport', o || {}); if (!r.ym) throw new Error('Chưa có dữ liệu');
     const { canceled, filePath } = await dialog.showSaveDialog(win, { defaultPath: `${r.asOf.slice(0, 7).replace('-', '.')}_Doanh_thu_chua_thuc_hien_AccSoft.xlsx`, filters: [{ name: 'Excel', extensions: ['xlsx'] }] });
     if (canceled || !filePath) return null; const X = R.XLSX, wb = X.utils.book_new(), dmy = r.asOf.split('-').reverse().join('/');
     const put = (ws, a, v, f, z) => { ws[a] = f ? { t: 'n', f, v } : typeof v === 'number' ? { t: 'n', v } : { t: 's', v: String(v ?? '') }; if (z) ws[a].z = z; };

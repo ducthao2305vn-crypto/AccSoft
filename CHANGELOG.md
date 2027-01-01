@@ -1,5 +1,8 @@
 # Lịch sử phiên bản
 
+## 5.92.1
+- Sửa lỗi **"Error invoking remote method 'ks:import': DataCloneError"** khi nạp file / xuất Excel ở trang Doanh thu chưa thực hiện – kit & gói.
+
 ## 5.92.0
 - **Trang mới "Doanh thu chưa thực hiện – kit & gói"** (nhóm Công nợ phải thu): nạp file có sheet **"12. KIT STOCK"** (kit đã bán chưa kích hoạt) và **"Total stock for YYYYMM"** (tồn gói cước còn dùng sang kỳ sau). Kỳ lấy theo tên sheet (Total stock for 202701 ⇒ số dư 31/12/2026), hoặc chọn ngày số dư khi nạp; nạp lại cùng kỳ thay dữ liệu kỳ đó.
   - **Tồn kit (báo cáo Kit)**: cộng số lượng theo loại kit × đơn giá. Đơn giá học từ sheet "Kit" (nếu có trong file), sửa được trên trang (nháp → Lưu), kit chưa có đơn giá tính mặc định 1 USD và được đánh dấu.
