@@ -1,5 +1,12 @@
 # Lịch sử phiên bản
 
+## 5.92.0
+- **Trang mới "Doanh thu chưa thực hiện – kit & gói"** (nhóm Công nợ phải thu): nạp file có sheet **"12. KIT STOCK"** (kit đã bán chưa kích hoạt) và **"Total stock for YYYYMM"** (tồn gói cước còn dùng sang kỳ sau). Kỳ lấy theo tên sheet (Total stock for 202701 ⇒ số dư 31/12/2026), hoặc chọn ngày số dư khi nạp; nạp lại cùng kỳ thay dữ liệu kỳ đó.
+  - **Tồn kit (báo cáo Kit)**: cộng số lượng theo loại kit × đơn giá. Đơn giá học từ sheet "Kit" (nếu có trong file), sửa được trên trang (nháp → Lưu), kit chưa có đơn giá tính mặc định 1 USD và được đánh dấu.
+  - **Tồn gói (báo cáo TON KENH GOI)**: đúng công thức mẫu – G số ngày sử dụng (hết hạn − đăng ký; 31–35 ngày tính 30), H số ngày sử dụng kỳ sau, I = H × (giá ÷ G) × số lượng (chưa thực hiện), K = số lượng × giá, J = K − I. Lựa chọn **Tất cả gói / Loại gói dưới 8 ngày / Loại gói dưới 16 ngày**.
+  - Tổng hợp theo số ngày sử dụng và theo gói cước; **đối chiếu Trial balance** TK doanh thu chưa thực hiện (mặc định 3387, đổi được).
+  - **Xuất Excel** 2 sheet "Kit" và "TON KENH GOI" theo bố cục mẫu, có công thức (E = C×D; I, J, K, dòng tổng).
+
 ## 5.91.0
 - **Giữ trang đã mở khi chuyển qua lại**: chuyển trang bằng menu bên trái hoặc thanh tab của nhóm trang (vd Kiểm soát chuyển tiền / Tờ trình / Expense Report), trang đã mở hiện lại **ngay lập tức** với nguyên bộ lọc, thẻ, cuộn bảng đang xem – không tải và vẽ lại từ đầu.
   - Tự tải lại khi dữ liệu đã đổi (import, lưu điều chỉnh, ghi bất kỳ ở trang khác) hoặc kỳ làm việc chung đổi.
