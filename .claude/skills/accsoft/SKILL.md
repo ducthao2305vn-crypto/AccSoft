@@ -966,3 +966,5 @@ await p.evaluate(()=>window.api.q('stats'));
 - 5.93.0: kitstock thẻ cào – ur_snap.card json {den, rows[{y,c[],d}], file}; nhận sheet có dòng "Năm kích hoạt" (cột số = mệnh giá trước "Tổng thẻ", "Chiết khấu %"); ngày từ tiêu đề dd/mm/yyyy − 1. Chiết khấu sửa: settings ur_disc {năm: tỷ lệ} > file. ks:import đọc mọi sheet. Export sheet "The cao". UI tab card, KSD nháp, ksSetDisc (WOPS/WRITE).
 
 - 5.94.0: trang tkgoc (vTK, TKF/TKD, id tk*): engine/tkgoc.js – ROWS = dòng mẫu (khoá = số dòng mẫu, mã cột C), IN = ô xanh, calc(inp, prev) theo đúng công thức mẫu (đã khớp 117 ô của file mẫu), CARRY đầu kỳ ← cuối kỳ tháng trước liền kề; bảng tkg_m(ym, inp json). Nạp: dòng tiêu đề Target/How to calculate, cột tháng = ngày dòng tiêu đề, ô nhập theo mã cột C. Tỷ lệ nhập % lưu dạng tỷ lệ. tbRecon 338702 sign -1.
+
+- 5.95.0: tkgoc gộp vào kstk thẻ goc (div #tkBody trong body kstk, vKS gọi vTK; tkBind re: TKD rỗng ⇒ vKS). ksReport (queries) cộng r.goc = tkgoc v[101] cùng ym vào total. Bỏ nav/section/VIEWS tkgoc.

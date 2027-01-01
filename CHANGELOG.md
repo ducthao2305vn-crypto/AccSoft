@@ -1,5 +1,10 @@
 # Lịch sử phiên bản
 
+## 5.95.0
+- **Gộp tồn kênh về một trang "Tồn kênh – kit, gói, thẻ cào, TK gốc"**: các thẻ Tổng hợp · Tồn kênh kit · Tồn kênh gói · Tồn kênh thẻ cào · **Tồn kênh TK gốc** (bảng tính tồn kênh tài khoản gốc của 5.94.0 chuyển vào đây, bỏ mục menu riêng).
+  - Thẻ số liệu thêm **Tồn kênh TK gốc (dư cuối 3387.02)** cùng tháng; **Tổng doanh thu chưa thực hiện** = tồn kit + tồn gói + tồn thẻ cào + tồn TK gốc, đối chiếu Trial balance TK 3387.
+  - Lưu ô nhập ở thẻ TK gốc thì số tổng của trang cập nhật ngay.
+
 ## 5.94.0
 - **Trang mới "Tồn kênh tài khoản gốc"** (nhóm Công nợ phải thu): tính nghĩa vụ cam kết cung cấp cho khách hàng theo tháng (TK 3387.02) đúng bố cục và công thức mẫu – đầu kỳ, tồn TK gốc / khuyến mại, nạp trong kỳ (thẻ cào, pincode, topup/anypay, ví điện tử, cộng trực tiếp), hệ số quy đổi, tiêu dùng trước / sau quy đổi, cuối kỳ và **bút toán hạch toán** (Nợ 3387.01 / Có 3387.02, Nợ 3387.02 / Có 3387.03, Có 511).
   - **Ô xanh = nhập tay theo tháng** ngay trên bảng (nháp → Lưu); các dòng còn lại tự tính. Đầu kỳ (1), tỷ lệ chiết khấu đầu kỳ (5), tồn TK gốc (9), khuyến mại đầu kỳ (13–16) chưa nhập thì tự lấy cuối kỳ tháng trước.
