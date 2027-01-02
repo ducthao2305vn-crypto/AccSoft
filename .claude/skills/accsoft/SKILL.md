@@ -972,3 +972,5 @@ await p.evaluate(()=>window.api.q('stats'));
 - 5.96.0: erep email nhắc: erPend (D1/D2/D3, không ign), erWhy (docst/vo/reason), erMailGroups (by staff=reqEmail | dept=ERDM ls erDeptMail; CC accEmail chuẩn hoá theo tần suất trong cùng staff), erMailHtml, erMailOpen drawer; main mail:sendRaw → mailer.sendAll; row thêm reason/action.
 
 - 5.97.0: trang tfee (engine/taxfee.js, bảng tf_month, settings tf_layout / tf_dm). Bố cục REVENUE đọc từ công thức file mẫu (parseLayout trong main tf:import, cellFormula). Query tfReport/tfRows (READ), tfImport/tfSetManual/tfSetRates/tfRemove (WRITE). Đã kiểm khớp từng ô tổng A–D với file mẫu của người dùng.
+
+- 5.97.1: tkgoc IN = đúng ô xanh mẫu (+3 carry, 28 OPT có công thức dự phòng), PAR = [44,56]; tkReport nhận draft (xem trước). UI sửa ô cập nhật tại chỗ qua data-tkc / data-tkj (không vẽ lại bảng vì các enhancer bảng chạy bất đồng bộ làm mất cuộn); Enter/↑↓ di chuyển dọc cột.

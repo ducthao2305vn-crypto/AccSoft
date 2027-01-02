@@ -3793,34 +3793,41 @@ const bdRow=x=>({'Tình trạng':x.label,'Việc cần làm':x.todo,'Liên quan'
 const erRow=x=>({'Tình trạng':x.label,'Việc cần làm':x.todo,'Liên quan':x.rel||'','Loại':ERK[x.kind]||x.kind,'Số bảng':x.doc,'Ngày':x.expDate,'Tuổi (ngày)':x.age,'Phòng ban':x.dept,'Người đề nghị':x.requester,'Kế toán':x.staff,'Accountant Email':x.accEmail,'Diễn giải':x.descr,'Advance Request':x.adv,'Document Status':x.docst,'VO Status':x.vo,'Amount':x.amt,'Approved Amount':x.app,'Reimbursement':x.reimb,'Số bảng cùng Reimb.':x.nInR,'Tổng cùng Reimb.':x.gAmt,'Số tiền sổ':x.lAmt,'Chênh':x.diff,'Ngày sổ':x.lDate,'Bỏ qua':x.ign?'x':''});
 const ttRow=x=>({'Tình trạng':x.label,'Việc cần làm':x.todo,'Số tờ trình':x.doc,'Ngày':x.reqDate,'Tuổi (ngày)':x.age,'Phòng ban':x.dept,'Người đề nghị':x.requester,'Nội dung':x.descr,'Số tiền':x.total,'Đã chi (sổ)':x.paid,'%':x.pct,'Còn lại':x.left,'Hạn clear':x.deadline,'Quá hạn':x.over?'x':'','Document Status':x.docst,'VO Status':x.vo,'Finished':x.finished,'Chứng từ hạch toán':x.docs.map(g=>`${g.doc} (${g.a})`).join('; '),'Bỏ qua':x.ign?'x':''});
 // ===== Tồn kênh tài khoản gốc (TK 3387.02) =====
-const TKF=lsF('tkPick',{year:'',acc:'338702',hide:0});let TKR=null;const TKD=new Map(); // TKD: ô nhập đang sửa (nháp) – khoá "ym|dòng"
-async function vTK(){const H=$('#tkBody');if(!H)return;let R;try{R=TKR=await aq('tkReport',{year:TKF.year})}catch(e){H.innerHTML=`<div class="card"><div class="note warn">${esc(e.message)}</div></div>`;return}
-  const M=R.months.slice(),IN=new Set(R.inputs.map(String)),PC=new Set(R.pct.map(String)),extra=[...TKD.keys()].map(k=>k.split('|')[0]).filter(ym=>ym.startsWith(R.year)&&!M.some(m=>m.ym===ym));
-  for(const ym of [...new Set(extra)].sort())M.push({ym,v:{},src:{},inp:{},je:{},draft:true});M.sort((a,b)=>a.ym.localeCompare(b.ym));
+const TKF=lsF('tkPick',{year:'',acc:'338702',hide:0});let TKR=null,TKFOC=null;const TKD=new Map();
+const tkSvHtml=()=>TKD.size?`<span class="badge b-M">${num(TKD.size)} ô chưa lưu</span><button class="btn sm primary" id="tkSv">Lưu</button><button class="btn sm ghost" id="tkUn">Bỏ</button>`:'';
+const tkPc=k=>(TKR&&TKR.pct.map(String).includes(String(k)))||k==='vat'||k==='exc';
+const tkDraft=()=>{if(!TKD.size)return null;const o={};for(const[key,v]of TKD){const [ym,k]=key.split('|');(o[ym]=o[ym]||{})[k]=v===''?null:(tkPc(k)?num0(v)/100:num0(v))}return o}; // TKD: ô nhập đang sửa (nháp) – khoá "ym|dòng"
+async function vTK(){const H=$('#tkBody');if(!H)return;let R;try{R=TKR=await aq('tkReport',{year:TKF.year,draft:tkDraft()})}catch(e){H.innerHTML=`<div class="card"><div class="note warn">${esc(e.message)}</div></div>`;return}
+  const M=R.months.slice(),IN=new Set([...R.inputs,...(R.params||[])].map(String)),PAR=new Set((R.params||[]).map(String)),PC=new Set(R.pct.map(String));
+  // giữ vị trí cuộn + ô đang nhập khi vẽ lại
+  const keepSc=[];for(let e=H;e;e=e.parentElement)if(e.scrollTop||e.scrollLeft)keepSc.push([e,e.scrollTop,e.scrollLeft]);const ot=H.querySelector('.tbl'),tSc=ot?[ot.scrollTop,ot.scrollLeft]:null,se=document.scrollingElement,wSc=se?se.scrollTop:0;
   const fv=(k,v)=>PC.has(String(k))?`${(v*100).toFixed(4)}%`:Math.abs(v)<0.005?'<span class=mut>–</span>':fmt2(v);
-  const head=`<div class="card"><div class="card-h"><div><h3>Tồn kênh tài khoản gốc – nghĩa vụ cam kết cung cấp cho khách hàng (TK 3387.02)</h3><div class="hint">Theo đúng mẫu: <span style="background:#DDEBF7;padding:0 4px">ô xanh</span> là số nhập tay theo tháng, các dòng còn lại tự tính theo công thức mẫu. Đầu kỳ (1), tỷ lệ chiết khấu đầu kỳ (5), tồn TK gốc (9) và khuyến mại đầu kỳ (13–16) chưa nhập thì lấy từ cuối kỳ tháng trước (chữ xám). Nạp file mẫu để lấy số các tháng đã làm.</div></div>
+  const head=`<div class="card"><div class="card-h"><div><h3>Tồn kênh tài khoản gốc – nghĩa vụ cam kết cung cấp cho khách hàng (TK 3387.02)</h3><div class="hint">Theo đúng mẫu: <span style="background:#BDD7EE;padding:0 4px">ô xanh</span> = đúng các ô xanh dương của file mẫu (nhập tay theo tháng); <span style="background:#FFF2CC;padding:0 4px">ô vàng</span> = đầu kỳ (1) lấy từ cuối kỳ tháng trước, chỉ sửa khi cần; <span style="background:#EDEDED;padding:0 4px">ô xám</span> = tham số ít thay đổi (thuế suất, tỷ lệ chiết khấu topup / nạp trực tiếp). Các dòng còn lại là công thức, không nhập. Ô để trống hiện số mặc định (chữ xám). Nhập xong số tự tính lại ngay; <b>Enter</b> / <b>↓</b> xuống ô dưới, <b>Shift+Enter</b> / <b>↑</b> lên ô trên, Tab sang tháng kế.</div></div>
     <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center">
       ${R.years.length?`<label class="s">Năm <select class="input" id="tkY">${R.years.map(y=>`<option ${y===R.year?'selected':''}>${y}</option>`).join('')}</select></label>`:''}
       <label class="s">Thêm tháng <input type="month" class="input" id="tkAddM"></label>
       <button class="btn sm" id="tkImp">${ic('upload')}Nạp file mẫu (.xlsx)</button>
       ${M.length?`<button class="btn sm" id="tkX">${ic('download')}Xuất Excel</button>`:''}
       <label class="s"><input type="checkbox" id="tkHide" ${TKF.hide?'checked':''}> Ẩn dòng chi tiết bằng 0</label>
-      ${TKD.size?`<span class="badge b-M">${num(TKD.size)} ô chưa lưu</span><button class="btn sm primary" id="tkSv">Lưu</button><button class="btn sm ghost" id="tkUn">Bỏ</button>`:''}
+      <span id="tkSvBox" class="row" style="gap:6px;align-items:center">${tkSvHtml()}</span>
     </div></div></div>`;
   if(!M.length){H.innerHTML=head+'<div class="card"><div class="note">Chưa có tháng nào – nạp file mẫu hoặc chọn "Thêm tháng" rồi nhập các ô xanh.</div></div>';return tkBind(R)}
   const cell=(m,k)=>{const key=`${m.ym}|${k}`,isIn=IN.has(String(k))||k==='vat'||k==='exc';
-    if(!isIn)return `<td class=n>${m.draft?'':fv(k,m.v[k]||0)}</td>`;
+    if(!isIn)return `<td class=n data-tkc="${m.ym}|${k}">${fv(k,m.v[k]||0)}</td>`;
     const pc=PC.has(String(k))||k==='vat'||k==='exc',has=TKD.has(key),raw=has?TKD.get(key):(m.inp&&m.inp[k]!==undefined?(pc?+(m.inp[k]*100).toFixed(6):m.inp[k]):''),ph=m.v&&m.v[k]!==undefined&&!(m.inp&&m.inp[k]!==undefined)?(pc?(m.v[k]*100).toFixed(4):String(Math.round(m.v[k]*100)/100)):'';
-    return `<td class=n style="background:#DDEBF7"><input class="input" data-tk="${key}" value="${esc(raw)}" placeholder="${esc(ph)}" title="${m.src&&m.src[k]==='carry'?'Chưa nhập – lấy từ cuối kỳ tháng trước':''}" style="width:130px;text-align:right;${has?'border-color:#ED7D31':''}">${pc?' %':''}</td>`};
+    const bg=PAR.has(String(k))||k==='vat'||k==='exc'?'#EDEDED':String(k)==='3'?'#FFF2CC':'#BDD7EE';
+    return `<td class=n style="background:${bg}"><input class="input" data-tk="${key}" value="${esc(raw)}" placeholder="${esc(ph)}" title="${m.src&&m.src[k]==='carry'?'Chưa nhập – lấy từ cuối kỳ tháng trước':m.src&&m.src[k]==='calc'?'Chưa nhập – tính theo công thức (29)−(30)−(31)−(33)':''}" style="width:130px;text-align:right;${has?'border-color:#ED7D31':''}">${pc?' %':''}</td>`};
   const zero=k=>M.every(m=>!m.v||Math.abs(m.v[k]||0)<0.005);
-  const rows=[['vat','','Thuế suất VAT (%) áp dụng cho các dòng VAT','',0],['exc','','Thuế suất tiêu thụ đặc biệt (%)','',0],...R.rows].filter(r=>!TKF.hide||r[4]||IN.has(String(r[0]))||r[0]==='vat'||r[0]==='exc'||!zero(r[0]));
-  const tbl=`<div class="card"><div class="tbl" style="max-height:70vh"><table><thead><tr><th>STT</th><th style="min-width:340px">Chỉ tiêu</th><th>Mã</th><th style="min-width:160px">Cách tính</th>${M.map(m=>`<th class=n>${m.ym.slice(5)}/${m.ym.slice(0,4)}${m.draft?' <span class="badge b-M">mới</span>':''}${m.draft?'':` <button class="btn sm ghost" data-tkdel="${m.ym}" title="Xoá tháng này">${ic('x')}</button>`}</th>`).join('')}</tr></thead><tbody>
+  const rows=[['vat','','Tham số: thuế suất VAT (%) áp dụng cho các dòng VAT','',0],['exc','','Tham số: thuế suất tiêu thụ đặc biệt (%)','',0],...R.rows].filter(r=>!TKF.hide||r[4]||IN.has(String(r[0]))||r[0]==='vat'||r[0]==='exc'||!zero(r[0]));
+  const tbl=`<div class="card"><div class="tbl" style="max-height:70vh"><table><thead><tr><th>STT</th><th style="min-width:340px">Chỉ tiêu</th><th>Mã</th><th style="min-width:160px">Cách tính</th>${M.map(m=>`<th class=n>${m.ym.slice(5)}/${m.ym.slice(0,4)}${m.draft?' <span class="badge b-M">mới – chưa lưu</span>':''}${m.draft?'':` <button class="btn sm ghost" data-tkdel="${m.ym}" title="Xoá tháng này">${ic('x')}</button>`}</th>`).join('')}</tr></thead><tbody>
     ${rows.map(r=>`<tr style="${r[4]?'background:#FFF2CC;font-weight:700':''}"><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td class=mut>${esc(r[3])}</td><td class="mut s">${esc(R.how[r[0]]||'')}</td>${M.map(m=>cell(m,r[0])).join('')}</tr>`).join('')}
     </tbody></table></div></div>`;
   const je=`<div class="card"><h3>Bút toán hạch toán</h3><div class="tbl"><table><thead><tr><th>Nội dung</th>${M.map(m=>`<th class=n>${m.ym.slice(5)}/${m.ym.slice(0,4)}</th>`).join('')}</tr></thead><tbody>
-    ${[['Dư đầu kỳ của 3387.02','open'],['Nợ 3387.01 / Có 3387.02 – nạp tiền trong kỳ (2)','topup'],['Nợ 3387.02 – tiêu dùng (3)+(4)','use'],['   Có 3387.03 (3)','other'],['   Có 511 (4.2)','rev'],['Dư cuối kỳ của 3387.02 (5)','close']].map(([t,k])=>`<tr style="${k==='close'||k==='open'?'font-weight:700':''}"><td>${t}</td>${M.map(m=>`<td class=n>${m.draft?'':fmt2(m.je[k]||0)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`;
+    ${[['Dư đầu kỳ của 3387.02','open'],['Nợ 3387.01 / Có 3387.02 – nạp tiền trong kỳ (2)','topup'],['Nợ 3387.02 – tiêu dùng (3)+(4)','use'],['   Có 3387.03 (3)','other'],['   Có 511 (4.2)','rev'],['Dư cuối kỳ của 3387.02 (5)','close']].map(([t,k])=>`<tr style="${k==='close'||k==='open'?'font-weight:700':''}"><td>${t}</td>${M.map(m=>`<td class=n data-tkj="${m.ym}|${k}">${fmt2(m.je[k]||0)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`;
   const lastM=[...M].reverse().find(m=>!m.draft);
   H.innerHTML=head+tbl+je+`<div id="tkTb"><div class="row" style="gap:6px;align-items:center;margin-bottom:6px"><span class="s mut">TK 3387.02 để đối chiếu</span><input class="input" id="tkAcc" value="${esc(TKF.acc||'338702')}" style="width:110px"></div></div>`;
+  {const fk=TKFOC;TKFOC=null;const rs=()=>{const nt=H.querySelector('.tbl');if(nt&&tSc){nt.scrollTop=tSc[0];nt.scrollLeft=tSc[1]}for(const[e,t,l]of keepSc){e.scrollTop=t;e.scrollLeft=l}if(se&&wSc)se.scrollTop=wSc;
+    if(fk){const f=H.querySelector(`[data-tk="${fk.k}"]`);if(f&&document.activeElement!==f){f.focus({preventScroll:true});try{f.select()}catch(e){}}}};rs();requestAnimationFrame(rs);setTimeout(rs,60)}
   if(lastM){const y=+lastM.ym.slice(0,4),mo=+lastM.ym.slice(5),to=new Date(Date.UTC(y,mo,0)).toISOString().slice(0,10);
     tbRecon($('#tkTb'),{accs:String(TKF.acc||'338702').split(/[,;\s]+/).filter(Boolean),to,sign:-1,by:'tot',rep:lastM.je.close,end:true,title:`Đối chiếu với Trial balance – dư cuối kỳ 3387.02 tháng ${lastM.ym.slice(5)}/${y}`,note:'báo cáo = số dư cuối kỳ (5) của tháng cuối đang xem'})}
   tkBind(R)}
@@ -3829,12 +3836,28 @@ function tkBind(R){const re=()=>{ls.set('tkPick',TKF);if(PAGE==='kstk'&&TKD.size
   const h=$('#tkHide');if(h)h.onchange=()=>{TKF.hide=h.checked?1:0;re()};
   const ac=$('#tkAcc');if(ac)ac.onchange=()=>{TKF.acc=ac.value.trim()||'338702';re()};
   const am=$('#tkAddM');if(am)am.onchange=()=>{const ym=am.value;if(!/^\d{4}-\d\d$/.test(ym))return;if(R.all.includes(ym)){TKF.year=ym.slice(0,4);return re()}TKD.set(`${ym}|11`,'');TKF.year=ym.slice(0,4);re()};
-  $$('[data-tk]').forEach(i=>i.onchange=()=>{const key=i.dataset.tk,[ym,k]=key.split('|'),m=(TKR.months.find(x=>x.ym===ym)||{inp:{}}),pc=TKR.pct.map(String).includes(k)||k==='vat'||k==='exc',cur=m.inp&&m.inp[k]!==undefined?String(pc?+(m.inp[k]*100).toFixed(6):m.inp[k]):'',v=i.value.trim();
-    if(v===cur&&R.all.includes(ym))TKD.delete(key);else TKD.set(key,v);re()});
-  const sv=$('#tkSv');if(sv)sv.onclick=async()=>{if(!await ask(`Lưu ${num(TKD.size)} ô nhập tồn kênh tài khoản gốc?`))return;const o={};
-    for(const[key,v]of TKD){const [ym,k]=key.split('|'),pc=TKR.pct.map(String).includes(k)||k==='vat'||k==='exc';(o[ym]=o[ym]||{})[k]=v===''?null:(pc?num0(v)/100:num0(v))}
-    await aq('tkSave',o);TKD.clear();re()};
-  const un=$('#tkUn');if(un)un.onclick=()=>{TKD.clear();re()};
+  // sửa ô: không vẽ lại ngay (tránh nhảy về đầu bảng); vẽ lại sau khi con trỏ đã sang ô mới rồi trả con trỏ về đúng ô đó
+  // cập nhật tại chỗ: tính lại với số nháp rồi chỉ thay số trong các ô công thức / gợi ý – không vẽ lại bảng nên không mất vị trí cuộn, không mất con trỏ
+  const tkRedraw=async()=>{let N;try{N=await aq('tkReport',{year:TKF.year,draft:tkDraft()})}catch(e){return}
+    const cols=new Set([...document.querySelectorAll('#tkBody [data-tk]')].map(x=>x.dataset.tk.split('|')[0]));
+    if(N.months.length!==cols.size||N.months.some(m=>!cols.has(m.ym))){const a=document.activeElement;TKFOC=a&&a.dataset&&a.dataset.tk?{k:a.dataset.tk}:null;return vTK()}
+    TKR=N;const PC=new Set(N.pct.map(String)),fv=(k,v)=>PC.has(String(k))?`${(v*100).toFixed(4)}%`:Math.abs(v)<0.005?'<span class=mut>–</span>':fmt2(v),by=new Map(N.months.map(m=>[m.ym,m]));
+    document.querySelectorAll('#tkBody [data-tkc]').forEach(td=>{const [ym,k]=td.dataset.tkc.split('|'),m=by.get(ym);if(m){const h=fv(k,m.v[k]||0);if(td.innerHTML!==h)td.innerHTML=h}});
+    document.querySelectorAll('#tkBody [data-tkj]').forEach(td=>{const [ym,k]=td.dataset.tkj.split('|'),m=by.get(ym);if(m)td.textContent=fmt2(m.je[k]||0)});
+    document.querySelectorAll('#tkBody [data-tk]').forEach(i=>{const [ym,k]=i.dataset.tk.split('|'),m=by.get(ym);if(!m)return;const pc=tkPc(k),own=m.sv&&m.sv[k]!==undefined;
+      i.placeholder=!own&&m.v[k]!==undefined?(pc?(m.v[k]*100).toFixed(4):String(Math.round(m.v[k]*100)/100)):'';i.style.borderColor=TKD.has(i.dataset.tk)?'#ED7D31':''});
+    const sb=$('#tkSvBox');if(sb){sb.innerHTML=tkSvHtml();tkSvBind()}};
+  const TKSV=new Map(TKR.months.map(m=>[m.ym,m.sv||{}]));
+  const saved=(ym,k)=>{const m=TKSV.get(ym);return m&&m[k]!==undefined?String(tkPc(k)?+(m[k]*100).toFixed(6):m[k]):''};
+  $$('[data-tk]').forEach(i=>{i.onfocus=()=>{try{i.select()}catch(_){}};i.onchange=()=>{const key=i.dataset.tk,[ym,k]=key.split('|'),v=i.value.trim();
+      if(v===saved(ym,k)&&R.all.includes(ym))TKD.delete(key);else TKD.set(key,v);tkRedraw()};
+    i.onkeydown=e=>{const dn=(e.key==='Enter'&&!e.shiftKey)||e.key==='ArrowDown',up=(e.key==='Enter'&&e.shiftKey)||e.key==='ArrowUp';if(!dn&&!up)return;e.preventDefault();
+      const ym=i.dataset.tk.split('|')[0],col=[...document.querySelectorAll('#tkBody [data-tk]')].filter(x=>x.dataset.tk.split('|')[0]===ym),ix=col.indexOf(i),nx=col[ix+(dn?1:-1)];
+      if(nx){nx.focus({preventScroll:false});try{nx.select()}catch(_){}}else if(i.value.trim()!==(TKD.has(i.dataset.tk)?TKD.get(i.dataset.tk):saved(...i.dataset.tk.split('|'))))i.dispatchEvent(new Event('change'))}});
+  function tkSvBind(){const sv=$('#tkSv');if(sv)sv.onclick=async()=>{if(!await ask(`Lưu ${num(TKD.size)} ô nhập tồn kênh tài khoản gốc?`))return;
+    await aq('tkSave',tkDraft());TKD.clear();re()};
+  const un=$('#tkUn');if(un)un.onclick=()=>{TKD.clear();re()}}
+  tkSvBind();
   $$('[data-tkdel]').forEach(b=>b.onclick=async()=>{const ym=b.dataset.tkdel;if(!await ask(`Xoá số liệu tồn kênh tài khoản gốc tháng ${ym.slice(5)}/${ym.slice(0,4)}?`))return;await aq('tkRemove',ym);re()});
   $('#tkImp').onclick=async()=>{try{const r=await api.tkImport();if(!r)return;TKF.year=r.months.at(-1).slice(0,4);alert(`Đã nạp ${num(r.n)} tháng: ${r.months.map(m=>m.slice(5)+'/'+m.slice(0,4)).join(', ')}`);re()}catch(e){alert(e.message)}};
   const x=$('#tkX');if(x)x.onclick=async()=>{try{await api.tkExport({year:TKF.year||R.year})}catch(e){alert(e.message)}};

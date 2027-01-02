@@ -130,24 +130,27 @@ const ROWS = [
   [126,"","Amount","127",0]
 ];
 // ô nhập tay theo tháng (ô xanh dương) + tham số thuế suất
-const IN = [3, 7, 11, 16, 17, 18, 19, 29, 30, 31, 33, 35, 38, 41, 44, 47, 50, 53, 56, 65, 66, 67, 68, 77, 84, 88, 89, 90, 91];
+const IN = [3, 7, 11, 16, 17, 18, 19, 28, 29, 30, 31, 33, 41, 47, 50, 53, 65, 66, 67, 68, 77, 84, 88, 89, 90, 91]; // đúng các ô xanh dương của mẫu (+ (1) đầu kỳ: mặc định = cuối kỳ tháng trước)
+const PAR = [44, 56]; // hằng số trong mẫu (ô trắng): tỷ lệ chiết khấu topup / nạp trực tiếp – sửa ở khối Tham số
+const OPT = [28]; // ô xanh nhưng để trống thì tính theo công thức: (28) = (29) − (30) − (31) − (33)
 const PCT = new Set([7, 38, 44, 50, 56, 32, 80, 93, 105]); // dòng tỷ lệ
 // mặc định lấy từ tháng trước: đầu kỳ = cuối kỳ
 const CARRY = { 3: 101, 7: 105, 11: 109, 16: 113, 17: 114, 18: 115, 19: 116 };
 const DEFV = { 44: 0, 56: 1 };
 const HOW = { 3: 'Đầu kỳ sau quy đổi = cuối kỳ tháng trước (5)', 7: 'Tỷ lệ chiết khấu + bonus bình quân tháng n−1 (mặc định = (106) tháng trước)', 11: 'Tồn TK gốc tất cả khách hàng tại thời điểm chốt', 21: '=(8) × (1) / (7)', 22: '=(12) × (1) / (7)',
-  27: '=(28)+(34)+(40)+(46)+(52)', 28: '=(29)−(30)−(31)−(33)', 34: '=(35)−(36)−(37)−(39)', 40: '=(41)−(42)−(43)−(45)', 46: '=(47)−(48)−(49)−(51)', 52: '=(53)−(54)−(55)−(57)', 58: '=(59)+(63)', 70: '=(59) × (27) / (58)', 71: '=(63) × (27) / (58)',
+  27: '=(28)+(34)+(40)+(46)+(52)', 28: 'Nạp thẻ cào sau chiết khấu (chi tiết thẻ nạp); để trống = (29)−(30)−(31)−(33)', 34: '=(35)−(36)−(37)−(39)', 40: '=(41)−(42)−(43)−(45)', 46: '=(47)−(48)−(49)−(51)', 52: '=(53)−(54)−(55)−(57)', 58: '=(59)+(63)', 70: '=(59) × (27) / (58)', 71: '=(63) × (27) / (58)',
   76: '=((79) − VAT − TTĐB) × (80)', 80: '=((1)+(27)) / ((8)+(12)+(59)+(63))', 92: '=(93)+(97)', 95: '=(83) × (92A)', 101: '=(1)+(27)−(78)−(81)', 105: 'Chiết khấu bình quân = Σ chiết khấu / Σ mệnh giá', 109: '=(2)+(29)+(35)+(41)+(47)+(53)−(84)−(79)',
   119: '=(110) × (102) / (108)', 16: 'Số lưu lượng × đơn giá KD quy ước', 65: 'Số lưu lượng × đơn giá KD quy ước', 88: 'Số lưu lượng × đơn giá KD quy ước' };
 
 function calc(inp, prev) {
   const v = {}, I = k => (inp && inp[k] !== undefined && inp[k] !== '' && inp[k] !== null) ? num(inp[k]) : (prev && CARRY[k] ? prev[CARRY[k]] : DEFV[k] !== undefined ? DEFV[k] : 0);
-  const src = {}; for (const k of IN) { v[k] = I(k); src[k] = inp && inp[k] !== undefined && inp[k] !== '' && inp[k] !== null ? 'in' : prev && CARRY[k] ? 'carry' : 'def'; }
+  const src = {}; for (const k of [...IN, ...PAR]) { v[k] = I(k); src[k] = inp && inp[k] !== undefined && inp[k] !== '' && inp[k] !== null ? 'in' : prev && CARRY[k] ? 'carry' : 'def'; }
   const vr = num(inp && inp.vat), er = num(inp && inp.exc), VAT = b => vr ? b * vr / (1 + vr) : 0, EXC = (b, t) => er ? (b - t) * er / (1 + er) : 0, D = (a, b) => b ? a / b : 0;
   v[4] = v[11]; v[5] = VAT(v[4]); v[6] = EXC(v[4], v[5]); v[8] = (v[4] - v[5]) * v[7];
   v[12] = VAT(v[11]); v[13] = EXC(v[11], v[12]); v[10] = v[11] - v[12] - v[13]; v[15] = v[16] + v[17] + v[18] + v[19]; v[9] = v[10] + v[15];
   v[21] = D(v[10] * v[3], v[9]); v[22] = D(v[15] * v[3], v[9]); for (const k of [23, 24, 25, 26]) v[k] = D(v[k - 7] * v[3], v[9]); v[20] = v[21] + v[22];
-  v[28] = v[29] - v[30] - v[31] - v[33]; v[32] = D(v[33], v[29] - v[30] - v[31]);
+  if (src[28] !== 'in') { v[28] = v[29] - v[30] - v[31] - v[33]; src[28] = 'calc'; }
+  v[35] = num(inp && inp[35]); v[38] = num(inp && inp[38]); v[32] = D(v[33], v[29] - v[30] - v[31]); /* pincode: mẫu không có ô nhập – giữ số cũ nếu đã lưu */
   v[36] = VAT(v[35]); v[37] = EXC(v[35], v[36]); v[39] = (v[35] - v[36]) * v[38]; v[34] = v[35] - v[36] - v[37] - v[39];
   for (const b of [41, 47, 53]) { v[b + 1] = VAT(v[b]); v[b + 2] = EXC(v[b], v[b + 1]); v[b + 4] = (v[b] - v[b + 1]) * v[b + 3]; v[b - 1] = v[b] - v[b + 1] - v[b + 2] - v[b + 4]; }
   v[27] = v[28] + v[34] + v[40] + v[46] + v[52];
@@ -172,13 +175,16 @@ function make(db, all, get) {
   db.exec(`CREATE TABLE IF NOT EXISTS tkg_m (ym TEXT PRIMARY KEY, inp TEXT, at TEXT, src TEXT)`);
   const rowsAll = () => all(`SELECT ym, inp, at, src FROM tkg_m ORDER BY ym`).map(r => ({ ...r, inp: JSON.parse(r.inp || '{}') }));
   // tính lần lượt các tháng (tháng sau lấy đầu kỳ từ cuối kỳ tháng trước liền kề)
-  function series() { const L = rowsAll(), out = []; let prev = null, pym = null;
+  // draft: { ym: { dòng: giá trị | null } } – xem trước số liệu đang sửa, không lưu
+  function series(draft) { const L = rowsAll(), out = []; let prev = null, pym = null;
+    if (draft) { for (const [ym, ch] of Object.entries(draft)) { if (!/^\d{4}-\d\d$/.test(ym)) continue; let r = L.find(x => x.ym === ym); if (!r) { r = { ym, inp: {}, sv: {}, draft: true }; L.push(r); } else { r.sv = r.inp; r.inp = { ...r.inp }; }
+      for (const [k, v] of Object.entries(ch || {})) { if (v === null || v === '') delete r.inp[k]; else r.inp[k] = num(v); } } L.sort((a, b) => a.ym.localeCompare(b.ym)); }
     for (const r of L) { const [y, m] = pym ? pym.split('-').map(Number) : [0, 0], nx = pym ? (m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, '0')}`) : null;
-      const c = calc(r.inp, nx === r.ym ? prev : null); out.push({ ym: r.ym, at: r.at, file: r.src, inp: r.inp, ...c }); prev = c.v; pym = r.ym; }
+      const c = calc(r.inp, nx === r.ym ? prev : null); out.push({ ym: r.ym, at: r.at, file: r.src, inp: r.inp, sv: r.sv || r.inp, draft: !!r.draft, ...c }); prev = c.v; pym = r.ym; }
     return out; }
-  function report(o = {}) { const S = series(), years = [...new Set(S.map(x => x.ym.slice(0, 4)))].sort().reverse(), year = o.year && years.includes(o.year) ? o.year : years[0] || String(new Date().getFullYear());
+  function report(o = {}) { const S = series(o.draft), years = [...new Set(S.filter(x => !x.draft || o.year === x.ym.slice(0, 4)).map(x => x.ym.slice(0, 4)))].sort().reverse(), year = o.year && years.includes(o.year) ? o.year : years[0] || String(new Date().getFullYear());
     const months = S.filter(x => x.ym.startsWith(year)), last = S.at(-1);
-    return { rows: ROWS, inputs: IN, pct: [...PCT], carry: CARRY, how: HOW, years, year, months, last: last ? { ym: last.ym, v: last.v } : null, all: S.map(x => x.ym) }; }
+    return { rows: ROWS, inputs: IN, params: PAR, opt: OPT, pct: [...PCT], carry: CARRY, how: HOW, years, year, months, last: last ? { ym: last.ym, v: last.v } : null, all: S.filter(x => !x.draft).map(x => x.ym) }; }
   // m: { ym: { dòng: giá trị | null (xoá ⇒ mặc định) , vat, exc } }
   function save(m) { const st = db.prepare(`INSERT INTO tkg_m(ym, inp, at, src) VALUES(?,?,?,?) ON CONFLICT(ym) DO UPDATE SET inp=excluded.inp, at=excluded.at`);
     for (const [ym, ch] of Object.entries(m || {})) { if (!/^\d{4}-\d\d$/.test(ym)) continue; const cur = (get(`SELECT inp FROM tkg_m WHERE ym=?`, ym) || {}).inp, o = JSON.parse(cur || '{}');
@@ -199,7 +205,7 @@ function make(db, all, get) {
     const code2row = new Map(ROWS.filter(r => r[3]).map(r => [r[3], r[0]])), rowAt = new Map();
     aoa.forEach((r, i) => { if (i <= hi) return; const c = String((r || [])[iC] ?? '').trim(); if (c && code2row.has(c) && !rowAt.has(code2row.get(c))) rowAt.set(code2row.get(c), i); });
     const m = {}; for (const [c, ym] of cols) { const o = {}; let any = false;
-      for (const k of IN) { const i = rowAt.has(k) ? rowAt.get(k) : hi + k - 2, v = (aoa[i] || [])[c]; if (v === '' || v == null || isNaN(num(v))) continue; o[k] = num(v); any = true; }
+      for (const k of [...IN, ...PAR]) { const i = rowAt.has(k) ? rowAt.get(k) : hi + k - 2, v = (aoa[i] || [])[c]; if (v === '' || v == null || isNaN(num(v))) continue; o[k] = num(v); any = true; }
       if (any) m[ym] = o; }
     if (!Object.keys(m).length) throw new Error('File không có số liệu ô nhập');
     const st = db.prepare(`INSERT INTO tkg_m(ym, inp, at, src) VALUES(?,?,?,?) ON CONFLICT(ym) DO UPDATE SET inp=excluded.inp, at=excluded.at, src=excluded.src`), at = new Date().toISOString().slice(0, 19).replace('T', ' ');
@@ -207,4 +213,4 @@ function make(db, all, get) {
     return { months: Object.keys(m).sort(), n: Object.keys(m).length }; }
   return { report, save, remove, importAoa, series };
 }
-module.exports = { make, calc, ROWS, IN };
+module.exports = { make, calc, ROWS, IN, PAR };

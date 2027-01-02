@@ -1,5 +1,12 @@
 # Lịch sử phiên bản
 
+## 5.97.1
+- Tồn kênh TK gốc – rà soát nhập liệu:
+  - Ô nhập đúng các ô xanh dương của file mẫu: thêm (28) nạp thẻ cào (để trống = (29)−(30)−(31)−(33)); bỏ ô nhập ở (35), (38) pincode.
+  - (44), (56) tỷ lệ chiết khấu topup / nạp trực tiếp và thuế suất là tham số (ô xám); (1) đầu kỳ là ô vàng (mặc định = cuối kỳ tháng trước).
+  - Sửa ô không vẽ lại bảng nữa: giữ vị trí cuộn và con trỏ, số công thức tính lại ngay (xem trước, chưa lưu).
+  - Enter / ↓ xuống ô dưới, Shift+Enter / ↑ lên ô trên, vào ô tự chọn sẵn số cũ để gõ đè.
+
 ## 5.97.0
 - Trang mới **Kê khai thuế & phí hàng tháng** (nhóm Thuế, cạnh Tờ khai thuế tháng) theo mẫu Tax_Fee_Monthly:
   - Nạp file mẫu (.xlsm/.xlsx) lần đầu: học **danh mục DM** (showroom → mã huyện, dịch vụ + mã hàng → nhóm doanh thu / Sales Region / Key2, chi nhánh → khoá, dịch vụ trả sau → Sales Region) và **bố cục REVENUE** đọc từ công thức (dòng, mã, nguồn BCCS / PAY / nhập tay, thuế suất, mẫu bút toán) – không gắn cứng trong phần mềm.
