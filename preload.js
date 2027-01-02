@@ -23,6 +23,7 @@ contextBridge.exposeInMainWorld('api', {
   exportEmployee: (u, minSev, group, month) => ipcRenderer.invoke('export:employee', u, minSev, group, month),
   mailPreview: (u, o) => ipcRenderer.invoke('mail:preview', u, o),
   sendMails: (list, o) => ipcRenderer.invoke('mail:send', list, o),
+  sendRawMails: msgs => ipcRenderer.invoke('mail:sendRaw', msgs),
   getSmtp: () => ipcRenderer.invoke('smtp:get'),
   setSmtp: cfg => ipcRenderer.invoke('smtp:set', cfg),
   verifySmtp: () => ipcRenderer.invoke('smtp:verify'),

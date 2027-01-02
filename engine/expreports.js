@@ -98,7 +98,7 @@ function make(db, all, get) {
         SIM.length ? `giống mẫu ${SIM.slice(0, 3).map(x => `${x.doc} nhưng khác ${numDiff(x.descr, r.descr)}`).join('; ')} – không coi là trùng` : ''].filter(Boolean).join(' · ');
       const [label, sev, todo0] = CAT[cat], a = age(r.exp_date), todo = [todo0, D.length && cat !== 'IGN' ? dupTxt : ''].filter(Boolean).join(' · ');
       return { doc: r.doc, kind: r.kind, dtype: r.dtype, dept: r.dept, requester: r.requester, expDate: r.exp_date, accEmail: r.acc_email, reqEmail: r.req_email, adv: r.adv, descr: r.descr, budget: r.budget, reimb: rb, recRef: r.rec_ref,
-        docst: r.docst, vo: r.vo, amt: r2(r.amt), tax: r2(r.tax), app: r2(r.app), createdBy: r.created_by, updatedBy: r.updated_by, processed: r.processed, age: a, cat, label, sev: cat === 'D1' && a >= oldD ? 2 : sev, todo,
+        docst: r.docst, vo: r.vo, reason: r.reason || '', action: r.action || '', amt: r2(r.amt), tax: r2(r.tax), app: r2(r.app), createdBy: r.created_by, updatedBy: r.updated_by, processed: r.processed, age: a, cat, label, sev: cat === 'D1' && a >= oldD ? 2 : sev, todo,
         nInR: grp.length, gAmt, lAmt, diff, lDate: le ? le.d : '', lAcc: le ? `Nợ ${s(le.dr)} / Có ${s(le.cr)}` : '', ign: !!r.ign, note: r.note || '',
         dup: D.map(x => x.doc), rel, descrs: D.concat(RT, SIM).slice(0, 5).map(x => ({ doc: x.doc, descr: x.descr, reimb: x.reimb, st: `${s(x.docst)} · VO ${s(x.vo)}`, amt: amtOf(x) })) }; });
     const SK = staffKeys([...new Set(out.map(x => x.accEmail))]); for (const x of out) x.staff = SK.get(x.accEmail) || '(không rõ)';

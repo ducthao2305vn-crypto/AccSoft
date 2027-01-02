@@ -1,5 +1,11 @@
 # Lịch sử phiên bản
 
+## 5.96.0
+- **Kiểm soát Expense Report – gửi email nhắc bảng chưa duyệt / bị từ chối**: nút "Email nhắc chưa duyệt / bị từ chối" mở danh sách người nhận.
+  - Gửi **theo từng nhân viên** (Requester Email) hoặc **theo từng đơn vị** (email đơn vị nhập một lần, lưu trên máy); tuỳ chọn CC kế toán phụ trách (email gõ sai chính tả được gộp về email dùng nhiều nhất) và CC email đơn vị.
+  - Nội dung thư: từng bảng với ngày chi, số tiền, nội dung, **vì sao chưa được duyệt** (chưa ký VOffice / VOffice đã duyệt nhưng chưa Complete / bị từ chối kèm lý do / số tiền 0), **số ngày chưa duyệt** và **quá hạn bao nhiêu ngày** so với mốc "Nhắc chưa duyệt quá … ngày".
+  - Sửa lời mở đầu, ký tên, email người nhận; xem trước từng thư, gửi thử tới một địa chỉ, gửi hàng loạt (xác nhận trước khi gửi) qua cấu hình SMTP sẵn có.
+
 ## 5.95.0
 - **Gộp tồn kênh về một trang "Tồn kênh – kit, gói, thẻ cào, TK gốc"**: các thẻ Tổng hợp · Tồn kênh kit · Tồn kênh gói · Tồn kênh thẻ cào · **Tồn kênh TK gốc** (bảng tính tồn kênh tài khoản gốc của 5.94.0 chuyển vào đây, bỏ mục menu riêng).
   - Thẻ số liệu thêm **Tồn kênh TK gốc (dư cuối 3387.02)** cùng tháng; **Tổng doanh thu chưa thực hiện** = tồn kit + tồn gói + tồn thẻ cào + tồn TK gốc, đối chiếu Trial balance TK 3387.

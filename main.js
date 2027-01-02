@@ -455,6 +455,8 @@ async function init() {
     }
     return res;
   });
+  // gửi thư đã soạn sẵn ở giao diện (nhắc Expense Report…): [{to, cc, subject, html}]
+  handle('mail:sendRaw', async (_e, msgs) => mailer.sendAll(Q, (msgs || []).filter(m => m && /@/.test(m.to || '')).map(m => ({ to: m.to, cc: m.cc, subject: String(m.subject || ''), html: String(m.html || ''), employee: m.employee || m.to, count: m.count || 0 }))));
   handle('util:emailOf', async (_e, u) => R.emailOf(u) || (await qa('staffEmailOf', u)) || '');
   handle('staff:import', async (_e, mode) => {
     const { canceled, filePaths } = await dialog.showOpenDialog(win, { title: 'Chọn file danh sách nhân viên (LIST NAME ALL STAFF)', filters: [{ name: 'Excel', extensions: ['xlsx', 'xls', 'csv'] }] });

@@ -968,3 +968,5 @@ await p.evaluate(()=>window.api.q('stats'));
 - 5.94.0: trang tkgoc (vTK, TKF/TKD, id tk*): engine/tkgoc.js – ROWS = dòng mẫu (khoá = số dòng mẫu, mã cột C), IN = ô xanh, calc(inp, prev) theo đúng công thức mẫu (đã khớp 117 ô của file mẫu), CARRY đầu kỳ ← cuối kỳ tháng trước liền kề; bảng tkg_m(ym, inp json). Nạp: dòng tiêu đề Target/How to calculate, cột tháng = ngày dòng tiêu đề, ô nhập theo mã cột C. Tỷ lệ nhập % lưu dạng tỷ lệ. tbRecon 338702 sign -1.
 
 - 5.95.0: tkgoc gộp vào kstk thẻ goc (div #tkBody trong body kstk, vKS gọi vTK; tkBind re: TKD rỗng ⇒ vKS). ksReport (queries) cộng r.goc = tkgoc v[101] cùng ym vào total. Bỏ nav/section/VIEWS tkgoc.
+
+- 5.96.0: erep email nhắc: erPend (D1/D2/D3, không ign), erWhy (docst/vo/reason), erMailGroups (by staff=reqEmail | dept=ERDM ls erDeptMail; CC accEmail chuẩn hoá theo tần suất trong cùng staff), erMailHtml, erMailOpen drawer; main mail:sendRaw → mailer.sendAll; row thêm reason/action.
