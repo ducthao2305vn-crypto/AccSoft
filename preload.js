@@ -10,6 +10,8 @@ contextBridge.exposeInMainWorld('api', {
   tkImport: () => ipcRenderer.invoke('tk:import'),
   tkExport: o => ipcRenderer.invoke('tk:export', o),
   ksImport: asOf => ipcRenderer.invoke('ks:import', asOf),
+  tfImport: () => ipcRenderer.invoke('tf:import'),
+  tfExport: o => ipcRenderer.invoke('tf:export', o),
   ksExport: o => ipcRenderer.invoke('ks:export', o),
   pickAndImport: () => ipcRenderer.invoke('import:pick'),
   pickAndEnrich: () => ipcRenderer.invoke('enrich:pick'),

@@ -970,3 +970,5 @@ await p.evaluate(()=>window.api.q('stats'));
 - 5.95.0: tkgoc gộp vào kstk thẻ goc (div #tkBody trong body kstk, vKS gọi vTK; tkBind re: TKD rỗng ⇒ vKS). ksReport (queries) cộng r.goc = tkgoc v[101] cùng ym vào total. Bỏ nav/section/VIEWS tkgoc.
 
 - 5.96.0: erep email nhắc: erPend (D1/D2/D3, không ign), erWhy (docst/vo/reason), erMailGroups (by staff=reqEmail | dept=ERDM ls erDeptMail; CC accEmail chuẩn hoá theo tần suất trong cùng staff), erMailHtml, erMailOpen drawer; main mail:sendRaw → mailer.sendAll; row thêm reason/action.
+
+- 5.97.0: trang tfee (engine/taxfee.js, bảng tf_month, settings tf_layout / tf_dm). Bố cục REVENUE đọc từ công thức file mẫu (parseLayout trong main tf:import, cellFormula). Query tfReport/tfRows (READ), tfImport/tfSetManual/tfSetRates/tfRemove (WRITE). Đã kiểm khớp từng ô tổng A–D với file mẫu của người dùng.

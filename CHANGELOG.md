@@ -1,5 +1,14 @@
 # Lịch sử phiên bản
 
+## 5.97.0
+- Trang mới **Kê khai thuế & phí hàng tháng** (nhóm Thuế, cạnh Tờ khai thuế tháng) theo mẫu Tax_Fee_Monthly:
+  - Nạp file mẫu (.xlsm/.xlsx) lần đầu: học **danh mục DM** (showroom → mã huyện, dịch vụ + mã hàng → nhóm doanh thu / Sales Region / Key2, chi nhánh → khoá, dịch vụ trả sau → Sales Region) và **bố cục REVENUE** đọc từ công thức (dòng, mã, nguồn BCCS / PAY / nhập tay, thuế suất, mẫu bút toán) – không gắn cứng trong phần mềm.
+  - Các tháng sau chỉ cần nạp báo cáo doanh thu BCCS (sheet DT), REPORT DETAIL PAYMENT BY INVOICE (sheet PAY), ERP_O – chọn nhiều file một lần; kỳ lấy theo "From date … to date".
+  - Tờ khai A/ thuế dịch vụ, B/ phí viễn thông, C/ thuế lợi tức, D/ phí quản lý + WHT; cột ERP_O và chênh lệch từng dòng; cột sổ AccSoft theo Sales Region nếu có.
+  - Thẻ Kiểm tra: BCCS Total, PAY, ERP_O TOTAL REVENUE, danh sách mã hàng / dịch vụ chưa có trong DM.
+  - Thẻ Nhập tay (MANUAL) nháp → Lưu; đánh dấu khoản loại khỏi phí quản lý / cộng thẻ cào thuế dịch vụ.
+  - Sửa thuế suất (nháp → Lưu); thẻ Bút toán trích + đối chiếu Trial balance TK thuế; xem chi tiết DT / PAY đã gắn danh mục; xuất Excel (REVENUE, JE, MANUAL, CHECK).
+
 ## 5.96.0
 - **Kiểm soát Expense Report – gửi email nhắc bảng chưa duyệt / bị từ chối**: nút "Email nhắc chưa duyệt / bị từ chối" mở danh sách người nhận.
   - Gửi **theo từng nhân viên** (Requester Email) hoặc **theo từng đơn vị** (email đơn vị nhập một lần, lưu trên máy); tuỳ chọn CC kế toán phụ trách (email gõ sai chính tả được gộp về email dùng nhiều nhất) và CC email đơn vị.
